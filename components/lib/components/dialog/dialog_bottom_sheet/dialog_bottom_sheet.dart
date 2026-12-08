@@ -11,6 +11,12 @@ class Dialog {
   final Widget? widget;
   final double? height;
 
+  /// Abre o sheet dentro da área segura: não passa por baixo da status bar nem do notch.
+  final bool useSafeArea;
+
+  /// Altura máxima do sheet; o conteúdo maior rola dentro dele. Nulo: até a altura da tela.
+  final double? maxHeight;
+
   Dialog({
     Key? key,
     this.isDismissible = true,
@@ -20,6 +26,8 @@ class Dialog {
     this.bottomSheetListener,
     this.widget,
     this.height,
+    this.useSafeArea = false,
+    this.maxHeight,
   });
 }
 
@@ -33,6 +41,9 @@ class DialogBottomSheet {
     return showModalBottomSheet<T>(
       backgroundColor: Theme.of(context).colorScheme.surface,
       isScrollControlled: true,
+      useSafeArea: dropDown.useSafeArea,
+      // Largura máxima padrão do Material 3 (640), mantida quando a altura é limitada.
+      constraints: dropDown.maxHeight == null ? null : BoxConstraints(maxWidth: 640, maxHeight: dropDown.maxHeight!),
       // Sem a alça do tema (48 de altura): o título fica logo no topo; arrastar para fechar continua valendo.
       showDragHandle: false,
       enableDrag: dropDown.isDismissible,

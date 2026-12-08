@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -154,18 +155,21 @@ class UsuarioConfiguracaoTab extends StatelessWidget {
       leading: UsuarioView.icone(quantidade.icone, Icons.tune),
       title: Text(strings.translate(quantidade.titulo)),
       subtitle: Text(strings.translate(quantidade.descricao)),
-      trailing: DropdownButton<int>(
-        value: atual,
-        underline: const SizedBox.shrink(),
-        onChanged: viewModel.ocupado
+      trailing: TextButton.icon(
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.arrow_drop_down),
+        label: Text('$atual'),
+        onPressed: viewModel.ocupado
             ? null
-            : (valor) {
-                if (valor != null) viewModel.alterarQuantidade(quantidade, valor);
+            : () async {
+                final escolha = await escolherOpcao<int>(
+                  context,
+                  titulo: strings.translate(quantidade.titulo),
+                  opcoes: [for (final valor in viewModel.opcoesQuantidade(quantidade)) OpcaoLista(valor, '$valor')],
+                  selecionado: atual,
+                );
+                if (escolha != null && escolha.valor != atual) viewModel.alterarQuantidade(quantidade, escolha.valor);
               },
-        items: [
-          for (final valor in viewModel.opcoesQuantidade(quantidade))
-            DropdownMenuItem(value: valor, child: Text('$valor')),
-        ],
       ),
     );
   }
@@ -262,13 +266,12 @@ class _NesteAparelhoState extends State<_NesteAparelho> {
                 const SizedBox(height: 8),
                 TemaSeletor(selecionado: _vm.tema, onEscolher: _vm.setTema),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<Locale?>(
-                  key: ValueKey(_vm.idioma),
-                  initialValue: _vm.idioma,
-                  decoration: InputDecoration(labelText: strings.translate('idioma')),
-                  items: [
-                    DropdownMenuItem(child: Text(strings.translate('sistema'))),
-                    for (final idioma in kIdiomas) DropdownMenuItem(value: idioma.locale, child: Text(idioma.nome)),
+                CampoLista<Locale?>(
+                  rotulo: strings.translate('idioma'),
+                  valor: _vm.idioma,
+                  opcoes: [
+                    OpcaoLista<Locale?>(null, strings.translate('sistema')),
+                    for (final idioma in kIdiomas) OpcaoLista<Locale?>(idioma.locale, idioma.nome),
                   ],
                   onChanged: _vm.setIdioma,
                 ),

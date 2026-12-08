@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/command.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -25,21 +26,13 @@ class GrupoLeituraSelecao extends StatelessWidget {
     final strings = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: DropdownButtonFormField<int>(
-        key: ValueKey(selecionado),
-        initialValue: selecionado,
-        isExpanded: true,
+      child: CampoLista<int?>(
+        rotulo: strings.translate('grupoLeitura'),
+        valor: selecionado,
         decoration: InputDecoration(
-          labelText: strings.translate('grupoLeitura'),
           prefixIcon: GrupoLeituraView.icone(GrupoLeituraView.iconeGrupo, Icons.menu_book_outlined),
         ),
-        items: [
-          for (final grupo in grupos)
-            DropdownMenuItem(
-              value: grupo.leitId,
-              child: Text(grupo.leitNome, overflow: TextOverflow.ellipsis),
-            ),
-        ],
+        opcoes: [for (final grupo in grupos) OpcaoLista<int?>(grupo.leitId, grupo.leitNome)],
         onChanged: habilitado ? (leitId) => leitId == null ? null : onSelecionar(leitId) : null,
       ),
     );

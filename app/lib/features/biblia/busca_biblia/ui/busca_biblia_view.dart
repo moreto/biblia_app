@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -195,21 +196,13 @@ class _BuscaBibliaViewState extends State<BuscaBibliaView> {
       child: Row(
         children: [
           Expanded(
-            child: DropdownButtonFormField<int>(
-              key: ValueKey('versao-${_vm.versao?.versaId}'),
-              initialValue: _vm.versao?.versaId,
-              isExpanded: true,
+            child: CampoLista<int?>(
+              rotulo: strings.translate('versao'),
+              valor: _vm.versao?.versaId,
               decoration: InputDecoration(
-                labelText: strings.translate('versao'),
                 prefixIcon: BuscaBibliaView.icone(BuscaBibliaView.iconeVersao, Icons.library_books_outlined),
               ),
-              items: [
-                for (final versao in _vm.versoes)
-                  DropdownMenuItem(
-                    value: versao.versaId,
-                    child: Text(versao.versaCodigo, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
+              opcoes: [for (final versao in _vm.versoes) OpcaoLista<int?>(versao.versaId, versao.versaCodigo)],
               onChanged: ocupado
                   ? null
                   : (versaId) {
@@ -221,21 +214,15 @@ class _BuscaBibliaViewState extends State<BuscaBibliaView> {
           if (_vm.livros.isNotEmpty) ...[
             const SizedBox(width: 12),
             Expanded(
-              child: DropdownButtonFormField<int?>(
-                key: ValueKey('livro-${_vm.livrId}'),
-                initialValue: _vm.livrId,
-                isExpanded: true,
+              child: CampoLista<int?>(
+                rotulo: strings.translate('livro'),
+                valor: _vm.livrId,
                 decoration: InputDecoration(
-                  labelText: strings.translate('livro'),
                   prefixIcon: BuscaBibliaView.icone(BuscaBibliaView.iconeLivro, Icons.menu_book_outlined),
                 ),
-                items: [
-                  DropdownMenuItem<int?>(child: Text(strings.translate('todosLivros'))),
-                  for (final livro in _vm.livros)
-                    DropdownMenuItem<int?>(
-                      value: livro.livrId,
-                      child: Text(livro.livrNome, overflow: TextOverflow.ellipsis),
-                    ),
+                opcoes: [
+                  OpcaoLista<int?>(null, strings.translate('todosLivros')),
+                  for (final livro in _vm.livros) OpcaoLista<int?>(livro.livrId, livro.livrNome),
                 ],
                 onChanged: ocupado ? null : _vm.selecionarLivro,
               ),

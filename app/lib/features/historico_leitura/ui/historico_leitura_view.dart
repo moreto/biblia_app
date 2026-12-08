@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -231,20 +232,15 @@ class _HistoricoLeituraViewState extends State<HistoricoLeituraView> {
   Widget _versaoSelecao(AppLocalizations strings) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: DropdownButtonFormField<int>(
-        key: ValueKey(_vm.versao?.versaId),
-        initialValue: _vm.versao?.versaId,
-        isExpanded: true,
+      child: CampoLista<int?>(
+        rotulo: strings.translate('versao'),
+        valor: _vm.versao?.versaId,
         decoration: InputDecoration(
-          labelText: strings.translate('versao'),
           prefixIcon: HistoricoLeituraView.icone(HistoricoLeituraView.iconeVersao, Icons.library_books_outlined),
         ),
-        items: [
+        opcoes: [
           for (final versao in _vm.versoes)
-            DropdownMenuItem(
-              value: versao.versaId,
-              child: Text('${versao.versaCodigo} · ${versao.versaNome}', overflow: TextOverflow.ellipsis),
-            ),
+            OpcaoLista<int?>(versao.versaId, '${versao.versaCodigo} · ${versao.versaNome}'),
         ],
         onChanged: _vm.versaoCommand.running
             ? null

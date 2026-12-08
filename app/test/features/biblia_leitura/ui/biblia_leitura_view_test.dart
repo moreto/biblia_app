@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/brilho_tela.dart';
 import 'package:app/config/compartilhamento.dart';
@@ -2372,7 +2373,7 @@ void main() {
       logado = false;
       final viewModel = await montar(tester);
       final versaoAntes = viewModel.versao?.versaId;
-      expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+      expect(find.byType(CampoLista<int?>), findsNothing);
       expect(find.text('${viewModel.versao!.versaCodigo} · ${viewModel.versao!.versaNome}'), findsOneWidget);
 
       // No índice: explica e deixa voltar.
@@ -2609,7 +2610,7 @@ void main() {
 
     testWidgets('a versão é escolhida no índice, acima dos testamentos, e não na AppBar', (tester) async {
       final viewModel = await montar(tester);
-      final selecao = find.byType(DropdownButtonFormField<int>);
+      final selecao = find.byType(CampoLista<int?>);
       expect(selecao, findsOneWidget);
       expect(find.descendant(of: find.byType(AppBar), matching: selecao), findsNothing);
       expect(tester.getTopLeft(selecao).dy, lessThan(tester.getTopLeft(find.byType(ChoiceChip).first).dy));

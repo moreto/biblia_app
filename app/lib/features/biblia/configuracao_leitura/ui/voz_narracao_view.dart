@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/narracao_voz.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -75,37 +76,24 @@ class _VozNarracaoViewState extends State<VozNarracaoView> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              DropdownButtonFormField<String>(
-                key: ValueKey('idioma_${filtro.idioma}'),
-                initialValue: filtro.idioma,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: strings.translate('idioma'),
-                  prefixIcon: const Icon(Icons.translate),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [for (final i in idiomas) DropdownMenuItem(value: i, child: Text(NomesVoz.idioma(strings, i)))],
+              CampoLista<String?>(
+                rotulo: strings.translate('idioma'),
+                valor: filtro.idioma,
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.translate), border: OutlineInputBorder()),
+                opcoes: [for (final i in idiomas) OpcaoLista<String?>(i, NomesVoz.idioma(strings, i))],
                 onChanged: (i) => setState(() {
                   _idioma = i;
                   _pais = null;
                 }),
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('pais_${filtro.idioma}_${filtro.pais}'),
-                initialValue: filtro.pais,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: strings.translate('pais'),
-                  prefixIcon: const Icon(Icons.public),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
+              CampoLista<String?>(
+                rotulo: strings.translate('pais'),
+                valor: filtro.pais,
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.public), border: OutlineInputBorder()),
+                opcoes: [
                   for (final p in paises)
-                    DropdownMenuItem(
-                      value: p,
-                      child: Text('${NomesVoz.bandeira(p)}  ${NomesVoz.pais(strings, p)}'.trim()),
-                    ),
+                    OpcaoLista<String?>(p, '${NomesVoz.bandeira(p)}  ${NomesVoz.pais(strings, p)}'.trim()),
                 ],
                 onChanged: (p) => setState(() {
                   _idioma = filtro.idioma;

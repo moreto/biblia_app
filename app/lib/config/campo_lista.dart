@@ -4,12 +4,39 @@ import '../l10n/app_localizations.dart';
 import 'dialog_sheet.dart';
 import 'texto_busca.dart';
 
-/// Uma opção de [CampoLista]/[ListaOpcoes]: o [valor] gravado e o [rotulo] já traduzido.
+/// Uma opção de [CampoLista]/[ListaOpcoes]: o [valor] gravado, o [rotulo] já traduzido e um [icone] opcional.
 class OpcaoLista<T> {
-  const OpcaoLista(this.valor, this.rotulo);
+  const OpcaoLista(this.valor, this.rotulo, {this.icone});
 
   final T valor;
   final String rotulo;
+  final Widget? icone;
+}
+
+/// Abre um [DialogSheet] com [titulo] e as [opcoes] em lista ([ListaOpcoes]), com [selecionado] marcada.
+///
+/// Completa com a opção tocada num record (`(valor: ...)`, para a opção `null` não se confundir com fechar), ou
+/// `null` ao fechar pelo X/arrastar. O sheet fica na área segura e abaixo da AppBar
+/// ([DialogSheet.show] com `abaixoDaAppBar`). Use para seleções fora de um campo (ex.: botão na AppBar); em formulário, use
+/// [CampoLista].
+Future<({T valor})?> escolherOpcao<T>(
+  BuildContext context, {
+  required String titulo,
+  required List<OpcaoLista<T>> opcoes,
+  required T selecionado,
+}) {
+  return DialogSheet.show<({T valor})>(
+    context,
+    titulo: titulo,
+    abaixoDaAppBar: true,
+    conteudo: Builder(
+      builder: (sheet) => ListaOpcoes<T>(
+        opcoes: opcoes,
+        selecionado: selecionado,
+        onEscolher: (v) => Navigator.of(sheet).pop((valor: v)),
+      ),
+    ),
+  );
 }
 
 /// Campo de escolha para formulários em `DialogBottomSheet` (no lugar do `DropdownButtonFormField`): tem o visual
@@ -35,15 +62,7 @@ class CampoLista<T> extends StatelessWidget {
   final InputDecoration decoration;
 
   Future<void> _abrir(BuildContext context) async {
-    // O valor vai num record para a opção `null` não se confundir com fechar pelo X.
-    final escolha = await DialogSheet.show<({T valor})>(
-      context,
-      titulo: rotulo,
-      conteudo: Builder(
-        builder: (sheet) =>
-            ListaOpcoes<T>(opcoes: opcoes, selecionado: valor, onEscolher: (v) => Navigator.of(sheet).pop((valor: v))),
-      ),
-    );
+    final escolha = await escolherOpcao<T>(context, titulo: rotulo, opcoes: opcoes, selecionado: valor);
     if (escolha != null && escolha.valor != valor) onChanged?.call(escolha.valor);
   }
 
@@ -121,6 +140,7 @@ class _ListaOpcoesState<T> extends State<ListaOpcoes<T>> {
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             selected: opcao.valor == widget.selecionado,
+            leading: opcao.icone,
             title: Text(opcao.rotulo),
             trailing: opcao.valor == widget.selecionado ? Icon(Icons.check, color: scheme.primary) : null,
             onTap: () => widget.onEscolher(opcao.valor),

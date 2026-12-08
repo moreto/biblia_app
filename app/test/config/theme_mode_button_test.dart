@@ -51,9 +51,14 @@ void main() {
       expect(find.text(tema.chave), findsOneWidget);
     }
 
+    // A listagem abre no DialogBottomSheet, com o ícone de cada tema e o atual marcado.
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
     await tester.tap(find.text('creme'));
     await tester.pumpAndSettle();
     expect(config.tema, TemaApp.creme);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.byIcon(TemaApp.creme.icone), findsOneWidget);
   });
 

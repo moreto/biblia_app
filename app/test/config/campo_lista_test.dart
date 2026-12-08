@@ -126,4 +126,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(escolhas, [99]);
   });
+
+  testWidgets('lista longa fica na área segura, abaixo da AppBar, e rola dentro do sheet', (tester) async {
+    // Status bar de 24 e barra de navegação de 16 (pixels lógicos).
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 16);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 16);
+    addTearDown(tester.view.reset);
+
+    await montar(tester, opcoes: [for (var i = 1; i <= 60; i++) OpcaoLista<int?>(i, 'Livro $i')], inicial: null);
+    await tester.tap(find.byType(CampoLista<int?>));
+    await tester.pumpAndSettle();
+
+    final sheet = tester.getRect(find.byType(BottomSheet));
+    expect(sheet.top, greaterThanOrEqualTo(24 + kToolbarHeight - 0.5));
+    expect(sheet.bottom, lessThanOrEqualTo(800));
+    // A última opção só aparece rolando a listagem, que termina acima da barra de navegação.
+    expect(find.text('Livro 60').hitTestable(), findsNothing);
+    await tester.scrollUntilVisible(find.text('Livro 60'), 300, scrollable: find.byType(Scrollable).last);
+    expect(tester.getRect(find.text('Livro 60')).bottom, lessThanOrEqualTo(800 - 16));
+  });
 }

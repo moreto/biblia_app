@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -126,33 +127,19 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
       );
     }
 
-    final estado = DropdownButtonFormField<int>(
-      key: ValueKey('estado-${estados?.length}'),
-      initialValue: _vm.estaId,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: strings.translate('estado')),
-      items: [
-        for (final e in estados ?? const [])
-          DropdownMenuItem(
-            value: e.estaId,
-            child: Text('${e.estaSigla} · ${e.estaNome}', overflow: TextOverflow.ellipsis),
-          ),
-      ],
+    final estado = CampoLista<int?>(
+      rotulo: strings.translate('estado'),
+      valor: _vm.estaId,
+      opcoes: [for (final e in estados ?? const []) OpcaoLista<int?>(e.estaId, '${e.estaSigla} · ${e.estaNome}')],
       onChanged: estados == null ? null : (estaId) => estaId == null ? null : _vm.selecionarEstado(estaId),
     );
     final municipios = _vm.municipios;
-    final cidade = DropdownButtonFormField<int?>(
-      key: ValueKey('cidade-${_vm.estaId}-${municipios?.length}'),
-      initialValue: _vm.muniId,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: strings.translate('municipio')),
-      items: [
-        DropdownMenuItem<int?>(value: null, child: Text(strings.translate('todasAsCidades'))),
-        for (final m in municipios ?? const [])
-          DropdownMenuItem<int?>(
-            value: m.muniId,
-            child: Text(m.muniNome, overflow: TextOverflow.ellipsis),
-          ),
+    final cidade = CampoLista<int?>(
+      rotulo: strings.translate('municipio'),
+      valor: _vm.muniId,
+      opcoes: [
+        OpcaoLista<int?>(null, strings.translate('todasAsCidades')),
+        for (final m in municipios ?? const []) OpcaoLista<int?>(m.muniId, m.muniNome),
       ],
       onChanged: municipios == null || municipios.isEmpty ? null : _vm.selecionarCidade,
     );

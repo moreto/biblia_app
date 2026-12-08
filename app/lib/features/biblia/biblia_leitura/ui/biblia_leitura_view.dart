@@ -1,3 +1,5 @@
+import 'package:app/config/campo_lista.dart';
+
 import 'dart:async';
 
 import 'package:app/config/anotacao_leitura.dart';
@@ -637,20 +639,15 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: DropdownButtonFormField<int>(
-        key: ValueKey(_vm.versao?.versaId),
-        initialValue: _vm.versao?.versaId,
-        isExpanded: true,
+      child: CampoLista<int?>(
+        rotulo: strings.translate('versao'),
+        valor: _vm.versao?.versaId,
         decoration: InputDecoration(
-          labelText: strings.translate('versao'),
           prefixIcon: BibliaLeituraView.icone(BibliaLeituraView.iconeVersao, Icons.library_books_outlined),
         ),
-        items: [
+        opcoes: [
           for (final versao in _vm.versoes)
-            DropdownMenuItem(
-              value: versao.versaId,
-              child: Text('${versao.versaCodigo} · ${versao.versaNome}', overflow: TextOverflow.ellipsis),
-            ),
+            OpcaoLista<int?>(versao.versaId, '${versao.versaCodigo} · ${versao.versaNome}'),
         ],
         onChanged: _vm.versaoCommand.running
             ? null

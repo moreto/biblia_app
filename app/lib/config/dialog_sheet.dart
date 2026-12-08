@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 ///   `Container`, e `ListTile`/`InkWell` precisam de um `Material` para o toque).
 /// - Retorna o valor passado ao `Navigator.pop`, ou `null` ao fechar pelo X/arrastar.
 /// - [isDismissible] falso (formulários) impede fechar tocando fora/arrastando; o X continua fechando.
+/// - [abaixoDaAppBar] (listagens): o sheet fica na área segura e sua altura para abaixo da AppBar, que continua
+///   visível; uma lista maior rola dentro do sheet.
 abstract final class DialogSheet {
   static Future<T?> show<T>(
     BuildContext context, {
@@ -16,10 +18,13 @@ abstract final class DialogSheet {
     Widget? cabecalho,
     required Widget conteudo,
     bool isDismissible = true,
+    bool abaixoDaAppBar = false,
   }) {
     return componentes.DialogBottomSheet(
       componentes.Dialog(
         isDismissible: isDismissible,
+        useSafeArea: abaixoDaAppBar,
+        maxHeight: abaixoDaAppBar ? alturaAbaixoDaAppBar(context) : null,
         bottomSheetTitle:
             cabecalho ??
             Builder(
@@ -36,6 +41,13 @@ abstract final class DialogSheet {
         ),
       ),
     ).showModal<T>(context);
+  }
+
+  /// Altura disponível abaixo da status bar e de uma AppBar padrão ([kToolbarHeight]).
+  static double alturaAbaixoDaAppBar(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final altura = media.size.height - media.padding.top - kToolbarHeight;
+    return altura > 0 ? altura : media.size.height;
   }
 
   /// Altura dos botões de [acoes], a mesma do `FilledButton` do tema do app.
