@@ -1,4 +1,5 @@
 import 'package:app/config/icons_map.dart';
+import 'package:app/config/tema_seletor.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,7 +11,8 @@ import 'apresentacao_viewmodel.dart';
 /// Apresentação do app no primeiro acesso (rota [Routes.apresentacao]; também aberta pela home para rever).
 ///
 /// - Uma página por [ApresentacaoSlide], com ícone, título e texto; troca deslizando ou pelo botão "Próximo".
-/// - A primeira traz a escolha do tema (sistema, claro ou escuro), que vale na hora para o resto da apresentação.
+/// - A primeira traz a escolha do tema (sistema, claro, creme ou escuro), que vale na hora para o resto da
+///   apresentação.
 /// - "Pular" (fora da última página) e os botões da última encerram a apresentação e vão para a home (que
 ///   redireciona para a dashboard quem está logado). "Criar conta" abre o cadastro por cima da home e só aparece
 ///   para quem não está logado.
@@ -97,20 +99,7 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
           style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 8),
-        SegmentedButton<ThemeMode>(
-          expandedInsets: EdgeInsets.zero,
-          showSelectedIcon: false,
-          segments: [
-            for (final (modo, chave, icone) in [
-              (ThemeMode.system, 'sistema', Icons.brightness_auto_outlined),
-              (ThemeMode.light, 'claro', Icons.light_mode_outlined),
-              (ThemeMode.dark, 'escuro', Icons.dark_mode_outlined),
-            ])
-              ButtonSegment(value: modo, icon: Icon(icone), label: Text(strings.translate(chave))),
-          ],
-          selected: {widget.viewModel.tema},
-          onSelectionChanged: (selecao) => widget.viewModel.escolherTema(selecao.first),
-        ),
+        TemaSeletor(selecionado: widget.viewModel.tema, onEscolher: widget.viewModel.escolherTema),
       ],
     );
   }

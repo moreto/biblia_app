@@ -1,4 +1,5 @@
 import 'package:app/config/icons_map.dart';
+import 'package:app/config/leitura_preferencia.dart';
 import 'package:app/config/tema_preferencia.dart';
 import 'package:app/features/access/apresentacao/repository/apresentacao_repository.dart';
 import 'package:app/features/access/apresentacao/ui/apresentacao_view.dart';
@@ -34,10 +35,10 @@ class _FakeApresentacaoRepository implements ApresentacaoRepository {
 /// Tema em memória.
 class _FakeTemaPreferencia implements TemaPreferencia {
   @override
-  ThemeMode mode = ThemeMode.system;
+  TemaApp tema = TemaApp.sistema;
 
   @override
-  void setMode(ThemeMode mode) => this.mode = mode;
+  void setTema(TemaApp tema) => this.tema = tema;
 }
 
 class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -107,7 +108,7 @@ void main() {
     test('o tema só é oferecido com a preferência; escolher grava o modo', () {
       final semPreferencia = ApresentacaoUseCase(apresentacaoRepository: _FakeApresentacaoRepository());
       expect(semPreferencia.mostrarTema, isFalse);
-      expect(semPreferencia.tema, ThemeMode.system);
+      expect(semPreferencia.tema, TemaApp.sistema);
 
       final preferencia = _FakeTemaPreferencia();
       final useCase = ApresentacaoUseCase(
@@ -115,9 +116,9 @@ void main() {
         temaPreferencia: preferencia,
       );
       expect(useCase.mostrarTema, isTrue);
-      useCase.escolherTema(ThemeMode.dark);
-      expect(preferencia.mode, ThemeMode.dark);
-      expect(useCase.tema, ThemeMode.dark);
+      useCase.escolherTema(TemaApp.creme);
+      expect(preferencia.tema, TemaApp.creme);
+      expect(useCase.tema, TemaApp.creme);
     });
 
     test('ícones das telas estão mapeados', () {
@@ -185,17 +186,20 @@ void main() {
     testWidgets('a primeira tela escolhe o tema; as outras não mostram a escolha', (tester) async {
       await montar(tester);
       expect(find.text('tema'), findsOneWidget);
-      expect(find.byType(SegmentedButton<ThemeMode>), findsOneWidget);
+      expect(find.byType(SegmentedButton<TemaApp>), findsOneWidget);
 
-      await tester.tap(find.text('escuro'));
+      for (final chave in ['sistema', 'claro', 'creme', 'escuro']) {
+        expect(find.text(chave), findsOneWidget);
+      }
+      await tester.tap(find.text('creme'));
       await tester.pumpAndSettle();
-      expect(temaPreferencia.mode, ThemeMode.dark);
-      final selecionado = tester.widget<SegmentedButton<ThemeMode>>(find.byType(SegmentedButton<ThemeMode>)).selected;
-      expect(selecionado, {ThemeMode.dark});
+      expect(temaPreferencia.tema, TemaApp.creme);
+      final selecionado = tester.widget<SegmentedButton<TemaApp>>(find.byType(SegmentedButton<TemaApp>)).selected;
+      expect(selecionado, {TemaApp.creme});
 
       await tester.tap(find.text('proximo'));
       await tester.pumpAndSettle();
-      expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
+      expect(find.byType(SegmentedButton<TemaApp>), findsNothing);
     });
 
     testWidgets('pular grava a marcação e vai para a home', (tester) async {

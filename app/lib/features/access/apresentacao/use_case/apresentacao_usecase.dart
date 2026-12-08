@@ -1,6 +1,6 @@
+import 'package:app/config/leitura_preferencia.dart';
 import 'package:app/config/tema_preferencia.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
 
 import '../repository/apresentacao_repository.dart';
 
@@ -86,11 +86,11 @@ class ApresentacaoUseCase {
   /// Mostra a escolha do tema na primeira tela.
   bool get mostrarTema => temaPreferencia != null;
 
-  /// Tema atual: sistema, claro ou escuro (o creme conta como claro).
-  ThemeMode get tema => temaPreferencia?.mode ?? ThemeMode.system;
+  /// Tema atual do app.
+  TemaApp get tema => temaPreferencia?.tema ?? TemaApp.sistema;
 
   /// Aplica e grava o tema escolhido.
-  void escolherTema(ThemeMode tema) => temaPreferencia?.setMode(tema);
+  void escolherTema(TemaApp tema) => temaPreferencia?.setTema(tema);
 
   /// Lê a marcação gravada. Erro de leitura não mostra a apresentação, para não exibi-la a cada abertura.
   Future<void> carregar() async {

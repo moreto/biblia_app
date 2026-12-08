@@ -1,4 +1,5 @@
 import 'package:app/config/command.dart';
+import 'package:app/config/leitura_preferencia.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
 
@@ -21,10 +22,10 @@ class ApresentacaoViewmodel extends ChangeNotifier {
   late final bool mostrarCriarConta = apresentacaoUseCase.mostrarCriarConta;
   late final bool mostrarTema = apresentacaoUseCase.mostrarTema;
 
-  ThemeMode get tema => apresentacaoUseCase.tema;
+  TemaApp get tema => apresentacaoUseCase.tema;
 
   /// Tema escolhido na primeira página; vale na hora.
-  void escolherTema(ThemeMode tema) {
+  void escolherTema(TemaApp tema) {
     if (tema == this.tema) return;
     apresentacaoUseCase.escolherTema(tema);
     notifyListeners();

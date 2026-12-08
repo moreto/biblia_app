@@ -17,6 +17,7 @@ import '../widgets/funcionalidade/ui/funcionalidade_viewmodel.dart';
 import 'home_viewmodel.dart';
 
 import 'package:app/config/orientation_button.dart';
+import 'package:app/config/tema_seletor.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class HomeView extends StatefulWidget {
@@ -148,31 +149,7 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Widget _themeControl(BuildContext context) {
-    final strings = AppLocalizations.of(context);
-    return SegmentedButton<ThemeMode>(
-      expandedInsets: EdgeInsets.zero,
-      segments: [
-        ButtonSegment(
-          value: ThemeMode.system,
-          icon: Icon(Icons.brightness_auto_outlined),
-          label: Text(strings.translate('sistema')),
-        ),
-        ButtonSegment(
-          value: ThemeMode.light,
-          icon: Icon(Icons.light_mode_outlined),
-          label: Text(strings.translate('claro')),
-        ),
-        ButtonSegment(
-          value: ThemeMode.dark,
-          icon: Icon(Icons.dark_mode_outlined),
-          label: Text(strings.translate('escuro')),
-        ),
-      ],
-      selected: {context.watch<AppConfig>().mode},
-      onSelectionChanged: (selection) {
-        context.read<AppConfig>().setMode(selection.first);
-      },
-    );
+    return TemaSeletor(selecionado: context.watch<AppConfig>().tema, onEscolher: context.read<AppConfig>().setTema);
   }
 
   Widget _localeControl(BuildContext context) {

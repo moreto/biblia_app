@@ -36,6 +36,7 @@ class AppConfig extends ChangeNotifier
   HighlightColor _corMarcaTexto = HighlightColor.amarelo;
 
   /// Tema do app inteiro.
+  @override
   TemaApp get tema => _tema;
 
   @override
@@ -51,7 +52,6 @@ class AppConfig extends ChangeNotifier
   }
 
   /// Modo do `MaterialApp`; o tema claro é o creme quando [tema] é [TemaApp.creme].
-  @override
   ThemeMode get mode => _tema.mode;
 
   Locale? get locale => _locale;
@@ -118,10 +118,7 @@ class AppConfig extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Troca para sistema, claro ou escuro (sai do creme).
   @override
-  void setMode(ThemeMode mode) => setTema(TemaApp.values.firstWhere((t) => t != TemaApp.creme && t.mode == mode));
-
   void setTema(TemaApp tema) {
     if (_tema == tema) return;
     _tema = tema;
