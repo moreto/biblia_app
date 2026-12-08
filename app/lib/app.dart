@@ -21,6 +21,7 @@ class MyApp extends StatelessWidget {
       child: Consumer<AppConfig>(
         builder: (context, themeController, child) {
           return MaterialApp.router(
+            title: 'Biblia Revelata',
             // scrollBehavior: AppCustomScrollBehavior(),
             theme: themeController.tema == TemaApp.creme ? AppTheme.creme : AppTheme.light,
             darkTheme: AppTheme.dark,
