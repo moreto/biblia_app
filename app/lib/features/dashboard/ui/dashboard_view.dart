@@ -19,7 +19,6 @@ import '../widgets/versiculo/ui/versiculo_viewmodel.dart';
 import 'dashboard_viewmodel.dart';
 import 'widgets/nao_lidas_badge.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class DashboardView extends StatefulWidget {
@@ -182,7 +181,6 @@ class _DashboardViewState extends State<DashboardView> {
         title: Text(menus[indiceDashboard].menuNome),
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: AppLocalizations.of(context).translate('sair'),
             onPressed: () => context.push(Routes.loggof),

@@ -238,6 +238,10 @@ class IconsMap {
     'book-arrow-right-outline': MdiIcons.bookArrowRightOutline,
     'calendar-today': MdiIcons.calendarToday,
     'calendar-question': MdiIcons.calendarQuestion,
+    // Telas "Minhas anotações" (MinhasAnotacoesView; 'note-text-outline' também é menu_icone de /minhas-anotacoes)
+    // e "Buscar na Bíblia" (BuscaBibliaView; 'text-search' também é menu_icone de /busca-biblia): os demais ícones já
+    // estão mapeados acima.
+    'note-text-outline': MdiIcons.noteTextOutline,
     // ...
   };
 }

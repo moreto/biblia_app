@@ -39,6 +39,11 @@ class VersiculoRenomadoViewmodel extends ChangeNotifier {
 
   LeituraDestino destino(VersiculoRenomadoModel versiculo) => versiculoRenomadoUseCase.destino(versiculo);
 
+  bool get permiteCompartilhar => versiculoRenomadoUseCase.compartilhamentoDisponivel;
+
+  Future<void> compartilhar(VersiculoRenomadoModel versiculo, {String? mensagem}) =>
+      versiculoRenomadoUseCase.compartilhar(versiculo, mensagem: mensagem);
+
   Future<Result<void>> _carregar() async {
     notifyListeners();
 

@@ -47,6 +47,19 @@ const String kReadingNotes = 'readingNotes';
 /// Tags das anotações da leitura (lista em JSON).
 const String kReadingTags = 'readingTags';
 
+/// Capítulos com marca-texto ou anotações alterados no aparelho e ainda não enviados à API (lista em JSON de
+/// `versaId:livrId:capiNumero`).
+const String kReadingSyncPending = 'readingSyncPending';
+
+/// `true` quando as tags foram alteradas no aparelho e ainda não foram enviadas à API.
+const String kReadingSyncTagsPending = 'readingSyncTagsPending';
+
+/// `usuaId` dono das marcações da leitura guardadas no aparelho (o último que sincronizou).
+const String kReadingSyncUser = 'readingSyncUser';
+
+/// Hora do lembrete diário de leitura (`HH:mm`); ausente desliga o lembrete.
+const String kReadingReminder = 'readingReminder';
+
 // log values
 const String kApp = 'Bbl App';
 const String kApi = 'Bbl Api';

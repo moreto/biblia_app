@@ -1,18 +1,31 @@
 import 'package:app/l10n/app_localizations.dart';
+import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
+import 'package:service/service.dart';
+
+import '../../../../config/idioma_preferencia.dart';
+import '../../../../config/lembrete_leitura.dart';
+import '../../../../config/tema_seletor.dart';
+import '../preferencias_aparelho_viewmodel.dart';
 
 import '../../use_case/usuario_usecase.dart';
 import '../usuario_view.dart';
 import '../usuario_viewmodel.dart';
 
-/// Aba "Configurações" da tela "Meus dados" (`usuario_configuracao`): avisos por e-mail
+/// Aba "Configurações" da tela "Meus dados".
+///
+/// No topo, com [preferencias], a seção "Neste aparelho": tema, idioma e lembrete diário de leitura (com o horário),
+/// que valem na hora e ficam só no aparelho ([PreferenciasAparelhoViewmodel]).
+///
+/// Depois, as configurações da conta (`usuario_configuracao`): avisos por e-mail
 /// ([UsuarioConfiguracaoOpcao.email]), leitura aberta e quantidade de registros guardados
 /// ([UsuarioConfiguracaoQuantidade]). As escolhas ficam no viewmodel até o "Salvar" do botão inferior; "Descartar
 /// alterações" volta para a configuração gravada. Sem configuração gravada, mostra os valores padrão com um aviso.
 class UsuarioConfiguracaoTab extends StatelessWidget {
-  const UsuarioConfiguracaoTab({super.key, required this.viewModel});
+  const UsuarioConfiguracaoTab({super.key, required this.viewModel, this.preferencias});
 
   final UsuarioViewmodel viewModel;
+  final PreferenciasAparelhoViewmodel? preferencias;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +42,7 @@ class UsuarioConfiguracaoTab extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 16),
         children: [
+          if (preferencias case final preferencias?) _NesteAparelho(viewModel: preferencias),
           if (viewModel.configuracaoPadrao)
             Card(
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -153,6 +167,138 @@ class UsuarioConfiguracaoTab extends StatelessWidget {
             DropdownMenuItem(value: valor, child: Text('$valor')),
         ],
       ),
+    );
+  }
+}
+
+/// Seção "Neste aparelho": tema, idioma e lembrete diário de leitura.
+class _NesteAparelho extends StatefulWidget {
+  const _NesteAparelho({required this.viewModel});
+
+  final PreferenciasAparelhoViewmodel viewModel;
+
+  @override
+  State<_NesteAparelho> createState() => _NesteAparelhoState();
+}
+
+class _NesteAparelhoState extends State<_NesteAparelho> {
+  PreferenciasAparelhoViewmodel get _vm => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _vm.lembreteCommand.addListener(_onLembrete);
+  }
+
+  @override
+  void dispose() {
+    _vm.lembreteCommand.removeListener(_onLembrete);
+    super.dispose();
+  }
+
+  void _onLembrete() {
+    final command = _vm.lembreteCommand;
+    if (!mounted || !command.error) return;
+    var mensagem = kDefaultAppError;
+    if (command.result case Error(error: final exception)) {
+      if (exception is HandledException) mensagem = exception.message;
+      if (exception is HttpServiceException) mensagem = exception.message ?? kDefaultAppError;
+    }
+    command.clearResult();
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(mensagem))));
+  }
+
+  void _lembrete({required bool ligado, HorarioLembrete? horario}) {
+    final strings = AppLocalizations.of(context);
+    _vm.lembreteCommand.execute((
+      ligado: ligado,
+      horario: horario,
+      titulo: strings.translate('lembreteLeituraTitulo'),
+      texto: strings.translate('lembreteLeituraTexto'),
+    ));
+  }
+
+  Future<void> _escolherHorario(HorarioLembrete atual) async {
+    final escolhido = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: atual.hora, minute: atual.minuto),
+    );
+    if (escolhido == null || !mounted) return;
+    _lembrete(ligado: true, horario: (hora: escolhido.hour, minuto: escolhido.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final lembrete = _vm.lembrete;
+        final ocupado = _vm.lembreteCommand.running;
+        return Card(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.phone_android, color: scheme.primary, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      strings.translate('nesteAparelho'),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(color: scheme.primary, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(strings.translate('tema'), style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                TemaSeletor(selecionado: _vm.tema, onEscolher: _vm.setTema),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<Locale?>(
+                  key: ValueKey(_vm.idioma),
+                  initialValue: _vm.idioma,
+                  decoration: InputDecoration(labelText: strings.translate('idioma')),
+                  items: [
+                    DropdownMenuItem(child: Text(strings.translate('sistema'))),
+                    for (final idioma in kIdiomas) DropdownMenuItem(value: idioma.locale, child: Text(idioma.nome)),
+                  ],
+                  onChanged: _vm.setIdioma,
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: Text(strings.translate('lembreteLeitura')),
+                  subtitle: Text(strings.translate('lembreteLeituraDescricao')),
+                  value: lembrete != null,
+                  onChanged: ocupado ? null : (ligado) => _lembrete(ligado: ligado),
+                ),
+                if (lembrete != null)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.schedule),
+                    title: Text(strings.translate('horario')),
+                    trailing: TextButton(
+                      onPressed: ocupado ? null : () => _escolherHorario(lembrete),
+                      child: Text(
+                        MaterialLocalizations.of(context)
+                            .formatTimeOfDay(TimeOfDay(hour: lembrete.hora, minute: lembrete.minuto)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

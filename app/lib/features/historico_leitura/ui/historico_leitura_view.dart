@@ -1,5 +1,4 @@
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
@@ -153,7 +152,6 @@ class _HistoricoLeituraViewState extends State<HistoricoLeituraView> {
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: command.running || _vm.versaoCommand.running ? null : command.execute,

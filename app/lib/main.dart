@@ -7,6 +7,7 @@ import 'package:app/features/access/apresentacao/use_case/apresentacao_usecase.d
 import 'package:app/features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import 'package:app/features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
+import 'package:app/features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
 import 'package:flutter/material.dart';
 
 Future<void> main() async {
@@ -24,6 +25,13 @@ Future<void> main() async {
   // Leitura offline: envia as marcações pendentes quando a conexão volta e quando o app volta ao primeiro plano.
   final sincronizacao = locator<LeituraSincronizacao>();
   unawaited(sincronizacao.iniciar());
-  AppLifecycleListener(onResume: sincronizacao.agendar);
+  // Marca-texto, anotações e tags: sincroniza com a conta ao abrir, quando a conexão volta e ao voltar ao app.
+  final marcacoes = locator<MarcacaoSincronizacao>()..iniciar();
+  AppLifecycleListener(
+    onResume: () {
+      sincronizacao.agendar();
+      marcacoes.agendar();
+    },
+  );
   runApp(const MyApp());
 }

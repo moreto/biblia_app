@@ -1,3 +1,5 @@
+import '../../config/compartilhamento.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../config/dependencies.dart';
@@ -55,6 +57,7 @@ abstract final class AccessRouter {
         final versiculoViewModel = VersiculoViewmodel(
           versiculoUseCase: VersiculoUseCase(
             versiculoRepository: locator<VersiculoRepository>(instanceName: kSorteioPublico),
+            compartilhamento: const CompartilhamentoSistema(),
           ),
         );
         final musicaViewModel = MusicaViewmodel(

@@ -8,7 +8,6 @@ import '../../../../routing/routes.dart';
 import '../../registro/ui/registro_view.dart';
 import 'login_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class LoginView extends StatefulWidget {
@@ -156,11 +155,7 @@ class _LoginViewState extends State<LoginView> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(
-            title: Text(strings.translate('login')),
-            elevation: 0,
-            actions: const [OrientationButton(), ThemeModeButton()],
-          ),
+          appBar: AppBar(title: Text(strings.translate('login')), elevation: 0, actions: const [ThemeModeButton()]),
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: Center(

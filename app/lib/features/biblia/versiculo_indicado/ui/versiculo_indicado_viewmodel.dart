@@ -27,6 +27,11 @@ class VersiculoIndicadoViewmodel extends ChangeNotifier {
 
   String referencia(VersiculoIndicadoModel indicacao) => VersiculoIndicadoUseCase.referencia(indicacao);
 
+  bool get permiteCompartilhar => versiculoIndicadoUseCase.compartilhamentoDisponivel;
+
+  Future<void> compartilhar(VersiculoIndicadoModel indicacao, {String? mensagem}) =>
+      versiculoIndicadoUseCase.compartilhar(indicacao, mensagem: mensagem);
+
   String? quemIndicou(VersiculoIndicadoModel indicacao) => VersiculoIndicadoUseCase.quemIndicou(indicacao);
 
   String? comentario(VersiculoIndicadoModel indicacao) => VersiculoIndicadoUseCase.comentario(indicacao);

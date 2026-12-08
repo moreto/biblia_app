@@ -328,6 +328,13 @@ class _FakeMarcaTexto implements MarcaTextoArmazenamento {
   @override
   Future<void> salvarCapitulo(int versaId, int livrId, int capiNumero, List<MarcaTexto> marcas) async =>
       salvas['$versaId:$livrId:$capiNumero'] = marcas;
+
+  @override
+  Future<List<CapituloVersao>> capitulos() async => [
+    for (final chave in salvas.keys)
+      if (chave.split(':').map(int.parse).toList() case [final v, final l, final c])
+        (versaId: v, livrId: l, capiNumero: c),
+  ];
 }
 
 /// Anotações e tags em memória.
@@ -348,6 +355,13 @@ class _FakeAnotacao implements AnotacaoArmazenamento {
 
   @override
   Future<void> salvarTags(List<TagLeitura> tags) async => tagsSalvas = tags;
+
+  @override
+  Future<List<CapituloVersao>> capitulos() async => [
+    for (final chave in salvas.keys)
+      if (chave.split(':').map(int.parse).toList() case [final v, final l, final c])
+        (versaId: v, livrId: l, capiNumero: c),
+  ];
 }
 
 /// Compartilhamento que só guarda os textos.
@@ -2320,29 +2334,28 @@ void main() {
       expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.automatica);
     });
 
-    testWidgets(
-      'numa tela fora da leitura (o login) brilho e orientação são os do sistema; ao voltar, os da leitura',
-      (tester) async {
-        logado = false;
-        leitura
-          ..setBrilhoLeitura(0.8)
-          ..setOrientacao(OrientacaoLeitura.paisagem);
-        await montar(tester);
-        await tester.tap(find.byKey(const ValueKey('versaoSemLogin')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('continuarLogin')));
-        await tester.pumpAndSettle();
-        expect(find.text('telaLogin'), findsOneWidget);
-        expect(brilho.restaurado, isTrue);
-        expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.automatica);
+    testWidgets('numa tela fora da leitura (o login) brilho e orientação são os do sistema; ao voltar, os da leitura', (
+      tester,
+    ) async {
+      logado = false;
+      leitura
+        ..setBrilhoLeitura(0.8)
+        ..setOrientacao(OrientacaoLeitura.paisagem);
+      await montar(tester);
+      await tester.tap(find.byKey(const ValueKey('versaoSemLogin')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('continuarLogin')));
+      await tester.pumpAndSettle();
+      expect(find.text('telaLogin'), findsOneWidget);
+      expect(brilho.restaurado, isTrue);
+      expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.automatica);
 
-        brilho.definidos.clear();
-        GoRouter.of(tester.element(find.text('telaLogin'))).pop();
-        await tester.pumpAndSettle();
-        expect(brilho.definidos, [0.8]);
-        expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.paisagem);
-      },
-    );
+      brilho.definidos.clear();
+      GoRouter.of(tester.element(find.text('telaLogin'))).pop();
+      await tester.pumpAndSettle();
+      expect(brilho.definidos, [0.8]);
+      expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.paisagem);
+    });
 
     testWidgets('o brilho escolhido nas Configurações de leitura é guardado', (tester) async {
       await montar(tester);

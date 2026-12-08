@@ -4,18 +4,26 @@ import 'package:commons/commons.dart';
 import 'package:components/components.dart' show HighlightColor;
 import 'package:flutter/material.dart';
 
+import 'idioma_preferencia.dart';
 import 'leitura_preferencia.dart';
+import 'lembrete_leitura.dart';
 import 'tema_preferencia.dart';
 import 'ultimo_capitulo_preferencia.dart';
 import 'versao_preferencia.dart';
 
-/// Preferências do usuário (tema, idioma, versão da Bíblia, último capítulo aberto e fonte da leitura), persistidas em
-/// secure storage.
+/// Preferências do usuário (tema, idioma, versão da Bíblia, último capítulo aberto, fonte da leitura e horário do
+/// lembrete de leitura), persistidas em secure storage.
 ///
 /// Chame [load] antes do `runApp` para que a seleção do usuário já seja
 /// aplicada no primeiro frame.
 class AppConfig extends ChangeNotifier
-    implements VersaoPreferencia, UltimoCapituloPreferencia, LeituraPreferencia, TemaPreferencia {
+    implements
+        VersaoPreferencia,
+        UltimoCapituloPreferencia,
+        LeituraPreferencia,
+        TemaPreferencia,
+        IdiomaPreferencia,
+        LembretePreferencia {
   AppConfig({BBSecureStorage? storage}) : _storage = storage ?? BBSecureStorage();
 
   final BBSecureStorage _storage;
@@ -34,6 +42,7 @@ class AppConfig extends ChangeNotifier
   OrientacaoLeitura _orientacao = OrientacaoLeitura.automatica;
   double? _brilhoLeitura;
   HighlightColor _corMarcaTexto = HighlightColor.amarelo;
+  HorarioLembrete? _lembrete;
 
   /// Tema do app inteiro.
   @override
@@ -54,7 +63,24 @@ class AppConfig extends ChangeNotifier
   /// Modo do `MaterialApp`; o tema claro é o creme quando [tema] é [TemaApp.creme].
   ThemeMode get mode => _tema.mode;
 
+  @override
   Locale? get locale => _locale;
+
+  @override
+  HorarioLembrete? get lembrete => _lembrete;
+
+  @override
+  void setLembrete(HorarioLembrete? horario) {
+    if (_lembrete == horario) return;
+    _lembrete = horario;
+    notifyListeners();
+
+    if (horario == null) {
+      unawaited(_storage.deleteSecureDataByKey(kReadingReminder));
+    } else {
+      unawaited(_storage.writeSecureData(SecureStorageModel(kReadingReminder, gravarHorarioLembrete(horario))));
+    }
+  }
 
   @override
   int? get versaoId => _versaoId;
@@ -115,6 +141,8 @@ class AppConfig extends ChangeNotifier
     final storedMarcar = await _storage.readSecureData(kReadingMarkOnTurn);
     _marcarAoPassar = MarcarAoPassar.values.where((m) => m.name == storedMarcar).firstOrNull ?? _marcarAoPassar;
 
+    _lembrete = parseHorarioLembrete(await _storage.readSecureData(kReadingReminder));
+
     notifyListeners();
   }
 
@@ -137,6 +165,7 @@ class AppConfig extends ChangeNotifier
     return TemaApp.values.firstWhere((t) => t != TemaApp.creme && t.mode.name == valor, orElse: () => TemaApp.sistema);
   }
 
+  @override
   void setLocale(Locale? locale) {
     if (_locale == locale) return;
     _locale = locale;

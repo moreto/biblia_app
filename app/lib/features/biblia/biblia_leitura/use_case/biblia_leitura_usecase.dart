@@ -1,3 +1,5 @@
+import '../../../../config/texto_busca.dart';
+
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/brilho_tela.dart';
 import 'package:app/config/compartilhamento.dart';
@@ -837,19 +839,7 @@ class BibliaLeituraUseCase {
   /// Versão padrão (sem escolha do usuário): a Bíblia Fácil, achada pelo nome (sem diferenciar maiúsculas nem
   /// acentos, ex.: "Bíblia Fácil"); se ela não vier da API, a primeira.
   static VersaoModel? versaoPadrao(List<VersaoModel> versoes) =>
-      versoes.where((v) => _semAcento(v.versaNome).contains('facil')).firstOrNull ?? versoes.firstOrNull;
-
-  static String _semAcento(String texto) {
-    const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-    const para = 'aaaaaeeeeiiiiooooouuuuc';
-    final minusculo = texto.toLowerCase();
-    return String.fromCharCodes(
-      minusculo.runes.map((c) {
-        final i = de.indexOf(String.fromCharCode(c));
-        return i < 0 ? c : para.codeUnitAt(i);
-      }),
-    );
-  }
+      versoes.where((v) => semAcento(v.versaNome).contains('facil')).firstOrNull ?? versoes.firstOrNull;
 
   /// Versão em que a leitura abre quando há [destino]: a versão do destino, se estiver entre as [versoes]; senão a
   /// de [versaoInicial].

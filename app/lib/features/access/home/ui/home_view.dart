@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../config/app_config.dart';
 import '../../../../../config/dialog_sheet.dart';
+import '../../../../../config/idioma_preferencia.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../routing/routes.dart';
 import '../../../dashboard/widgets/musica/ui/musica_view.dart';
@@ -16,7 +17,6 @@ import '../widgets/funcionalidade/ui/funcionalidade_view.dart';
 import '../widgets/funcionalidade/ui/funcionalidade_viewmodel.dart';
 import 'home_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/tema_seletor.dart';
 import 'package:app/config/theme_mode_button.dart';
 
@@ -66,7 +66,6 @@ class _HomeViewState extends State<HomeView> {
             onPressed: () => context.push(Routes.apresentacao),
             icon: const Icon(Icons.info_outline),
           ),
-          const OrientationButton(),
           const ThemeModeButton(),
         ],
       ),
@@ -159,9 +158,7 @@ class _HomeViewState extends State<HomeView> {
       decoration: InputDecoration(labelText: strings.translate('idioma')),
       items: [
         DropdownMenuItem(value: null, child: Text(strings.translate('sistema'))),
-        DropdownMenuItem(value: Locale('pt', 'BR'), child: Text('Português')),
-        DropdownMenuItem(value: Locale('es', 'ES'), child: Text('Español')),
-        DropdownMenuItem(value: Locale('en', 'US'), child: Text('English')),
+        for (final idioma in kIdiomas) DropdownMenuItem(value: idioma.locale, child: Text(idioma.nome)),
       ],
       onChanged: context.read<AppConfig>().setLocale,
     );

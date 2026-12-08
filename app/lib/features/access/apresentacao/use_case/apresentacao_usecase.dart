@@ -43,10 +43,14 @@ class ApresentacaoUseCase {
     ),
     // Leitura bíblica e histórico de leitura.
     ApresentacaoSlide(icone: 'book-open-variant', titulo: 'apresentacaoLeitura', texto: 'apresentacaoLeituraTexto'),
+    // Marca-texto, anotações e tags (tela "Minhas anotações"), salvos na conta.
+    ApresentacaoSlide(icone: 'note-text-outline', titulo: 'apresentacaoAnotacoes', texto: 'apresentacaoAnotacoesTexto'),
+    // Busca de texto na Bíblia.
+    ApresentacaoSlide(icone: 'text-search', titulo: 'apresentacaoBusca', texto: 'apresentacaoBuscaTexto'),
     // Oração e versículo do dia.
     ApresentacaoSlide(icone: 'hands-pray', titulo: 'apresentacaoDoDia', texto: 'apresentacaoDoDiaTexto'),
     ApresentacaoSlide(icone: 'music-note', titulo: 'apresentacaoMusica', texto: 'apresentacaoMusicaTexto'),
-    // Indicações de versículos e renomados.
+    // Indicações de versículos, renomados e compartilhamento de versículos.
     ApresentacaoSlide(
       icone: 'comment-quote-outline',
       titulo: 'apresentacaoCompartilhe',
@@ -64,6 +68,8 @@ class ApresentacaoUseCase {
       texto: 'apresentacaoComunidadeTexto',
     ),
     ApresentacaoSlide(icone: 'book-alphabet', titulo: 'apresentacaoDicionario', texto: 'apresentacaoDicionarioTexto'),
+    // Lembrete diário de leitura (Meus dados → Configurações).
+    ApresentacaoSlide(icone: 'bell-outline', titulo: 'apresentacaoLembrete', texto: 'apresentacaoLembreteTexto'),
   ];
 
   /// Última tela para quem não está logado: convida a criar a conta.

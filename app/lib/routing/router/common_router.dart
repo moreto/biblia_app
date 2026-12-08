@@ -1,3 +1,5 @@
+import '../../config/compartilhamento.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../config/dependencies.dart';
@@ -48,7 +50,10 @@ abstract final class CommonRouter {
       oracaoUseCase: OracaoUseCase(oracaoRepository: locator<OracaoRepository>()),
     );
     final versiculoViewModel = VersiculoViewmodel(
-      versiculoUseCase: VersiculoUseCase(versiculoRepository: locator<VersiculoRepository>()),
+      versiculoUseCase: VersiculoUseCase(
+        versiculoRepository: locator<VersiculoRepository>(),
+        compartilhamento: const CompartilhamentoSistema(),
+      ),
       versiculoReacaoUseCase: VersiculoReacaoUseCase(versiculoReacaoRepository: locator<VersiculoReacaoRepository>()),
     );
     final musicaViewModel = MusicaViewmodel(

@@ -1,5 +1,6 @@
+import '../../biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
+
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
@@ -50,6 +51,14 @@ class VersiculoRenomadoView extends StatefulWidget {
 
 class _VersiculoRenomadoViewState extends State<VersiculoRenomadoView> {
   VersiculoRenomadoViewmodel get _vm => widget.viewModel;
+
+  /// Sheet da mensagem opcional (o mesmo da leitura) e, ao confirmar, o compartilhamento do sistema.
+  Future<void> _compartilhar(VersiculoRenomadoModel versiculo) => CompartilharTrechoSheet.abrir(
+    context,
+    texto: versiculo.versTexto,
+    referencia: versiculo.referencia,
+    onCompartilhar: (mensagem) => _vm.compartilhar(versiculo, mensagem: mensagem),
+  );
 
   @override
   void initState() {
@@ -193,14 +202,25 @@ class _VersiculoRenomadoViewState extends State<VersiculoRenomadoView> {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: strings.translate('abrirNaLeitura'),
-                onPressed: () => _abrirLeitura(versiculo),
-                icon: VersiculoRenomadoView.icone(
-                  VersiculoRenomadoView.iconeAbrirLeitura,
-                  Icons.menu_book,
-                  color: scheme.primary,
-                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: strings.translate('abrirNaLeitura'),
+                    onPressed: () => _abrirLeitura(versiculo),
+                    icon: VersiculoRenomadoView.icone(
+                      VersiculoRenomadoView.iconeAbrirLeitura,
+                      Icons.menu_book,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  if (_vm.permiteCompartilhar)
+                    IconButton(
+                      tooltip: strings.translate('compartilhar'),
+                      onPressed: () => _compartilhar(versiculo),
+                      icon: const Icon(Icons.share_outlined),
+                    ),
+                ],
               ),
             ],
           ),
@@ -251,7 +271,7 @@ class _VersiculoRenomadoViewState extends State<VersiculoRenomadoView> {
       appBar: AppBar(
         title: Text(_vm.renomado?.renoNome ?? strings.translate('versiculosRenomado')),
         elevation: 0,
-        actions: const [ThemeModeButton(), OrientationButton()],
+        actions: const [ThemeModeButton()],
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,

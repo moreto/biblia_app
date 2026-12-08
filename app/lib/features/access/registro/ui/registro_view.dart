@@ -8,7 +8,6 @@ import '../../../../config/command.dart';
 import '../use_case/registro_usecase.dart';
 import 'registro_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 /// Cadastro de usuário (`POST /v1/acesso/registro`), aberto pelo link "Criar conta" do login.
@@ -189,11 +188,7 @@ class _RegistroViewState extends State<RegistroView> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(
-            title: Text(strings.translate('registro')),
-            elevation: 0,
-            actions: const [OrientationButton(), ThemeModeButton()],
-          ),
+          appBar: AppBar(title: Text(strings.translate('registro')), elevation: 0, actions: const [ThemeModeButton()]),
           backgroundColor: theme.scaffoldBackgroundColor,
           body: SafeArea(
             child: Center(

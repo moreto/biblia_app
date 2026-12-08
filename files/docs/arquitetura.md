@@ -65,6 +65,17 @@ Viewmodel → UseCase → Repository offline ─┬→ Repository da API → Dio
 - **Logoff.** Apaga os dados do usuário já sincronizados (cache e marcações). As pendências ficam e são enviadas quando ele entrar de novo.
 - **Limite.** A sessão (`AuthSession`) só existe em memória: se o app for fechado, entrar de novo exige conexão. O modo offline cobre a perda de conexão com o app aberto (e as aberturas seguintes, depois de entrar).
 
+### Marca-texto, anotações e tags
+
+Ficam no aparelho (secure storage, uma chave por capítulo e versão: `MarcaTextoArmazenamentoLocal` e `AnotacaoArmazenamentoLocal`) e valem com ou sem login. Com login, a `MarcacaoSincronizacao` ([`offline/marcacao_sincronizacao.dart`](../../app/lib/features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart)) as leva para a conta (`/v1/leitura-marcacao` e `/v1/leitura-tag`), para valerem em outros aparelhos.
+
+- **Local primeiro.** A leitura recebe do `locator` os armazenamentos sincronizados (`MarcaTextoArmazenamentoSincronizado` e `AnotacaoArmazenamentoSincronizado`): gravam no aparelho e marcam o capítulo (ou as tags) como pendente em `MarcacaoPendencias` (`kReadingSyncPending`, `kReadingSyncTagsPending`).
+- **Envio.** Cada capítulo pendente vai inteiro (marca-texto e anotações) num `PUT`; as duas listas vazias apagam o capítulo na API. Sem rede, sessão vencida, sem consentimento (403) ou 5xx: a pendência espera. 400: sai da fila (continua só no aparelho).
+- **Recebimento.** Depois do envio, as marcações da API substituem as do aparelho nos capítulos sem pendência; capítulo que não está mais na API é apagado aqui. Quando algo muda, `versao` cresce e os ouvintes são avisados.
+- **Dono.** `kReadingSyncUser` guarda o usuário das marcações do aparelho. Na primeira sincronização, o que foi feito sem login vai para a conta; se era de outro usuário, é apagado antes de receber as do novo.
+- **Quando roda.** Ao abrir o app, quando a conexão volta, ao voltar ao primeiro plano, a cada gravação e ao abrir "Minhas anotações"; uma por vez.
+- **Banco.** As tabelas `biblia.leitura_marcacao` e `biblia.leitura_tag` vêm de `biblia_api/files/database/leitura_marcacao.sql`.
+
 ## Proteção de rotas
 
 O `redirect` do `GoRouter` chama `authRedirect` ([`routing/auth_guard.dart`](../../app/lib/routing/auth_guard.dart)):

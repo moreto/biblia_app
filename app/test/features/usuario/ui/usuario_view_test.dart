@@ -1,3 +1,7 @@
+import 'package:app/config/idioma_preferencia.dart';
+import 'package:app/config/leitura_preferencia.dart';
+import 'package:app/config/lembrete_leitura.dart';
+import 'package:app/config/tema_preferencia.dart';
 import 'package:app/config/usuario_session.dart';
 import 'package:app/data/model/configuracao/configuracao_app_model.dart';
 import 'package:app/data/model/usuario/usuario_configuracao_model.dart';
@@ -5,8 +9,10 @@ import 'package:app/data/model/usuario/usuario_detalhe_model.dart';
 import 'package:app/features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import 'package:app/features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
 import 'package:app/features/usuario/repository/usuario_repository.dart';
+import 'package:app/features/usuario/ui/preferencias_aparelho_viewmodel.dart';
 import 'package:app/features/usuario/ui/usuario_view.dart';
 import 'package:app/features/usuario/ui/usuario_viewmodel.dart';
+import 'package:app/features/usuario/use_case/preferencias_aparelho_usecase.dart';
 import 'package:app/features/usuario/use_case/usuario_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
@@ -119,6 +125,43 @@ class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations>
   bool shouldReload(_TestLocalizationsDelegate old) => false;
 }
 
+/// Tema, idioma e lembrete em memória.
+class _FakePreferencias implements TemaPreferencia, IdiomaPreferencia, LembretePreferencia {
+  @override
+  TemaApp tema = TemaApp.sistema;
+
+  @override
+  Locale? locale;
+
+  @override
+  HorarioLembrete? lembrete;
+
+  @override
+  void setTema(TemaApp tema) => this.tema = tema;
+
+  @override
+  void setLocale(Locale? locale) => this.locale = locale;
+
+  @override
+  void setLembrete(HorarioLembrete? horario) => lembrete = horario;
+}
+
+class _FakeLembrete implements LembreteLeitura {
+  bool permitido = true;
+  final agendados = <(HorarioLembrete, String)>[];
+  int cancelados = 0;
+
+  @override
+  Future<bool> agendar(HorarioLembrete horario, {required String titulo, required String texto}) async {
+    if (!permitido) return false;
+    agendados.add((horario, titulo));
+    return true;
+  }
+
+  @override
+  Future<void> cancelar() async => cancelados++;
+}
+
 void main() {
   late _FakeUsuarioRepository repository;
 
@@ -135,14 +178,18 @@ void main() {
 
   UsuarioViewmodel criar() => UsuarioViewmodel(usuarioUseCase: criarUseCase());
 
-  Future<void> montar(WidgetTester tester, UsuarioViewmodel viewModel) async {
+  Future<void> montar(
+    WidgetTester tester,
+    UsuarioViewmodel viewModel, {
+    PreferenciasAparelhoViewmodel? preferencias,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
-        home: UsuarioView(viewModel: viewModel),
+        home: UsuarioView(viewModel: viewModel, preferenciasAparelho: preferencias),
       ),
     );
     await tester.pumpAndSettle();
@@ -461,6 +508,69 @@ void main() {
       await tester.tap(find.text('tentarNovamente'));
       await tester.pumpAndSettle();
       expect(find.text('@maria'), findsOneWidget);
+    });
+
+    testWidgets('neste aparelho: troca tema e idioma e liga o lembrete', (tester) async {
+      final preferencias = _FakePreferencias();
+      final lembrete = _FakeLembrete();
+      await montar(
+        tester,
+        criar(),
+        preferencias: PreferenciasAparelhoViewmodel(
+          preferenciasAparelhoUseCase: PreferenciasAparelhoUseCase(
+            temaPreferencia: preferencias,
+            idiomaPreferencia: preferencias,
+            lembretePreferencia: preferencias,
+            lembreteLeitura: lembrete,
+          ),
+        ),
+      );
+      await abrirAba(tester, 'configuracoes');
+
+      expect(find.text('nesteAparelho'), findsOneWidget);
+      await tester.tap(find.text('creme'));
+      await tester.pumpAndSettle();
+      expect(preferencias.tema, TemaApp.creme);
+
+      await tester.tap(find.text('sistema').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+      expect(preferencias.locale, const Locale('en', 'US'));
+
+      await tester.tap(find.text('lembreteLeitura'));
+      await tester.pumpAndSettle();
+      expect(lembrete.agendados.single, ((hora: 7, minuto: 0), 'lembreteLeituraTitulo'));
+      expect(preferencias.lembrete, (hora: 7, minuto: 0));
+      expect(find.text('horario'), findsOneWidget);
+
+      await tester.tap(find.text('lembreteLeitura'));
+      await tester.pumpAndSettle();
+      expect(lembrete.cancelados, 1);
+      expect(preferencias.lembrete, isNull);
+    });
+
+    testWidgets('neste aparelho: sem permissão, o lembrete fica desligado e avisa', (tester) async {
+      final preferencias = _FakePreferencias();
+      final lembrete = _FakeLembrete()..permitido = false;
+      await montar(
+        tester,
+        criar(),
+        preferencias: PreferenciasAparelhoViewmodel(
+          preferenciasAparelhoUseCase: PreferenciasAparelhoUseCase(
+            temaPreferencia: preferencias,
+            idiomaPreferencia: preferencias,
+            lembretePreferencia: preferencias,
+            lembreteLeitura: lembrete,
+          ),
+        ),
+      );
+      await abrirAba(tester, 'configuracoes');
+      await tester.tap(find.text('lembreteLeitura'));
+      await tester.pumpAndSettle();
+
+      expect(preferencias.lembrete, isNull);
+      expect(find.text('permissaoNotificacaoNegada'), findsOneWidget);
     });
   });
 }

@@ -1273,14 +1273,11 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
   }
 
   /// Sheet da mensagem opcional e, ao confirmar, o compartilhamento do sistema.
-  Future<void> _abrirCompartilhar(String texto, String referencia) => DialogSheet.show<void>(
+  Future<void> _abrirCompartilhar(String texto, String referencia) => CompartilharTrechoSheet.abrir(
     context,
-    titulo: AppLocalizations.of(context).translate('compartilhar'),
-    conteudo: CompartilharTrechoSheet(
-      texto: texto,
-      referencia: referencia,
-      onCompartilhar: (mensagem) => _vm.compartilharTrecho(texto, referencia, mensagem: mensagem),
-    ),
+    texto: texto,
+    referencia: referencia,
+    onCompartilhar: (mensagem) => _vm.compartilharTrecho(texto, referencia, mensagem: mensagem),
   );
 
   /// Sheet da anotação do trecho (nova ou a existente, para editar ou excluir o texto; as tags do trecho ficam).
@@ -1557,10 +1554,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     await DialogSheet.show<void>(
       context,
       titulo: AppLocalizations.of(context).translate('opcoesLeitura'),
-      conteudo: OpcoesLeituraSheet(
-        viewModel: _vm,
-        onConfiguracoes: _abrirConfiguracao,
-      ),
+      conteudo: OpcoesLeituraSheet(viewModel: _vm, onConfiguracoes: _abrirConfiguracao),
     );
   }
 

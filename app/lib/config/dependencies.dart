@@ -7,6 +7,11 @@ import '../data/local/leitura_local_store.dart';
 import '../features/biblia/biblia_leitura/offline/biblia_leitura_repository_offline.dart';
 import '../features/biblia/biblia_leitura/offline/leitura_offline_repository.dart';
 import '../features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
+import '../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
+import '../features/biblia/biblia_leitura/repository/leitura_marcacao_repository.dart';
+import '../features/biblia/busca_biblia/repository/busca_biblia_repository.dart';
+import 'anotacao_leitura.dart';
+import 'marca_texto.dart';
 import '../features/biblia/biblia_leitura/offline/versiculo_indicacao_repository_offline.dart';
 import '../features/biblia/biblia_leitura/offline/versiculo_reacao_repository_offline.dart';
 
@@ -87,6 +92,7 @@ import '../features/dashboard/widgets/versiculo/repository/versiculo_repository_
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository.dart';
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository_impl.dart';
 import 'app_config.dart';
+import 'lembrete_leitura.dart';
 
 final GetIt locator = GetIt.instance;
 
@@ -95,6 +101,7 @@ const kSorteioPublico = 'sorteioPublico';
 
 void configDependencies() {
   locator.registerLazySingleton<AppConfig>(() => AppConfig());
+  locator.registerLazySingleton<LembreteLeitura>(() => LembreteLeituraNotificacao());
   locator.registerLazySingleton<ConfiguracaoAppRepository>(() => ConfiguracaoAppRepositoryImpl());
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
   // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.
@@ -141,6 +148,7 @@ void configDependencies() {
   locator.registerLazySingleton<MensagemListaRepository>(() => MensagemListaRepositoryImpl());
   locator.registerLazySingleton<MensagemEnvioRepository>(() => MensagemEnvioRepositoryImpl());
   locator.registerLazySingleton<DicionarioRepository>(() => DicionarioRepositoryImpl());
+  locator.registerLazySingleton<BuscaBibliaRepository>(() => BuscaBibliaRepositoryImpl());
   locator.registerLazySingleton<UsuarioConsentimentoRepository>(() => UsuarioConsentimentoRepositoryImpl());
   locator.registerLazySingleton<FaleConoscoRepository>(() => FaleConoscoRepositoryImpl());
   locator.registerLazySingleton<FaleConoscoAtendimentoRepository>(() => FaleConoscoAtendimentoRepositoryImpl());
@@ -193,6 +201,29 @@ void _configLeituraOffline() {
       store: locator<LeituraLocalStore>(),
       conectividade: locator<Conectividade>(),
       sincronizacao: locator<LeituraSincronizacao>(),
+    ),
+  );
+  // Marca-texto, anotações e tags: gravados no aparelho e sincronizados com a conta (MarcacaoSincronizacao). A
+  // sincronização usa os armazenamentos locais; a leitura, os sincronizados, que marcam a pendência a cada gravação.
+  locator.registerLazySingleton<MarcacaoSincronizacao>(
+    () => MarcacaoSincronizacao(
+      anotacoes: AnotacaoArmazenamentoLocal(),
+      marcas: MarcaTextoArmazenamentoLocal(),
+      remoto: LeituraMarcacaoRepositoryImpl(),
+      conectividade: locator<Conectividade>(),
+      pendencias: MarcacaoPendenciasLocal(),
+    ),
+  );
+  locator.registerLazySingleton<AnotacaoArmazenamento>(
+    () => AnotacaoArmazenamentoSincronizado(
+      local: AnotacaoArmazenamentoLocal(),
+      sincronizacao: locator<MarcacaoSincronizacao>(),
+    ),
+  );
+  locator.registerLazySingleton<MarcaTextoArmazenamento>(
+    () => MarcaTextoArmazenamentoSincronizado(
+      local: MarcaTextoArmazenamentoLocal(),
+      sincronizacao: locator<MarcacaoSincronizacao>(),
     ),
   );
   locator.registerLazySingleton<LeituraOfflineRepository>(

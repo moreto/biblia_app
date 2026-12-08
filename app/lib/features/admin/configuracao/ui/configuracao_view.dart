@@ -12,7 +12,6 @@ import 'configuracao_viewmodel.dart';
 import 'widgets/configuracao_form_dialog.dart';
 import 'widgets/configuracao_item_form_dialog.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class ConfiguracaoView extends StatefulWidget {
@@ -370,7 +369,6 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: widget.viewModel.getConfiguracoesCommand.running || widget.viewModel.getItensCommand.running

@@ -8,7 +8,6 @@ import 'package:service/service.dart';
 import '../../../../data/model/notificacao_model.dart';
 import 'notificacao_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class NotificacaoView extends StatefulWidget {
@@ -160,7 +159,6 @@ class _NotificacaoViewState extends State<NotificacaoView> {
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizarNotificacoes'),
             onPressed: command.running ? null : command.execute,

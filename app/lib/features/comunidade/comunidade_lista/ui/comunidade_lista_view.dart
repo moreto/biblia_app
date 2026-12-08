@@ -1,5 +1,4 @@
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
@@ -87,7 +86,6 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
             elevation: 0,
             actions: [
               const ThemeModeButton(),
-              const OrientationButton(),
               IconButton(
                 tooltip: strings.translate('atualizar'),
                 onPressed: _vm.estaId == null || buscar.running ? null : buscar.execute,
