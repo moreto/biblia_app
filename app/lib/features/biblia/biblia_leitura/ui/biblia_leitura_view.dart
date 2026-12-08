@@ -428,55 +428,6 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     if (mounted) unawaited(_vm.entrarNaLeitura());
   }
 
-  /// Sheet de baixo para escolher entre as Configurações de leitura e as do app.
-  Future<void> _escolherConfiguracao() async {
-    final strings = AppLocalizations.of(context);
-    final abrir = await DialogSheet.show<VoidCallback>(
-      context,
-      titulo: strings.translate('configuracoes'),
-      conteudo: Builder(
-        builder: (sheetContext) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: BibliaLeituraView.icone(BibliaLeituraView.iconeConfiguracoes, Icons.settings_outlined),
-              title: Text(strings.translate('configuracoesLeitura')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(sheetContext).pop<VoidCallback>(_abrirConfiguracao),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.settings_outlined),
-              title: Text(strings.translate('configuracoesApp')),
-              subtitle: _vm.logado ? null : Text(strings.translate('entreParaAcessar')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(sheetContext).pop<VoidCallback>(_abrirConfiguracaoApp),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (abrir != null && mounted) abrir();
-  }
-
-  /// Configurações do app (`/configuracao`, a página que já existia). Ela exige login: sem login, um sheet
-  /// explica que é restrita a quem está logado e oferece "Voltar" ou "Continuar para o login".
-  Future<void> _abrirConfiguracaoApp() async {
-    if (_vm.logado) {
-      await _foraDaLeitura(Routes.configuracao);
-      return;
-    }
-    final strings = AppLocalizations.of(context);
-    final entrar = await LoginNecessarioSheet.perguntar(
-      context,
-      titulo: strings.translate('configuracoesApp'),
-      mensagem: 'funcionalidadeRestritaLogin',
-    );
-    if (entrar && mounted) await _foraDaLeitura(Routes.login);
-  }
-
   /// Abre uma tela que não é da leitura: brilho e orientação voltam aos do sistema enquanto ela está aberta e
   /// são reaplicados ao voltar.
   Future<void> _foraDaLeitura(String rota) async {
@@ -573,7 +524,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
         // Livro com engrenagem: sheet com as Configurações de leitura e as do app.
         IconButton(
           tooltip: strings.translate('configuracoes'),
-          onPressed: _escolherConfiguracao,
+          onPressed: _abrirConfiguracao,
           icon: BibliaLeituraView.icone(BibliaLeituraView.iconeConfiguracoes, Icons.settings_outlined),
         ),
       ],
@@ -1609,7 +1560,6 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
       conteudo: OpcoesLeituraSheet(
         viewModel: _vm,
         onConfiguracoes: _abrirConfiguracao,
-        onConfiguracoesApp: _abrirConfiguracaoApp,
       ),
     );
   }

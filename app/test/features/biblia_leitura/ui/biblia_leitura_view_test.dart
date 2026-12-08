@@ -1302,7 +1302,7 @@ void main() {
       expect(brilho.definidos.last, 0.9);
 
       // Os sheets abertos da leitura também ficam creme.
-      await tester.tap(find.byTooltip('configuracoes'));
+      await tester.tap(find.byTooltip('opcoesLeitura'));
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.text('configuracoesLeitura'))).colorScheme, AppTheme.creme.colorScheme);
 
@@ -1346,10 +1346,6 @@ void main() {
           builder: (context, state) => const Scaffold(body: Text('telaLogin')),
         ),
         GoRoute(
-          path: Routes.configuracao,
-          builder: (context, state) => const Scaffold(body: Text('telaConfiguracaoApp')),
-        ),
-        GoRoute(
           path: Routes.versaoBiblia,
           builder: (context, state) => VersaoBibliaView(leitura: state.extra! as BibliaLeituraViewmodel),
         ),
@@ -1386,8 +1382,6 @@ void main() {
       expect(find.byTooltip('telaHorizontal'), findsNothing);
 
       await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesLeitura'));
       await tester.pumpAndSettle();
       expect(find.byType(ConfiguracaoLeituraView), findsOneWidget);
       // A linha mostra o valor atual; tocar abre a lista no sheet de baixo.
@@ -1675,8 +1669,6 @@ void main() {
       await montar(tester);
       await tester.tap(find.byTooltip('configuracoes'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesLeitura'));
-      await tester.pumpAndSettle();
       expect(find.text('cor_amarelo'), findsOneWidget);
       await abrirLinha(tester, 'corMarcaTexto');
       await tester.tap(find.text('cor_verde'));
@@ -1804,8 +1796,6 @@ void main() {
       await tester.tap(find.widgetWithText(CapituloChip, '1'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesLeitura'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('gerenciarTags'), 100);
       await tester.ensureVisible(find.text('gerenciarTags'));
@@ -2300,46 +2290,19 @@ void main() {
       expect(find.text('perguntaMarcarCapituloLido'), findsNothing);
     });
 
-    testWidgets('a engrenagem mostra as Configurações de leitura e as do app; sem login, a do app abre o login', (
-      tester,
-    ) async {
+    testWidgets('a engrenagem abre direto as Configurações de leitura, com ou sem login', (tester) async {
       await montar(tester);
       await tester.tap(find.byTooltip('configuracoes'));
       await tester.pumpAndSettle();
-      expect(find.text('configuracoesLeitura'), findsOneWidget);
-      await tester.tap(find.text('configuracoesApp'));
-      await tester.pumpAndSettle();
-      expect(find.text('telaConfiguracaoApp'), findsOneWidget);
+      expect(find.byType(ConfiguracaoLeituraView), findsOneWidget);
+      expect(find.text('configuracoesApp'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       logado = false;
       await montar(tester);
       await tester.tap(find.byTooltip('configuracoes'));
       await tester.pumpAndSettle();
-      expect(find.text('entreParaAcessar'), findsOneWidget);
-      await tester.tap(find.text('configuracoesLeitura'));
-      await tester.pumpAndSettle();
       expect(find.byType(ConfiguracaoLeituraView), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesApp'));
-      await tester.pumpAndSettle();
-      // Sem login, explica que é restrita e deixa voltar ou continuar para o login.
-      expect(find.text('funcionalidadeRestritaLogin'), findsOneWidget);
-      await tester.tap(find.text('voltar'));
-      await tester.pumpAndSettle();
-      expect(find.text('funcionalidadeRestritaLogin'), findsNothing);
-      expect(find.text('telaLogin'), findsNothing);
-
-      await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesApp'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('continuarLogin')));
-      await tester.pumpAndSettle();
-      expect(find.text('telaLogin'), findsOneWidget);
     });
 
     testWidgets('brilho e orientação da leitura valem ao abrir a leitura e voltam aos do sistema ao sair', (
@@ -2358,22 +2321,23 @@ void main() {
     });
 
     testWidgets(
-      'nas Configurações do app (fora da leitura) brilho e orientação são os do sistema; ao voltar, os da leitura',
+      'numa tela fora da leitura (o login) brilho e orientação são os do sistema; ao voltar, os da leitura',
       (tester) async {
+        logado = false;
         leitura
           ..setBrilhoLeitura(0.8)
           ..setOrientacao(OrientacaoLeitura.paisagem);
         await montar(tester);
-        await tester.tap(find.byTooltip('configuracoes'));
+        await tester.tap(find.byKey(const ValueKey('versaoSemLogin')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('configuracoesApp'));
+        await tester.tap(find.byKey(const ValueKey('continuarLogin')));
         await tester.pumpAndSettle();
-        expect(find.text('telaConfiguracaoApp'), findsOneWidget);
+        expect(find.text('telaLogin'), findsOneWidget);
         expect(brilho.restaurado, isTrue);
         expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.automatica);
 
         brilho.definidos.clear();
-        GoRouter.of(tester.element(find.text('telaConfiguracaoApp'))).pop();
+        GoRouter.of(tester.element(find.text('telaLogin'))).pop();
         await tester.pumpAndSettle();
         expect(brilho.definidos, [0.8]);
         expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.paisagem);
@@ -2383,8 +2347,6 @@ void main() {
     testWidgets('o brilho escolhido nas Configurações de leitura é guardado', (tester) async {
       await montar(tester);
       await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesLeitura'));
       await tester.pumpAndSettle();
       await abrirLinha(tester, 'brilho');
       final slider = find.byKey(const ValueKey('brilho'));
@@ -2410,8 +2372,6 @@ void main() {
 
       // Nas configurações: a linha tem cadeado; continuar abre o login (sem abrir a tela de versões).
       await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesLeitura'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('abrirVersao')));
       await tester.pumpAndSettle();
@@ -2447,12 +2407,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('as opções de leitura têm as Configurações de leitura e as do app', (tester) async {
+    testWidgets('as opções de leitura têm só as Configurações de leitura, não as do app', (tester) async {
       await abrirOpcoes(tester);
       expect(find.text('configuracoesLeitura'), findsOneWidget);
-      await tester.tap(find.text('configuracoesApp'));
-      await tester.pumpAndSettle();
-      expect(find.text('telaConfiguracaoApp'), findsOneWidget);
+      expect(find.text('configuracoesApp'), findsNothing);
     });
 
     testWidgets('opções de leitura: escolhe o que fazer ao passar a página', (tester) async {
@@ -2475,8 +2433,6 @@ void main() {
 
       final antes = tamanhoTexto();
       await tester.tap(find.byTooltip('configuracoes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('configuracoesLeitura'));
       await tester.pumpAndSettle();
       expect(find.text('100%'), findsOneWidget);
       await abrirLinha(tester, 'tamanhoFonte');

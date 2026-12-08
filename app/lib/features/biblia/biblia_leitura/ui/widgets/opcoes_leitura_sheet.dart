@@ -6,24 +6,20 @@ import '../biblia_leitura_view.dart';
 import '../biblia_leitura_viewmodel.dart';
 
 /// Conteúdo do sheet "Opções de leitura", aberto pelo botão central da navegação da leitura: marcar o capítulo e
-/// o que fazer ao passar a página (só com login) e os atalhos para as Configurações de leitura ([onConfiguracoes]),
-/// onde ficam versão, fonte, brilho, setas, narração, tema, orientação e tags, e para as Configurações do app
-/// ([onConfiguracoesApp]; sem login, abre o login).
+/// o que fazer ao passar a página (só com login) e o atalho para as Configurações de leitura ([onConfiguracoes]),
+/// onde ficam versão, fonte, brilho, setas, narração, tema, orientação e tags. As Configurações do app ficam só na
+/// engrenagem do índice.
 class OpcoesLeituraSheet extends StatelessWidget {
   const OpcoesLeituraSheet({
     super.key,
     required this.viewModel,
     required this.onConfiguracoes,
-    this.onConfiguracoesApp,
   });
 
   final BibliaLeituraViewmodel viewModel;
 
   /// Fecha o sheet e abre as Configurações de leitura.
   final VoidCallback onConfiguracoes;
-
-  /// Fecha o sheet e abre as Configurações do app (sem login, o login); nulo esconde o item.
-  final VoidCallback? onConfiguracoesApp;
 
   BibliaLeituraViewmodel get _vm => viewModel;
 
@@ -61,18 +57,6 @@ class OpcoesLeituraSheet extends StatelessWidget {
               onConfiguracoes();
             },
           ),
-          if (onConfiguracoesApp != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.settings_outlined),
-              title: Text(strings.translate('configuracoesApp')),
-              subtitle: _vm.logado ? null : Text(strings.translate('entreParaAcessar')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(context).pop();
-                onConfiguracoesApp!();
-              },
-            ),
         ],
       ),
     );
