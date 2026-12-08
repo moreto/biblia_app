@@ -146,8 +146,6 @@ void main() {
 
     await tester.tap(find.text('idioma'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<Locale?>));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Español').last);
     await tester.pumpAndSettle();
 

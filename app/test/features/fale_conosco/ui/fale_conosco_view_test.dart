@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/data/model/configuracao/configuracao_item_model.dart';
 import 'package:app/data/model/configuracao/configuracao_model.dart';
 import 'package:app/data/model/fale_conosco/fale_conosco_model.dart';
@@ -434,7 +435,7 @@ void main() {
       expect(find.text('informeCategoria'), findsOneWidget);
       expect(repository.enviados, isEmpty);
 
-      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.tap(find.byType(CampoLista<int?>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('duvida').last);
       await tester.pumpAndSettle();

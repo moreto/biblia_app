@@ -1,4 +1,5 @@
 import 'package:app/config/dialog_sheet.dart';
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -160,14 +161,10 @@ class _FaleConoscoFormDialogState extends State<FaleConoscoFormDialog> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(labelText: strings.translate('telefoneOpcional')),
             ),
-            DropdownButtonFormField<int>(
-              initialValue: _categoria,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: strings.translate('categoria')),
-              items: [
-                for (final c in _vm.opcoes.categorias)
-                  DropdownMenuItem(value: c.chave, child: Text(strings.translate(c.rotulo))),
-              ],
+            CampoLista<int?>(
+              rotulo: strings.translate('categoria'),
+              valor: _categoria,
+              opcoes: [for (final c in _vm.opcoes.categorias) OpcaoLista(c.chave, strings.translate(c.rotulo))],
               onChanged: enviando ? null : (valor) => setState(() => _categoria = valor),
             ),
             const SizedBox(height: 12),

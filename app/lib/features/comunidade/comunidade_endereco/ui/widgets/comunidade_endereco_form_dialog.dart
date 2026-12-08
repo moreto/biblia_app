@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -215,23 +216,19 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
           ],
         ),
         _campo(_bairro, 'bairro', maxLength: widget.limites.bairro),
-        DropdownButtonFormField<int>(
-          key: ValueKey('estado-${estados?.length}'),
-          initialValue: _estaId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: strings.translate('estado')),
-          items: [
+        CampoLista<int?>(
+          rotulo: strings.translate('estado'),
+          valor: _estaId,
+          opcoes: [
             for (final estado in estados ?? const <EstadoModel>[])
-              DropdownMenuItem(value: estado.estaId, child: Text('${estado.estaSigla} · ${estado.estaNome}')),
+              OpcaoLista(estado.estaId, '${estado.estaSigla} · ${estado.estaNome}'),
           ],
           onChanged: estados == null ? null : (estaId) => estaId == null ? null : _carregarMunicipios(estaId),
         ),
-        DropdownButtonFormField<int>(
-          key: ValueKey('municipio-$_estaId-${municipios?.length}'),
-          initialValue: _muniId,
-          isExpanded: true,
+        CampoLista<int?>(
+          rotulo: strings.translate('municipio'),
+          valor: _muniId,
           decoration: InputDecoration(
-            labelText: strings.translate('municipio'),
             suffixIcon: _carregandoMunicipios
                 ? const Padding(
                     padding: EdgeInsets.all(12),
@@ -239,12 +236,9 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
                   )
                 : null,
           ),
-          items: [
+          opcoes: [
             for (final municipio in municipios ?? const <MunicipioModel>[])
-              DropdownMenuItem(
-                value: municipio.muniId,
-                child: Text(municipio.muniNome, overflow: TextOverflow.ellipsis),
-              ),
+              OpcaoLista(municipio.muniId, municipio.muniNome),
           ],
           onChanged: municipios == null || municipios.isEmpty ? null : (muniId) => setState(() => _muniId = muniId),
         ),

@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -106,20 +107,15 @@ class _GrupoLeituraAtividadeFormDialogState extends State<GrupoLeituraAtividadeF
             prefixIcon: GrupoLeituraView.icone(GrupoLeituraView.iconeDescricao, Icons.notes_outlined),
           ),
         ),
-        DropdownButtonFormField<int?>(
-          initialValue: _livrId,
-          isExpanded: true,
+        CampoLista<int?>(
+          rotulo: strings.translate('livro'),
+          valor: _livrId,
           decoration: InputDecoration(
-            labelText: strings.translate('livro'),
             prefixIcon: GrupoLeituraView.icone(GrupoLeituraAtividadeView.iconeLivro, Icons.menu_book_outlined),
           ),
-          items: [
-            DropdownMenuItem<int?>(value: null, child: Text(strings.translate('semLivro'))),
-            for (final livro in _vm.livros)
-              DropdownMenuItem<int?>(
-                value: livro.livrId,
-                child: Text(livro.livrNome, overflow: TextOverflow.ellipsis),
-              ),
+          opcoes: [
+            OpcaoLista(null, strings.translate('semLivro')),
+            for (final livro in _vm.livros) OpcaoLista(livro.livrId, livro.livrNome),
           ],
           onChanged: (value) => setState(() => _livrId = value),
         ),

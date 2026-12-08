@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/data/model/comunidade/comunidade_contato_model.dart';
 import 'package:app/data/model/comunidade/comunidade_denominacao_model.dart';
@@ -318,7 +319,7 @@ void main() {
   }
 
   Future<void> escolher(WidgetTester tester, String rotulo, String opcao) async {
-    await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, rotulo));
+    await tester.tap(find.widgetWithText(CampoLista<int?>, rotulo));
     await tester.pumpAndSettle();
     await tester.tap(find.text(opcao).last);
     await tester.pumpAndSettle();
@@ -548,11 +549,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('municipioObrigatorio'), findsOneWidget, reason: 'falta o município');
 
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'estado'));
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'estado'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('SP · São Paulo').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'municipio'));
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'municipio'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('São Paulo').last);
       await tester.pumpAndSettle();

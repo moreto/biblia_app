@@ -1,5 +1,6 @@
 import 'package:app/config/command.dart';
 import 'package:app/config/dialog_sheet.dart';
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart'
     show DialogBottomSheetWarning, DialogWarning, DialogBottomSheetTypeButtons, DialogBottomSheetStatus;
@@ -367,12 +368,11 @@ class _FaleConoscoAtendimentoDetalheDialogState extends State<FaleConoscoAtendim
     final habilitado = !_vm.gravando;
 
     Widget campo(String rotulo, int valor, List<FaleConoscoAtendimentoOpcao> itens, ValueChanged<int?> onChanged) =>
-        DropdownButtonFormField<int>(
-          key: ValueKey('$rotulo-${chamado.fconId}-$valor-${chamado.updatedAt}'),
-          initialValue: itens.any((o) => o.chave == valor) ? valor : null,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: strings.translate(rotulo), isDense: true),
-          items: [for (final o in itens) DropdownMenuItem(value: o.chave, child: Text(strings.translate(o.rotulo)))],
+        CampoLista<int?>(
+          rotulo: strings.translate(rotulo),
+          valor: valor,
+          decoration: const InputDecoration(isDense: true),
+          opcoes: [for (final o in itens) OpcaoLista(o.chave, strings.translate(o.rotulo))],
           onChanged: habilitado ? onChanged : null,
         );
 
@@ -577,14 +577,11 @@ class _FaleConoscoAtendimentoDetalheDialogState extends State<FaleConoscoAtendim
           subtitle: Text(strings.translate('notaInternaDica')),
         ),
         if (situacoes.isNotEmpty)
-          DropdownButtonFormField<int>(
-            key: ValueKey('situacaoResposta-${chamado.fconId}-$situacao-${chamado.updatedAt}'),
-            initialValue: situacoes.any((o) => o.chave == situacao) ? situacao : null,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: strings.translate('situacaoAposResponder'), isDense: true),
-            items: [
-              for (final o in situacoes) DropdownMenuItem(value: o.chave, child: Text(strings.translate(o.rotulo))),
-            ],
+          CampoLista<int?>(
+            rotulo: strings.translate('situacaoAposResponder'),
+            valor: situacao,
+            decoration: const InputDecoration(isDense: true),
+            opcoes: [for (final o in situacoes) OpcaoLista(o.chave, strings.translate(o.rotulo))],
             onChanged: enviando ? null : (v) => setState(() => _situacaoResposta = v),
           ),
         const SizedBox(height: 8),

@@ -17,6 +17,7 @@ import '../widgets/funcionalidade/ui/funcionalidade_view.dart';
 import '../widgets/funcionalidade/ui/funcionalidade_viewmodel.dart';
 import 'home_viewmodel.dart';
 
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/tema_seletor.dart';
 import 'package:app/config/theme_mode_button.dart';
 
@@ -153,14 +154,13 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _localeControl(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    return DropdownButtonFormField<Locale?>(
-      initialValue: context.watch<AppConfig>().locale,
-      decoration: InputDecoration(labelText: strings.translate('idioma')),
-      items: [
-        DropdownMenuItem(value: null, child: Text(strings.translate('sistema'))),
-        for (final idioma in kIdiomas) DropdownMenuItem(value: idioma.locale, child: Text(idioma.nome)),
+    return ListaOpcoes<Locale?>(
+      selecionado: context.watch<AppConfig>().locale,
+      opcoes: [
+        OpcaoLista(null, strings.translate('sistema')),
+        for (final idioma in kIdiomas) OpcaoLista(idioma.locale, idioma.nome),
       ],
-      onChanged: context.read<AppConfig>().setLocale,
+      onEscolher: context.read<AppConfig>().setLocale,
     );
   }
 }

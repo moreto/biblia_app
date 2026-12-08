@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -104,30 +105,16 @@ class _ComunidadeFormDialogState extends State<ComunidadeFormDialog> {
             prefixIcon: ComunidadeView.icone(ComunidadeView.iconeComunidade, Icons.groups_outlined),
           ),
         ),
-        DropdownButtonFormField<int>(
-          initialValue: _ctipId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: strings.translate('tipo')),
-          items: [
-            for (final tipo in widget.tipos)
-              DropdownMenuItem(
-                value: tipo.ctipId,
-                child: Text(tipo.ctipNome, overflow: TextOverflow.ellipsis),
-              ),
-          ],
+        CampoLista<int?>(
+          rotulo: strings.translate('tipo'),
+          valor: _ctipId,
+          opcoes: [for (final tipo in widget.tipos) OpcaoLista(tipo.ctipId, tipo.ctipNome)],
           onChanged: (value) => setState(() => _ctipId = value),
         ),
-        DropdownButtonFormField<int>(
-          initialValue: _cdenId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: strings.translate('denominacao')),
-          items: [
-            for (final denominacao in widget.denominacoes)
-              DropdownMenuItem(
-                value: denominacao.cdenId,
-                child: Text(denominacao.cdenNome, overflow: TextOverflow.ellipsis),
-              ),
-          ],
+        CampoLista<int?>(
+          rotulo: strings.translate('denominacao'),
+          valor: _cdenId,
+          opcoes: [for (final denominacao in widget.denominacoes) OpcaoLista(denominacao.cdenId, denominacao.cdenNome)],
           onChanged: (value) => setState(() => _cdenId = value),
         ),
         if (erro != null) Text(strings.translate(erro), style: TextStyle(color: Theme.of(context).colorScheme.error)),
