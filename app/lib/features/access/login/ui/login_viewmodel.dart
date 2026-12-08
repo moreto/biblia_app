@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../../data/model/login_model.dart';
 import '../use_case/login_usecase.dart';
 
-enum LoginMode { senha, codigo }
+/// Modos da tela: login por senha, login por código (OTP) e troca de senha esquecida.
+enum LoginMode { senha, codigo, esqueciSenha }
 
 /// Chama o [LoginUseCase] e notifica a view. As regras ficam no use case.
 class LoginViewmodel extends ChangeNotifier {
@@ -20,23 +21,52 @@ class LoginViewmodel extends ChangeNotifier {
   late final Command1<LoginModel, ({String email, String senha})> loginCommand = Command1(_login);
   late final Command1<void, String> otpSendCommand = Command1(_otpSend);
   late final Command1<LoginModel, ({String email, String otp})> otpVerifyCommand = Command1(_otpVerify);
+  late final Command1<void, String> esqueciSenhaCommand = Command1(_esqueciSenha);
+  late final Command1<void, ({String email, String codigo, String novaSenha, String confirmacao})>
+  esqueciSenhaConfirmarCommand = Command1(_esqueciSenhaConfirmar);
 
-  List<Command> get _commands => [loginCommand, otpSendCommand, otpVerifyCommand];
+  List<Command> get _commands => [
+    loginCommand,
+    otpSendCommand,
+    otpVerifyCommand,
+    esqueciSenhaCommand,
+    esqueciSenhaConfirmarCommand,
+  ];
 
   LoginMode _mode = LoginMode.senha;
   LoginMode get mode => _mode;
 
-  /// True depois que o código OTP foi pedido para o e-mail atual.
+  /// True depois que o código (OTP ou de troca de senha, conforme o [mode]) foi pedido para o e-mail atual.
   bool _codigoEnviado = false;
   bool get codigoEnviado => _codigoEnviado;
 
   bool get running => _commands.any((command) => command.running);
+
+  /// Check "Lembrar e-mail": começa marcado quando já há e-mail salvo; vale no próximo login com sucesso.
+  bool _lembrarEmail = false;
+  bool get lembrarEmail => _lembrarEmail;
+
+  void setLembrarEmail(bool value) {
+    if (_lembrarEmail == value) return;
+    _lembrarEmail = value;
+    notifyListeners();
+  }
+
+  /// Lê o e-mail salvo e marca o check se houver. Devolve o e-mail para a view preencher o campo.
+  Future<String?> carregarEmailSalvo() async {
+    final email = await loginUseCase.emailSalvo();
+    if (email != null) setLembrarEmail(true);
+    return email;
+  }
 
   // ---------- validações (chaves de tradução) ----------
 
   String? validateEmail(String? email) => loginUseCase.validateEmail(email);
   String? validateSenha(String? senha) => loginUseCase.validateSenha(senha);
   String? validateCodigo(String? codigo) => loginUseCase.validateCodigo(codigo);
+  String? validateNovaSenha(String? senha) => loginUseCase.validateNovaSenha(senha);
+  String? validateConfirmacao(String? senha, String? confirmacao) =>
+      loginUseCase.validateConfirmacao(senha, confirmacao);
 
   /// Chave de tradução do erro do último resultado de [command], ou null se não houve erro.
   String? errorMessage(Command command) => switch (command.result) {
@@ -63,7 +93,7 @@ class LoginViewmodel extends ChangeNotifier {
   // ---------- chamadas ----------
 
   Future<Result<LoginModel>> _login(({String email, String senha}) args) async {
-    final result = await loginUseCase.login(email: args.email, senha: args.senha);
+    final result = await loginUseCase.login(email: args.email, senha: args.senha, lembrarEmail: _lembrarEmail);
     _logError(result);
     return result;
   }
@@ -76,7 +106,27 @@ class LoginViewmodel extends ChangeNotifier {
   }
 
   Future<Result<LoginModel>> _otpVerify(({String email, String otp}) args) async {
-    final result = await loginUseCase.otpVerify(email: args.email, otp: args.otp);
+    final result = await loginUseCase.otpVerify(email: args.email, otp: args.otp, lembrarEmail: _lembrarEmail);
+    _logError(result);
+    return result;
+  }
+
+  Future<Result<void>> _esqueciSenha(String email) async {
+    final result = await loginUseCase.esqueciSenha(email: email);
+    if (result is Ok) _codigoEnviado = true;
+    _logError(result);
+    return result;
+  }
+
+  Future<Result<void>> _esqueciSenhaConfirmar(
+    ({String email, String codigo, String novaSenha, String confirmacao}) args,
+  ) async {
+    final result = await loginUseCase.esqueciSenhaConfirmar(
+      email: args.email,
+      codigo: args.codigo,
+      novaSenha: args.novaSenha,
+      confirmacao: args.confirmacao,
+    );
     _logError(result);
     return result;
   }

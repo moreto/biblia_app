@@ -15,9 +15,19 @@ class LoginRepositoryImpl implements LoginRepository {
       _postLogin(ApiCore.otpVerify, {'email': email, 'otp': otp});
 
   @override
-  Future<Result<void>> otpSend({required String email}) async {
+  Future<Result<void>> otpSend({required String email}) => _postVoid(ApiCore.otpSend, {'email': email});
+
+  @override
+  Future<Result<void>> esqueciSenha({required String email}) => _postVoid(ApiCore.esqueciSenha, {'email': email});
+
+  @override
+  Future<Result<void>> esqueciSenhaConfirmar({required String email, required String key, required String novaSenha}) =>
+      _postVoid(ApiCore.esqueciSenhaConfirmar, {'email': email, 'key': key, 'novaSenha': novaSenha});
+
+  /// POST sem retorno útil: a API responde `{ code, message }`, que não é usado.
+  Future<Result<void>> _postVoid(ApiCore api, Map<String, dynamic> body) async {
     try {
-      final response = await DioProvider.of(ApiCore.otpSend).request(verb: Verb.post, body: {'email': email});
+      final response = await DioProvider.of(api).request(verb: Verb.post, body: body);
       switch (response) {
         case Ok():
           return const Result.ok(null);

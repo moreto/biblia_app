@@ -8,11 +8,11 @@ enum HeaderType { minimal, basicInfo, loggedUser, loggedArea }
 
 // acesso externo
 // const String kDesHost = 'http://179.252.135.186:3000/api';
-// const String kPrdHost = 'http://179.252.135.186:3000/api';
+const String kPrdHost = 'http://179.252.135.186:3000/api';
 
 // interno / localhost
 const String kDesHost = 'http://192.168.1.45:3000/api';
-const String kPrdHost = 'http://192.168.1.45:3000/api';
+// const String kPrdHost = 'http://192.168.1.45:3000/api';
 
 enum ApiCore {
   // Pública (fora da área logada)
@@ -22,6 +22,9 @@ enum ApiCore {
 
   // Pública (fora da área logada): a API valida só o x-access-token.
   login('/v1/acesso/login', kDesHost, kPrdHost, HeaderType.basicInfo),
+  // Esqueci a senha: pede o código por e-mail e depois confirma o código junto com a nova senha.
+  esqueciSenha('/v1/acesso/esqueci-senha', kDesHost, kPrdHost, HeaderType.basicInfo),
+  esqueciSenhaConfirmar('/v1/acesso/esqueci-senha/confirmar', kDesHost, kPrdHost, HeaderType.basicInfo),
   // Cards da home (antes do login): o mesmo sorteio de oracaoAleatoria, musicaAleatoria e versiculoAleatorio.
   musicaAleatoriaPublica('/v1/musica-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
   oracaoAleatoriaPublica('/v1/oracao-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),

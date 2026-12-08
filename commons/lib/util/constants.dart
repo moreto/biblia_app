@@ -35,6 +35,9 @@ const String kReadingHighlights = 'readingHighlights';
 
 /// Tema só da leitura: `sistema` (o mesmo do app), `claro`, `creme` ou `escuro`.
 const String kReadingTheme = 'readingTheme';
+
+/// E-mail lembrado na tela de login (check "Lembrar e-mail"); sem a chave, o check começa desmarcado.
+const String kSavedLoginEmail = 'savedLoginEmail';
 const String kReadingBrightness = 'readingBrightness';
 const String kReadingHighlightColor = 'readingHighlightColor';
 
