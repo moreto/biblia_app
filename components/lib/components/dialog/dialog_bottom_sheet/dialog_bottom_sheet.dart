@@ -33,6 +33,8 @@ class DialogBottomSheet {
     return showModalBottomSheet<T>(
       backgroundColor: Theme.of(context).colorScheme.surface,
       isScrollControlled: true,
+      // Sem a alça do tema (48 de altura): o título fica logo no topo; arrastar para fechar continua valendo.
+      showDragHandle: false,
       enableDrag: dropDown.isDismissible,
       isDismissible: dropDown.isDismissible,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(15.0))),
@@ -84,7 +86,7 @@ class _DialogBottomSheetMainBodyState extends State<DialogBottomSheetMainBody> {
                     // Bottom sheet title text
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 24, bottom: 16),
+                        padding: const EdgeInsets.only(top: 12, bottom: 8),
                         child: widget.dropDown.bottomSheetTitle ?? Container(),
                       ),
                     ),
@@ -95,6 +97,7 @@ class _DialogBottomSheetMainBodyState extends State<DialogBottomSheetMainBody> {
                       child: Align(
                         alignment: Alignment.topRight,
                         child: IconButton(
+                          visualDensity: VisualDensity.compact,
                           icon: Icon(Icons.clear, color: Theme.of(context).colorScheme.onSurfaceVariant),
                           onPressed: () {
                             _onUnFocusKeyboardAndPop();
