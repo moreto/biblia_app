@@ -5,9 +5,10 @@ import 'app_spacing.dart';
 import 'app_typography.dart';
 import 'reading_colors.dart';
 
-/// Temas do app. O `MaterialApp` usa [light] e [dark] com `ThemeMode.system`.
+/// Temas do app. O `MaterialApp` usa [light] (ou [creme], se escolhido) e [dark], conforme o `ThemeMode`.
 abstract final class AppTheme {
   static final ThemeData light = _build(AppColors.light, Brightness.light);
+  static final ThemeData creme = _build(AppColors.creme, Brightness.light);
   static final ThemeData dark = _build(AppColors.dark, Brightness.dark);
 
   static ThemeData _build(AppPalette p, Brightness brightness) {
@@ -19,6 +20,8 @@ abstract final class AppTheme {
       onPrimaryContainer: p.onPrimaryContainer,
       secondary: p.secondary,
       onSecondary: p.onSecondary,
+      secondaryContainer: p.secondaryContainer,
+      onSecondaryContainer: p.onSecondaryContainer,
       error: p.error,
       onError: p.onError,
       surface: p.surface,
@@ -117,6 +120,10 @@ abstract final class AppTheme {
         indicatorColor: p.primaryContainer,
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: p.primary,
+        linearTrackColor: p.outlineVariant,
       ),
       dividerTheme: DividerThemeData(
         color: p.outlineVariant,
