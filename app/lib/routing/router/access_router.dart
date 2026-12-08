@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 
 import '../../config/dependencies.dart';
+import '../../features/access/apresentacao/ui/apresentacao_view.dart';
+import '../../features/access/apresentacao/ui/apresentacao_viewmodel.dart';
+import '../../features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import '../../features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import '../../features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
 import '../../features/access/home/repository/home_repository.dart';
@@ -18,10 +21,25 @@ import '../../features/access/registro/repository/registro_repository.dart';
 import '../../features/access/registro/ui/registro_view.dart';
 import '../../features/access/registro/ui/registro_viewmodel.dart';
 import '../../features/access/registro/use_case/registro_usecase.dart';
+import '../../features/dashboard/widgets/musica/repository/musica_repository.dart';
+import '../../features/dashboard/widgets/musica/ui/musica_viewmodel.dart';
+import '../../features/dashboard/widgets/musica/use_case/musica_usecase.dart';
+import '../../features/dashboard/widgets/oracao/repository/oracao_repository.dart';
+import '../../features/dashboard/widgets/oracao/ui/oracao_viewmodel.dart';
+import '../../features/dashboard/widgets/oracao/use_case/oracao_usecase.dart';
+import '../../features/dashboard/widgets/versiculo/repository/versiculo_repository.dart';
+import '../../features/dashboard/widgets/versiculo/ui/versiculo_viewmodel.dart';
+import '../../features/dashboard/widgets/versiculo/use_case/versiculo_usecase.dart';
 import '../routes.dart';
 
 abstract final class AccessRouter {
   static List<GoRoute> get routes => [
+    GoRoute(
+      path: Routes.apresentacao,
+      builder: (context, state) =>
+          ApresentacaoView(viewModel: ApresentacaoViewmodel(apresentacaoUseCase: locator<ApresentacaoUseCase>())),
+    ),
+
     GoRoute(
       path: Routes.home,
       builder: (context, state) {
@@ -30,7 +48,25 @@ abstract final class AccessRouter {
         final funcionalidadeViewModel = FuncionalidadeViewmodel(
           funcionalidadeUseCase: FuncionalidadeUseCase(funcionalidadeRepository: locator<FuncionalidadeRepository>()),
         );
-        return HomeView(viewModel: viewModel, funcionalidadeViewModel: funcionalidadeViewModel);
+        // Cards da dashboard pelas rotas públicas da API; o versículo sem a reação de leitura (exige login).
+        final oracaoViewModel = OracaoViewmodel(
+          oracaoUseCase: OracaoUseCase(oracaoRepository: locator<OracaoRepository>(instanceName: kSorteioPublico)),
+        );
+        final versiculoViewModel = VersiculoViewmodel(
+          versiculoUseCase: VersiculoUseCase(
+            versiculoRepository: locator<VersiculoRepository>(instanceName: kSorteioPublico),
+          ),
+        );
+        final musicaViewModel = MusicaViewmodel(
+          musicaUseCase: MusicaUseCase(musicaRepository: locator<MusicaRepository>(instanceName: kSorteioPublico)),
+        );
+        return HomeView(
+          viewModel: viewModel,
+          oracaoViewModel: oracaoViewModel,
+          versiculoViewModel: versiculoViewModel,
+          musicaViewModel: musicaViewModel,
+          funcionalidadeViewModel: funcionalidadeViewModel,
+        );
       },
     ),
 

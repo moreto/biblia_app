@@ -9,6 +9,9 @@ abstract final class Routes {
   static const login = '/login';
   static const registro = '/registro';
 
+  /// Apresentação das funcionalidades no primeiro acesso ao dispositivo (também aberta pela home para rever).
+  static const apresentacao = '/apresentacao';
+
   // common
   static const dashboard = '/dashboard';
   static const loggof = '/loggof';
@@ -23,11 +26,23 @@ abstract final class Routes {
   static const bibliaLeitura = '/biblia-leitura';
   static const renomado = '/renomado';
 
+  /// Configurações de leitura, abertas pela AppBar da leitura (o viewmodel da leitura vai no `extra`).
+  static const configuracoesLeitura = '/configuracoes-leitura';
+
+  /// Escolha da versão da Bíblia, aberta pelas Configurações de leitura (viewmodel da leitura no `extra`).
+  static const versaoBiblia = '/versao-biblia';
+
+  /// Escolha da voz da narração (idioma → país → voz), aberta pelas Configurações de leitura.
+  static const vozNarracao = '/voz-narracao';
+
   /// Versículos de um renomado: `/versiculo-renomado/:renoId` (o `RenomadoModel` pode ir no `extra`).
   static const versiculoRenomado = '/versiculo-renomado';
 
   /// Indicações de versículo que o usuário recebeu (tela própria, não é aba).
   static const versiculoIndicado = '/versiculo-indicado';
+
+  /// Histórico de leitura do usuário por versão, agrupado por dia (tela própria, não é aba; item do menu Bíblia).
+  static const historicoLeitura = '/historico-leitura';
 
   // mensagem
   /// Mensagens recebidas pelo usuário (tela própria, não é aba).
@@ -36,6 +51,27 @@ abstract final class Routes {
   // dicionario
   /// Busca no dicionário com o resultado na mesma página (tela própria, não é aba).
   static const dicionario = '/dicionario';
+
+  // fale conosco
+  /// Chamados do usuário no Fale Conosco e envio de nova mensagem (tela própria, não é aba).
+  static const faleConosco = '/fale-conosco';
+
+  /// Fila de atendimento do Fale Conosco (tela própria, não é aba; ainda fora do menu, que vai controlar o acesso
+  /// pelo perfil).
+  static const faleConoscoAtendimento = '/fale-conosco-atendimento';
+
+  // lgpd
+  /// Aceite e revogação dos consentimentos do usuário (LGPD; tela própria, não é aba).
+  static const usuarioConsentimento = '/usuario-consentimento';
+
+  // usuario
+  /// Meus dados: dados do cadastro (nome, usuário), senha e configurações do usuário (tela própria, com abas).
+  static const usuario = '/usuario';
+
+  // grupo de leitura
+  /// Grupos de leitura do usuário (dono ou participante), com as abas de participantes, agenda e atividades (tela
+  /// própria, com abas).
+  static const grupoLeitura = '/grupo-leitura';
 
   // comunidade
   static const comunidade = '/comunidade';

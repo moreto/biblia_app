@@ -239,6 +239,20 @@ void main() {
       expect(viewModel.reacao?.vreaComentario, 'Amém');
       expect(reacoes.registros, hasLength(1));
     });
+
+    test('sem o use case da reação (home, sem login) só sorteia e não permite marcar como lido', () async {
+      final viewModel = VersiculoViewmodel(
+        versiculoUseCase: VersiculoUseCase(versiculoRepository: _FakeVersiculoRepository([Result.ok(_joao)])),
+      );
+      await pumpEventQueue();
+      expect(viewModel.versiculo?.versId, 26137);
+      expect(viewModel.permiteLido, isFalse);
+      expect(viewModel.reacao, isNull);
+
+      await viewModel.lidoCommand.execute('Amém');
+      expect(viewModel.lidoCommand.error, isTrue);
+      expect(viewModel.lido, isFalse);
+    });
   });
 
   group('IconsMap', () {
@@ -269,6 +283,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Gênesis 1:1 (ARC)'), findsOneWidget);
       expect(find.text('João 3:16 (ARC)'), findsNothing);
+    });
+
+    testWidgets('sem o use case da reação (home) não mostra o botão de lido', (tester) async {
+      await montar(
+        tester,
+        VersiculoViewmodel(
+          versiculoUseCase: VersiculoUseCase(versiculoRepository: _FakeVersiculoRepository([Result.ok(_joao)])),
+        ),
+      );
+
+      expect(find.text('João 3:16 (ARC)'), findsOneWidget);
+      expect(find.text('outroVersiculo'), findsOneWidget);
+      expect(find.byTooltip('marcarComoLido'), findsNothing);
+      expect(find.byTooltip('desmarcarComoLido'), findsNothing);
     });
 
     testWidgets('sem versículos cadastrados mostra a mensagem e tenta novamente', (tester) async {

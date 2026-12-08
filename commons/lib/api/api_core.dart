@@ -11,15 +11,8 @@ enum HeaderType { minimal, basicInfo, loggedUser, loggedArea }
 // const String kPrdHost = 'http://179.252.135.186:3000/api';
 
 // interno / localhost
-// const String kDesHost = 'http://192.168.1.45:3000/api';
-// const String kPrdHost = 'http://192.168.1.45:3000/api';
-
-// const String kDesHost = 'http://127.20.10.2:3000/api';
-// const String kDesHost = 'http://localhost:3000/api';
 const String kDesHost = 'http://192.168.1.45:3000/api';
-// prod ou externo para desenvolvimento
-// const String kDesHost = 'http://179.252.135.186:3000/api';
-const String kPrdHost = 'http://179.252.135.186:3000/api';
+const String kPrdHost = 'http://192.168.1.45:3000/api';
 
 enum ApiCore {
   // Pública (fora da área logada)
@@ -29,6 +22,10 @@ enum ApiCore {
 
   // Pública (fora da área logada): a API valida só o x-access-token.
   login('/v1/acesso/login', kDesHost, kPrdHost, HeaderType.basicInfo),
+  // Cards da home (antes do login): o mesmo sorteio de oracaoAleatoria, musicaAleatoria e versiculoAleatorio.
+  musicaAleatoriaPublica('/v1/musica-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
+  oracaoAleatoriaPublica('/v1/oracao-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
+  versiculoAleatorioPublico('/v1/versiculo-publico/aleatorio', kDesHost, kPrdHost, HeaderType.basicInfo),
   otpSend('/v1/otp/send', kDesHost, kPrdHost, HeaderType.basicInfo),
   otpVerify('/v1/otp/verify', kDesHost, kPrdHost, HeaderType.basicInfo),
   registro('/v1/acesso/registro', kDesHost, kPrdHost, HeaderType.basicInfo),
@@ -38,6 +35,7 @@ enum ApiCore {
   // Area Logada (requere autenticação)
   bibliaCapitulo('/v1/biblia/capitulo', kDesHost, kPrdHost, HeaderType.loggedArea),
   bibliaIndice('/v1/biblia/indice', kDesHost, kPrdHost, HeaderType.loggedArea),
+  bibliaLivro('/v1/biblia/livro', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidade('/v1/comunidade', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeContato('/v1/comunidade-contato', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeDenominacao('/v1/comunidade-denominacao', kDesHost, kPrdHost, HeaderType.loggedArea),
@@ -52,6 +50,17 @@ enum ApiCore {
   configuracaoItem('/v1/configuracao-item', kDesHost, kPrdHost, HeaderType.loggedArea),
   dicionarioBusca('/v1/dicionario/busca', kDesHost, kPrdHost, HeaderType.loggedArea),
   dicionarioPalavra('/v1/dicionario/palavra', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Fale Conosco: o POST é público, mas com o token a API grava o usuário (e o chamado aparece em "meus").
+  faleConosco('/v1/fale-conosco', kDesHost, kPrdHost, HeaderType.loggedUser),
+  faleConoscoMeus('/v1/fale-conosco/meus', kDesHost, kPrdHost, HeaderType.loggedUser),
+  // Atendimento do Fale Conosco: a API pode recusar o acesso (403 acessoNegado).
+  faleConoscoInteracao('/v1/fale-conosco-interacao', kDesHost, kPrdHost, HeaderType.loggedUser),
+  faleConoscoInteracaoSolicitante('/v1/fale-conosco-interacao/solicitante', kDesHost, kPrdHost, HeaderType.loggedUser),
+  // Grupos de leitura: GET sem id lista os grupos do usuário do token (dono ou participante).
+  leitura('/v1/leitura', kDesHost, kPrdHost, HeaderType.loggedArea),
+  leituraParticipante('/v1/leitura-participante', kDesHost, kPrdHost, HeaderType.loggedArea),
+  leituraAgenda('/v1/leitura-agenda', kDesHost, kPrdHost, HeaderType.loggedArea),
+  leituraAgendaAtividade('/v1/leitura-agenda-atividade', kDesHost, kPrdHost, HeaderType.loggedArea),
   livro('/v1/livro', kDesHost, kPrdHost, HeaderType.loggedArea),
   log('/v1/log', kDesHost, kPrdHost, HeaderType.loggedArea),
   menu('/v1/menu', kDesHost, kPrdHost, HeaderType.loggedArea),
@@ -66,6 +75,14 @@ enum ApiCore {
   renomado('/v1/renomado', kDesHost, kPrdHost, HeaderType.loggedArea),
   testamento('/v1/testamento', kDesHost, kPrdHost, HeaderType.loggedArea),
   usuarioBusca('/v1/usuario/busca', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Dados (e-mail, nome) do usuário do token.
+  usuarioDetalhe('/v1/usuario/usuario-detalhe-by-id', kDesHost, kPrdHost, HeaderType.loggedUser),
+  // Meus dados: alteração do nome completo e do nome de usuário (PUT), da senha (PUT) e das configurações do
+  // usuário do token (GET, POST e PUT).
+  usuarioDetalheAlterar('/v1/usuario/usuario-detalhe', kDesHost, kPrdHost, HeaderType.loggedUser),
+  acessoSenha('/v1/acesso/senha', kDesHost, kPrdHost, HeaderType.loggedUser),
+  usuarioConfiguracao('/v1/usuario-configuracao', kDesHost, kPrdHost, HeaderType.loggedUser),
+  usuarioConsentimento('/v1/usuario-consentimento', kDesHost, kPrdHost, HeaderType.loggedUser),
   usuarioDispositivo('/v1/usuario-dispositivo', kDesHost, kPrdHost, HeaderType.loggedUser),
   versao('/v1/versao', kDesHost, kPrdHost, HeaderType.loggedArea),
   versiculoAleatorio('/v1/versiculo/aleatorio', kDesHost, kPrdHost, HeaderType.loggedArea),

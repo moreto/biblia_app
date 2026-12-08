@@ -1,5 +1,17 @@
+import 'package:commons/commons.dart';
 import 'package:get_it/get_it.dart';
 
+import '../data/local/banco_local.dart';
+import '../data/local/conectividade.dart';
+import '../data/local/leitura_local_store.dart';
+import '../features/biblia/biblia_leitura/offline/biblia_leitura_repository_offline.dart';
+import '../features/biblia/biblia_leitura/offline/leitura_offline_repository.dart';
+import '../features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
+import '../features/biblia/biblia_leitura/offline/versiculo_indicacao_repository_offline.dart';
+import '../features/biblia/biblia_leitura/offline/versiculo_reacao_repository_offline.dart';
+
+import '../features/access/apresentacao/repository/apresentacao_repository_impl.dart';
+import '../features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import '../features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import '../features/access/configuracao_app/repository/configuracao_app_repository_impl.dart';
 import '../features/access/home/repository/home_repository.dart';
@@ -43,11 +55,29 @@ import '../features/comunidade/comunidade_endereco/repository/comunidade_enderec
 import '../features/dashboard/repository/dashboard_repository.dart';
 import '../features/dicionario/repository/dicionario_repository.dart';
 import '../features/dicionario/repository/dicionario_repository_impl.dart';
+import '../features/fale_conosco/repository/fale_conosco_repository.dart';
+import '../features/fale_conosco/repository/fale_conosco_repository_impl.dart';
+import '../features/fale_conosco_atendimento/repository/fale_conosco_atendimento_repository.dart';
+import '../features/fale_conosco_atendimento/repository/fale_conosco_atendimento_repository_impl.dart';
+import '../features/grupo_leitura/grupo_leitura/repository/grupo_leitura_repository.dart';
+import '../features/grupo_leitura/grupo_leitura/repository/grupo_leitura_repository_impl.dart';
+import '../features/grupo_leitura/grupo_leitura_agenda/repository/grupo_leitura_agenda_repository.dart';
+import '../features/grupo_leitura/grupo_leitura_agenda/repository/grupo_leitura_agenda_repository_impl.dart';
+import '../features/grupo_leitura/grupo_leitura_atividade/repository/grupo_leitura_atividade_repository.dart';
+import '../features/grupo_leitura/grupo_leitura_atividade/repository/grupo_leitura_atividade_repository_impl.dart';
+import '../features/grupo_leitura/grupo_leitura_participante/repository/grupo_leitura_participante_repository.dart';
+import '../features/grupo_leitura/grupo_leitura_participante/repository/grupo_leitura_participante_repository_impl.dart';
+import '../features/historico_leitura/repository/historico_leitura_repository.dart';
+import '../features/historico_leitura/repository/historico_leitura_repository_impl.dart';
+import '../features/lgpd/usuario_consentimento/repository/usuario_consentimento_repository.dart';
+import '../features/lgpd/usuario_consentimento/repository/usuario_consentimento_repository_impl.dart';
 import '../features/mensagem/mensagem_envio/repository/mensagem_envio_repository.dart';
 import '../features/mensagem/mensagem_envio/repository/mensagem_envio_repository_impl.dart';
 import '../features/mensagem/mensagem_lista/repository/mensagem_lista_repository.dart';
 import '../features/mensagem/mensagem_lista/repository/mensagem_lista_repository_impl.dart';
 import '../features/dashboard/repository/dashboard_repository_impl.dart';
+import '../features/usuario/repository/usuario_repository.dart';
+import '../features/usuario/repository/usuario_repository_impl.dart';
 import '../features/dashboard/widgets/musica/repository/musica_repository.dart';
 import '../features/dashboard/widgets/musica/repository/musica_repository_impl.dart';
 import '../features/dashboard/widgets/oracao/repository/oracao_repository.dart';
@@ -60,10 +90,17 @@ import 'app_config.dart';
 
 final GetIt locator = GetIt.instance;
 
+/// `instanceName` dos repositories de oração, música e versículo que usam as rotas públicas (home, sem login).
+const kSorteioPublico = 'sorteioPublico';
+
 void configDependencies() {
   locator.registerLazySingleton<AppConfig>(() => AppConfig());
   locator.registerLazySingleton<ConfiguracaoAppRepository>(() => ConfiguracaoAppRepositoryImpl());
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
+  // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.
+  locator.registerLazySingleton<ApresentacaoUseCase>(
+    () => ApresentacaoUseCase(apresentacaoRepository: ApresentacaoRepositoryImpl()),
+  );
   locator.registerLazySingleton<FuncionalidadeRepository>(() => FuncionalidadeRepositoryImpl());
   locator.registerLazySingleton<LoginRepository>(() => LoginRepositoryImpl());
   locator.registerLazySingleton<RegistroRepository>(() => RegistroRepositoryImpl());
@@ -75,9 +112,20 @@ void configDependencies() {
   locator.registerLazySingleton<OracaoRepository>(() => OracaoRepositoryImpl());
   locator.registerLazySingleton<MusicaRepository>(() => MusicaRepositoryImpl());
   locator.registerLazySingleton<VersiculoRepository>(() => VersiculoRepositoryImpl());
-  locator.registerLazySingleton<VersiculoReacaoRepository>(() => VersiculoReacaoRepositoryImpl());
-  locator.registerLazySingleton<BibliaLeituraRepository>(() => BibliaLeituraRepositoryImpl());
-  locator.registerLazySingleton<VersiculoIndicacaoRepository>(() => VersiculoIndicacaoRepositoryImpl());
+  // Cards da home (sem login): mesmos repositories, apontando para as rotas públicas da API.
+  locator.registerLazySingleton<OracaoRepository>(
+    () => const OracaoRepositoryImpl(api: ApiCore.oracaoAleatoriaPublica),
+    instanceName: kSorteioPublico,
+  );
+  locator.registerLazySingleton<MusicaRepository>(
+    () => const MusicaRepositoryImpl(api: ApiCore.musicaAleatoriaPublica),
+    instanceName: kSorteioPublico,
+  );
+  locator.registerLazySingleton<VersiculoRepository>(
+    () => const VersiculoRepositoryImpl(api: ApiCore.versiculoAleatorioPublico),
+    instanceName: kSorteioPublico,
+  );
+  _configLeituraOffline();
   locator.registerLazySingleton<VersiculoIndicacaoUsuarioRepository>(() => VersiculoIndicacaoUsuarioRepositoryImpl());
   locator.registerLazySingleton<RenomadoRepository>(() => RenomadoRepositoryImpl());
   locator.registerLazySingleton<VersiculoRenomadoRepository>(() => VersiculoRenomadoRepositoryImpl());
@@ -90,4 +138,61 @@ void configDependencies() {
   locator.registerLazySingleton<MensagemListaRepository>(() => MensagemListaRepositoryImpl());
   locator.registerLazySingleton<MensagemEnvioRepository>(() => MensagemEnvioRepositoryImpl());
   locator.registerLazySingleton<DicionarioRepository>(() => DicionarioRepositoryImpl());
+  locator.registerLazySingleton<UsuarioConsentimentoRepository>(() => UsuarioConsentimentoRepositoryImpl());
+  locator.registerLazySingleton<FaleConoscoRepository>(() => FaleConoscoRepositoryImpl());
+  locator.registerLazySingleton<FaleConoscoAtendimentoRepository>(() => FaleConoscoAtendimentoRepositoryImpl());
+  locator.registerLazySingleton<UsuarioRepository>(() => UsuarioRepositoryImpl());
+  locator.registerLazySingleton<GrupoLeituraRepository>(() => GrupoLeituraRepositoryImpl());
+  locator.registerLazySingleton<GrupoLeituraParticipanteRepository>(() => GrupoLeituraParticipanteRepositoryImpl());
+  locator.registerLazySingleton<GrupoLeituraAgendaRepository>(() => GrupoLeituraAgendaRepositoryImpl());
+  locator.registerLazySingleton<GrupoLeituraAtividadeRepository>(() => GrupoLeituraAtividadeRepositoryImpl());
+  // Usa o repository da leitura registrado em _configLeituraOffline, para funcionar também sem conexão.
+  locator.registerLazySingleton<HistoricoLeituraRepository>(
+    () => HistoricoLeituraRepositoryImpl(leitura: locator<BibliaLeituraRepository>()),
+  );
+}
+
+/// Leitura da Bíblia sem conexão: banco local, conexão, sincronização e os repositories da leitura, que decoram os
+/// da API (veja `files/docs/arquitetura.md`, seção "Leitura offline"). A sincronização recebe os repositories da
+/// API diretamente, para não gravar de novo no aparelho.
+void _configLeituraOffline() {
+  locator.registerLazySingleton<BancoLocal>(() => BancoLocal());
+  locator.registerLazySingleton<LeituraLocalStore>(() => LeituraLocalStore(locator<BancoLocal>()));
+  locator.registerLazySingleton<Conectividade>(() => ConectividadePlus());
+  locator.registerLazySingleton<LeituraSincronizacao>(
+    () => LeituraSincronizacao(
+      store: locator<LeituraLocalStore>(),
+      conectividade: locator<Conectividade>(),
+      bibliaRemoto: BibliaLeituraRepositoryImpl(),
+      reacaoRemoto: VersiculoReacaoRepositoryImpl(),
+      indicacaoRemoto: VersiculoIndicacaoRepositoryImpl(),
+    ),
+  );
+  locator.registerLazySingleton<BibliaLeituraRepository>(
+    () => BibliaLeituraRepositoryOffline(
+      api: BibliaLeituraRepositoryImpl(),
+      store: locator<LeituraLocalStore>(),
+      conectividade: locator<Conectividade>(),
+      sincronizacao: locator<LeituraSincronizacao>(),
+    ),
+  );
+  locator.registerLazySingleton<VersiculoReacaoRepository>(
+    () => VersiculoReacaoRepositoryOffline(
+      api: VersiculoReacaoRepositoryImpl(),
+      store: locator<LeituraLocalStore>(),
+      conectividade: locator<Conectividade>(),
+      sincronizacao: locator<LeituraSincronizacao>(),
+    ),
+  );
+  locator.registerLazySingleton<VersiculoIndicacaoRepository>(
+    () => VersiculoIndicacaoRepositoryOffline(
+      api: VersiculoIndicacaoRepositoryImpl(),
+      store: locator<LeituraLocalStore>(),
+      conectividade: locator<Conectividade>(),
+      sincronizacao: locator<LeituraSincronizacao>(),
+    ),
+  );
+  locator.registerLazySingleton<LeituraOfflineRepository>(
+    () => LeituraOfflineRepositoryImpl(store: locator<LeituraLocalStore>(), conectividade: locator<Conectividade>()),
+  );
 }

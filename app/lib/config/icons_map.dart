@@ -28,10 +28,22 @@ class IconsMap {
     // Leitura da Bíblia (BibliaLeituraView.icone*); 'book-open-variant' também serve de menu_icone da leitura.
     'book-open-variant': MdiIcons.bookOpenVariant,
     'history': MdiIcons.history,
+    // Configurações de leitura (BibliaLeituraView.iconeConfiguracoes): livro com engrenagem.
+    'book-cog-outline': MdiIcons.bookCogOutline,
+    // Configurações de leitura: versão da Bíblia e voz da narração.
+    'book-multiple-outline': MdiIcons.bookMultipleOutline,
+    'account-voice': MdiIcons.accountVoice,
     'book-multiple': MdiIcons.bookMultiple,
     'chevron-left': MdiIcons.chevronLeft,
     'chevron-right': MdiIcons.chevronRight,
     'progress-check': MdiIcons.progressCheck,
+    // Leitura offline (BibliaLeituraView.iconeSemConexao / iconeSincronizar / iconeSincronizando / iconeBaixarVersao
+    // / iconeVersaoBaixada).
+    'cloud-off-outline': MdiIcons.cloudOffOutline,
+    'cloud-upload-outline': MdiIcons.cloudUploadOutline,
+    'cloud-sync-outline': MdiIcons.cloudSyncOutline,
+    'download-outline': MdiIcons.downloadOutline,
+    'cloud-check-outline': MdiIcons.cloudCheckOutline,
     // Indicação de versículo (VersiculoIndicacaoSheet).
     'thumb-up': MdiIcons.thumbUp,
     'thumb-up-outline': MdiIcons.thumbUpOutline,
@@ -155,6 +167,77 @@ class IconsMap {
     'link-variant': MdiIcons.linkVariant,
     'alert-circle-outline': MdiIcons.alertCircleOutline,
     'alphabetical': MdiIcons.alphabetical,
+    // Tela "Privacidade e consentimentos" (UsuarioConsentimentoView / ConsentimentoFinalidade): 'shield-account-outline'
+    // também é func_icone/menu_icone de /usuario-consentimento. Dados religiosos ('hands-pray'), aceito
+    // ('check-circle'), pendente ('alert-circle-outline'), histórico ('history') e atualizar ('refresh') já mapeados.
+    'shield-account-outline': MdiIcons.shieldAccountOutline,
+    'file-document-outline': MdiIcons.fileDocumentOutline,
+    'shield-lock-outline': MdiIcons.shieldLockOutline,
+    'check': MdiIcons.check,
+    'check-all': MdiIcons.checkAll,
+    'close-circle-outline': MdiIcons.closeCircleOutline,
+    'cancel': MdiIcons.cancel,
+    // Tela "Fale conosco" (FaleConoscoView / FaleConoscoFormDialog / FaleConoscoDetalheDialog): 'face-agent' também é
+    // func_icone/menu_icone de /fale-conosco e marca as mensagens do atendimento. Nova mensagem
+    // ('email-plus-outline'), respondido ('message-reply-text-outline'), fechado ('lock-outline'), enviar ('send'),
+    // usuário ('account-outline') e atualizar ('refresh') já mapeados acima.
+    'face-agent': MdiIcons.faceAgent,
+    'ticket-outline': MdiIcons.ticketOutline,
+    'progress-clock': MdiIcons.progressClock,
+    'tag-outline': MdiIcons.tagOutline,
+    // Atendimento do Fale Conosco (FaleConoscoAtendimentoView / FaleConoscoAtendimentoDetalheDialog). Tela e
+    // mensagens do atendimento ('face-agent'), meus chamados ('account-check-outline'), contato ('email-outline',
+    // 'phone-outline'), solicitante ('account-outline'), liberar ('account-remove-outline'), fechar ('lock-outline'),
+    // excluir ('delete-outline'), enviar ('send') e atualizar ('refresh') já mapeados acima.
+    'inbox-multiple-outline': MdiIcons.inboxMultipleOutline,
+    'flag-outline': MdiIcons.flagOutline,
+    'account-tie-outline': MdiIcons.accountTieOutline,
+    'timer-outline': MdiIcons.timerOutline,
+    'tag-edit-outline': MdiIcons.tagEditOutline,
+    'account-arrow-right-outline': MdiIcons.accountArrowRightOutline,
+    'message-lock-outline': MdiIcons.messageLockOutline,
+    'lock-open-variant-outline': MdiIcons.lockOpenVariantOutline,
+    'web-box': MdiIcons.webBox,
+    'file-lock': MdiIcons.fileLock,
+    // Meus dados (UsuarioView.icone* e UsuarioAba); 'account-cog-outline' também é func_icone/menu_icone de /usuario.
+    'account-cog-outline': MdiIcons.accountCogOutline,
+    'card-account-details-outline': MdiIcons.cardAccountDetailsOutline,
+    'lock-reset': MdiIcons.lockReset,
+    'cog-outline': MdiIcons.cogOutline,
+    'identifier': MdiIcons.identifier,
+    'lock-plus-outline': MdiIcons.lockPlusOutline,
+    'content-save-outline': MdiIcons.contentSaveOutline,
+    'undo': MdiIcons.undo,
+    'information-outline': MdiIcons.informationOutline,
+    'email-fast-outline': MdiIcons.emailFastOutline,
+    // Grupos de leitura (GrupoLeituraView.icone*, GrupoLeituraAba e as abas de participantes, agenda e atividades);
+    // 'book-account-outline' também é func_icone/menu_icone de /grupo-leitura. Participantes
+    // ('account-multiple-outline', 'account-plus-outline', 'account-remove-outline', 'account-search-outline'),
+    // dono ('account-star-outline'), lembrete ('bell-outline'), hora ('clock-outline'), livro ('book-open-variant'),
+    // música ('music-note'), oração ('hands-pray'), adicionar ('plus'), editar ('pencil-outline'), excluir
+    // ('delete-outline'), ações ('dots-vertical') e atualizar ('refresh') já mapeados acima.
+    'book-account-outline': MdiIcons.bookAccountOutline,
+    'calendar-month-outline': MdiIcons.calendarMonthOutline,
+    'calendar-clock-outline': MdiIcons.calendarClockOutline,
+    'calendar-blank-outline': MdiIcons.calendarBlankOutline,
+    'format-list-checks': MdiIcons.formatListChecks,
+    'checkbox-marked-circle-outline': MdiIcons.checkboxMarkedCircleOutline,
+    'checkbox-blank-circle-outline': MdiIcons.checkboxBlankCircleOutline,
+    'exit-run': MdiIcons.exitRun,
+    // Agenda do grupo de leitura: repetição e fim da repetição (GrupoLeituraAgendaView.iconeRepeticao /
+    // iconeFimRepeticao); lembrete ('bell-outline') já mapeado.
+    'repeat': MdiIcons.repeat,
+    'calendar-end': MdiIcons.calendarEnd,
+    // Tela "Histórico de leitura" (HistoricoLeituraView): 'book-clock-outline' também é func_icone/menu_icone de
+    // /historico-leitura; filtro "Todos", continuar leitura, grupo de hoje e grupo sem data. Versão
+    // ('book-multiple'), concluído ('check-circle'), em andamento ('progress-check'), versículos lidos
+    // ('format-list-checks'), outros dias ('calendar-blank-outline'), abrir ('chevron-right') e atualizar
+    // ('refresh') já mapeados acima.
+    'book-clock-outline': MdiIcons.bookClockOutline,
+    'format-list-bulleted': MdiIcons.formatListBulleted,
+    'book-arrow-right-outline': MdiIcons.bookArrowRightOutline,
+    'calendar-today': MdiIcons.calendarToday,
+    'calendar-question': MdiIcons.calendarQuestion,
     // ...
   };
 }

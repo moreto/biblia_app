@@ -32,7 +32,22 @@ WITH v (ordem, func_nome, func_descricao, func_icone, func_rota) AS (
     (13, 'Mensagens', 'Mensagens recebidas, com filtros de caixa de entrada, não lidas e arquivadas, marcação de lida, arquivamento e envio de mensagens a outros usuários.', 'message-text-outline', '/mensagem-lista'),
 
     -- Dicionário
-    (14, 'Dicionário', 'Busca de palavras no dicionário da língua portuguesa enquanto digita, com etimologia, acepções, rótulos de uso e remissões de cada verbete.', 'book-alphabet', '/dicionario')
+    (14, 'Dicionário', 'Busca de palavras no dicionário da língua portuguesa enquanto digita, com etimologia, acepções, rótulos de uso e remissões de cada verbete.', 'book-alphabet', '/dicionario'),
+
+    -- LGPD
+    (15, 'Privacidade e Consentimentos', 'Aceite dos termos de uso, da política de privacidade e do tratamento de dados religiosos (LGPD), com a situação e a data de cada aceite, revogação e histórico.', 'shield-account-outline', '/usuario-consentimento'),
+
+    -- Fale Conosco
+    (16, 'Fale Conosco', 'Envio de mensagens ao atendimento com categoria e protocolo, acompanhamento da situação de cada chamado e conversa com as respostas da equipe.', 'face-agent', '/fale-conosco'),
+
+    -- Usuário
+    (17, 'Meus Dados', 'Consulta e alteração dos dados do cadastro (nome completo e nome de usuário), troca de senha e configurações dos avisos por e-mail, da leitura aberta e do histórico guardado.', 'account-cog-outline', '/usuario'),
+
+    -- Grupo de leitura
+    (18, 'Grupos de Leitura', 'Grupos de leitura que você criou ou de que participa, com participantes, agenda de encontros e atividades de cada item (livro da Bíblia, texto e conclusão).', 'book-account-outline', '/grupo-leitura'),
+
+    -- Bíblia (continuação)
+    (19, 'Histórico de Leitura', 'Capítulos lidos em cada versão, do mais recente para o mais antigo e agrupados por dia, com o resumo de concluídos e em andamento, filtros e o atalho para continuar a leitura.', 'book-clock-outline', '/historico-leitura')
 ),
 atualizadas AS (
   UPDATE public.funcionalidade f
