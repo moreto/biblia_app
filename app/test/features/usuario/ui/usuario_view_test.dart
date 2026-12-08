@@ -374,7 +374,7 @@ void main() {
       await tester.enterText(find.widgetWithText(TextFormField, 'Maria da Silva'), 'Maria Souza');
       await tester.enterText(find.widgetWithText(TextFormField, 'maria'), 'maria.souza');
       await tester.pump();
-      await tester.tap(find.text('salvar'));
+      await tester.tap(find.byTooltip('salvar'));
       await tester.pumpAndSettle();
 
       expect(repository.detalhesGravados.single.udetUsuario, 'maria.souza');
@@ -387,7 +387,7 @@ void main() {
 
       await tester.enterText(find.widgetWithText(TextFormField, 'maria'), 'ma ria');
       await tester.pump();
-      await tester.tap(find.text('salvar'));
+      await tester.tap(find.byTooltip('salvar'));
       await tester.pumpAndSettle();
 
       expect(repository.detalhesGravados, isEmpty);
@@ -399,7 +399,7 @@ void main() {
 
       await tester.enterText(find.widgetWithText(TextFormField, 'maria'), 'joao');
       await tester.pump();
-      await tester.tap(find.text('salvar'));
+      await tester.tap(find.byTooltip('salvar'));
       await tester.pumpAndSettle();
 
       expect(find.text('nomeUsuarioDuplicado'), findsOneWidget);
@@ -413,7 +413,7 @@ void main() {
       await tester.enterText(campos.at(0), 'segredo');
       await tester.enterText(campos.at(1), 'nova123');
       await tester.enterText(campos.at(2), 'nova123');
-      await tester.tap(find.text('alterarSenha'));
+      await tester.tap(find.byTooltip('alterarSenha'));
       await tester.pumpAndSettle();
 
       expect(repository.senha, 'nova123');
@@ -429,7 +429,7 @@ void main() {
       await tester.enterText(campos.at(0), 'segredo');
       await tester.enterText(campos.at(1), 'nova123');
       await tester.enterText(campos.at(2), 'outra12');
-      await tester.tap(find.text('alterarSenha'));
+      await tester.tap(find.byTooltip('alterarSenha'));
       await tester.pumpAndSettle();
 
       expect(repository.senhas, isEmpty);
@@ -444,7 +444,7 @@ void main() {
       expect(find.text('avisosPorEmail'), findsOneWidget);
       await tester.tap(find.text('configEmailVersiculo'));
       await tester.pump();
-      await tester.tap(find.text('salvar'));
+      await tester.tap(find.byTooltip('salvar'));
       await tester.pumpAndSettle();
 
       expect(repository.inclusoes.single.emailVersiculo, isFalse);

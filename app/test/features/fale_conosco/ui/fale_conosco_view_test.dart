@@ -418,12 +418,12 @@ void main() {
       expect(find.text('respondido'), findsOneWidget);
       expect(find.text('erroTecnico'), findsOneWidget);
       expect(find.text('fechado'), findsOneWidget);
-      expect(find.text('novaMensagem'), findsOneWidget);
+      expect(find.byTooltip('novaMensagem'), findsOneWidget);
     });
 
     testWidgets('nova mensagem: valida, envia e avisa o protocolo', (tester) async {
       await montar(tester, criar());
-      await tester.tap(find.text('novaMensagem'));
+      await tester.tap(find.byTooltip('novaMensagem'));
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextField, 'Ana Souza'), findsOneWidget, reason: 'nome do usuário logado');

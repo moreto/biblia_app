@@ -266,7 +266,10 @@ void main() {
       expect(find.byType(DialogBottomSheetMainBody), findsOneWidget);
       expect(find.text('de: sistema'), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(DialogBottomSheetMainBody), matching: find.textContaining('O que foi indicado:')),
+        find.descendant(
+          of: find.byType(DialogBottomSheetMainBody),
+          matching: find.textContaining('O que foi indicado:'),
+        ),
         findsOneWidget,
       );
       expect(find.text('lidaEm: 11/11/2026 ${_hora('2026-11-11T15:00:00.000Z')}'), findsOneWidget);
@@ -318,8 +321,8 @@ void main() {
 
     testWidgets('"Nova mensagem" ao lado de voltar abre o envio', (tester) async {
       await montar(tester, criar());
-      expect(find.text('voltar'), findsOneWidget);
-      await tester.tap(find.text('novaMensagem'));
+      expect(find.byTooltip('voltar'), findsOneWidget);
+      await tester.tap(find.byTooltip('novaMensagem'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'titulo'), findsOneWidget);
     });

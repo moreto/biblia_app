@@ -28,6 +28,8 @@ Outras pastas:
 
 Em `app/`, `./update.sh` refaz tudo do zero. Ele apaga os `pubspec.lock` e o `Podfile.lock`, roda clean e pub get em todos os pacotes, instala o mason (`mason get`) e mostra o `dart fix --dry-run`.
 
+Em `app/`, `./build.sh` gera o APK release, pergunta se quer mudar a versão do `pubspec.yaml` (sem o número do build, soma 1 ao atual), renomeia para `biblia-revelata-<versão>.apk` e copia para a pasta `Biblia` do Google Drive.
+
 ## Validação
 
 Rode em `app/`, `commons/` e `components/`:

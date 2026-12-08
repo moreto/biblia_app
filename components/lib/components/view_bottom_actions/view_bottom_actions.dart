@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class ViewBottomAction {
   const ViewBottomAction({required this.text, this.onPressed, this.icon, this.isVisible = true, this.isEnabled = true});
 
+  /// Nome da ação: o tooltip do botão (ou o rótulo, se não houver [icon]).
   final String text;
   final VoidCallback? onPressed;
   final IconData? icon;
@@ -10,6 +11,12 @@ class ViewBottomAction {
   final bool isEnabled;
 }
 
+/// Ações inferiores das telas, suspensas como a navegação da leitura da Bíblia: uma pílula flutuante, centralizada,
+/// com botões de ícone (o nome no tooltip). Da esquerda para a direita: "Voltar", [optionButton1],
+/// [optionButton2] (a ação principal, em destaque) e o botão que recolhe a pílula. Recolhida, fica só o botão que a
+/// exibe de novo.
+///
+/// Vai no `bottomNavigationBar` do `Scaffold`: o corpo termina acima da pílula, então nada fica coberto.
 class ViewBottomActions extends StatefulWidget {
   const ViewBottomActions({
     super.key,
@@ -23,6 +30,8 @@ class ViewBottomActions extends StatefulWidget {
   });
 
   final ViewBottomAction? optionButton1;
+
+  /// Ação principal: fica em destaque, como o botão central da leitura.
   final ViewBottomAction? optionButton2;
   final bool isVisible;
   final bool initiallyExpanded;
@@ -41,71 +50,83 @@ class _ViewBottomActionsState extends State<ViewBottomActions> {
   Widget build(BuildContext context) {
     if (!widget.isVisible) return const SizedBox.shrink();
 
-    final actions = [
-      if (widget.optionButton1 case final action? when action.isVisible)
-        _ActionButton(action: action, style: _ActionButtonStyle.elevated),
-      if (widget.optionButton2 case final action? when action.isVisible)
-        _ActionButton(action: action, style: _ActionButtonStyle.filled),
+    final scheme = Theme.of(context).colorScheme;
+    final alternar = IconButton(
+      tooltip: _isExpanded ? widget.hideActionsTooltip : widget.showActionsTooltip,
+      onPressed: () => setState(() => _isExpanded = !_isExpanded),
+      icon: Icon(_isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up),
+    );
+
+    final botoes = [
+      if (_isExpanded) ...[
+        IconButton(
+          tooltip: widget.backLabel,
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back),
+        ),
+        if (widget.optionButton1 case final action? when action.isVisible) _ActionButton(action: action),
+        if (widget.optionButton2 case final action? when action.isVisible)
+          _ActionButton(action: action, principal: true),
+      ],
+      alternar,
     ];
 
     return SafeArea(
       top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: _isExpanded ? widget.hideActionsTooltip : widget.showActionsTooltip,
-              onPressed: () => setState(() => _isExpanded = !_isExpanded),
-              icon: Icon(_isExpanded ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up),
-            ),
-          ),
-          if (_isExpanded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Center(
+          heightFactor: 1,
+          child: Material(
+            elevation: 3,
+            color: scheme.surfaceContainerHigh,
+            shape: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final action in actions) ...[Expanded(child: action), const SizedBox(width: 8)],
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back),
-                      label: Text(widget.backLabel),
-                    ),
-                  ),
+                  for (var i = 0; i < botoes.length; i++) ...[if (i > 0) const SizedBox(width: 8), botoes[i]],
                 ],
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-enum _ActionButtonStyle { elevated, filled }
-
+/// Botão de uma ação na pílula: só o ícone (nome no tooltip) ou, sem ícone, o nome. A [principal] fica em destaque,
+/// com o fundo `secondaryContainer`, como o botão central da leitura.
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.action, required this.style});
+  const _ActionButton({required this.action, this.principal = false});
 
   final ViewBottomAction action;
-  final _ActionButtonStyle style;
+  final bool principal;
 
   @override
   Widget build(BuildContext context) {
     final onPressed = action.isEnabled ? action.onPressed : null;
-    final label = Text(action.text, textAlign: TextAlign.center);
     final icon = action.icon;
+    final scheme = Theme.of(context).colorScheme;
 
-    if (style == _ActionButtonStyle.elevated) {
-      return icon == null
-          ? ElevatedButton(onPressed: onPressed, child: label)
-          : ElevatedButton.icon(onPressed: onPressed, icon: Icon(icon), label: label);
+    if (icon == null) {
+      final label = Text(action.text, textAlign: TextAlign.center);
+      return principal
+          ? FilledButton.tonal(onPressed: onPressed, child: label)
+          : TextButton(onPressed: onPressed, child: label);
     }
 
-    return icon == null
-        ? FilledButton(onPressed: onPressed, child: label)
-        : FilledButton.icon(onPressed: onPressed, icon: Icon(icon), label: label);
+    if (!principal) return IconButton(tooltip: action.text, onPressed: onPressed, icon: Icon(icon));
+    return IconButton.filled(
+      tooltip: action.text,
+      style: IconButton.styleFrom(
+        backgroundColor: scheme.secondaryContainer,
+        foregroundColor: scheme.onSecondaryContainer,
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon),
+    );
   }
 }

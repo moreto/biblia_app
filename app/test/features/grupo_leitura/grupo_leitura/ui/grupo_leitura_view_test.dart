@@ -170,7 +170,7 @@ void main() {
       expect(find.text('Mateus a João'), findsOneWidget);
       expect(find.text('donoDoGrupo'), findsOneWidget);
       expect(find.text('participanteDoGrupo'), findsOneWidget);
-      expect(find.text('novoGrupoLeitura'), findsOneWidget);
+      expect(find.byTooltip('novoGrupoLeitura'), findsOneWidget);
     });
 
     testWidgets('menu do grupo de outro usuário não tem editar nem excluir', (tester) async {
@@ -186,7 +186,7 @@ void main() {
     testWidgets('"Novo grupo" valida e grava', (tester) async {
       await pumpTela(tester, criarView(), scaffold: false);
 
-      await tester.tap(find.text('novoGrupoLeitura'));
+      await tester.tap(find.byTooltip('novoGrupoLeitura'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('salvar'));
       await tester.pumpAndSettle();
