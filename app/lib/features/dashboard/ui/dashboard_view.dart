@@ -47,8 +47,6 @@ class DashboardView extends StatefulWidget {
 }
 
 class _DashboardViewState extends State<DashboardView> {
-  int _currentIndex = 0;
-
   /// Recarrega as mensagens não lidas quando o app volta ao primeiro plano.
   late final AppLifecycleListener _lifecycle;
 
@@ -109,8 +107,10 @@ class _DashboardViewState extends State<DashboardView> {
     }
   }
 
-  void _selectMenu(Menu menu, int index) {
-    setState(() => _currentIndex = index);
+  /// A seleção não muda: o item da dashboard ([DashboardUseCase.indiceDashboard]) continua marcado e os outros abrem
+  /// o submenu ou a tela deles. Tocar no próprio item da dashboard não faz nada (já está nela).
+  void _selectMenu(Menu menu, int index, int indiceDashboard) {
+    if (index == indiceDashboard) return;
 
     final children = menu.children ?? const [];
     if (children.isNotEmpty) {
@@ -174,12 +174,12 @@ class _DashboardViewState extends State<DashboardView> {
       return Scaffold(body: Center(child: Text(AppLocalizations.of(context).translate('nenhumMenuDisponivel'))));
     }
 
-    final selectedIndex = _currentIndex < menus.length ? _currentIndex : 0;
-    final selectedMenu = menus[selectedIndex];
+    // A seleção e o título ficam sempre na dashboard.
+    final indiceDashboard = DashboardUseCase.indiceDashboard(menus);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(selectedMenu.menuNome),
+        title: Text(menus[indiceDashboard].menuNome),
         actions: [
           const ThemeModeButton(),
           const OrientationButton(),
@@ -201,8 +201,8 @@ class _DashboardViewState extends State<DashboardView> {
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) => _selectMenu(menus[index], index),
+        selectedIndex: indiceDashboard,
+        onDestinationSelected: (index) => _selectMenu(menus[index], index, indiceDashboard),
         destinations: [
           for (final menu in menus)
             NavigationDestination(icon: _iconFor(menu), selectedIcon: _iconFor(menu), label: menu.menuNome),
