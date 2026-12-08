@@ -1,4 +1,6 @@
+import 'package:app/config/tema_preferencia.dart';
 import 'package:commons/commons.dart';
+import 'package:flutter/material.dart';
 
 import '../repository/apresentacao_repository.dart';
 
@@ -15,14 +17,18 @@ class ApresentacaoSlide {
 /// - [carregar] (antes do `runApp`) lê se ela já foi vista; o roteador consulta [pendente] de forma síncrona;
 /// - [concluir] (ao terminar ou pular) grava a marcação. Se a gravação falhar, a apresentação não volta nesta
 ///   execução do app, só na próxima abertura;
-/// - a tela e o botão "Criar conta" só aparecem para quem não está logado ([mostrarCriarConta]).
+/// - a tela e o botão "Criar conta" só aparecem para quem não está logado ([mostrarCriarConta]);
+/// - a primeira tela traz a escolha do tema ([tema]/[escolherTema]), que vale na hora.
 class ApresentacaoUseCase {
-  ApresentacaoUseCase({required this.apresentacaoRepository, bool Function()? usuarioLogado})
+  ApresentacaoUseCase({required this.apresentacaoRepository, this.temaPreferencia, bool Function()? usuarioLogado})
     : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.isLogged) {
     Log.print(super.runtimeType);
   }
 
   final ApresentacaoRepository apresentacaoRepository;
+
+  /// Onde o tema escolhido é guardado; nulo (nos testes) não mostra a escolha.
+  final TemaPreferencia? temaPreferencia;
 
   /// Sessão do usuário; injetável para testes.
   final bool Function() _usuarioLogado;
@@ -76,6 +82,15 @@ class ApresentacaoUseCase {
   bool get pendente => _pendente;
 
   bool get mostrarCriarConta => !_usuarioLogado();
+
+  /// Mostra a escolha do tema na primeira tela.
+  bool get mostrarTema => temaPreferencia != null;
+
+  /// Tema atual: sistema, claro ou escuro (o creme conta como claro).
+  ThemeMode get tema => temaPreferencia?.mode ?? ThemeMode.system;
+
+  /// Aplica e grava o tema escolhido.
+  void escolherTema(ThemeMode tema) => temaPreferencia?.setMode(tema);
 
   /// Lê a marcação gravada. Erro de leitura não mostra a apresentação, para não exibi-la a cada abertura.
   Future<void> carregar() async {

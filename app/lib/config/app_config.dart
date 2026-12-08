@@ -5,6 +5,7 @@ import 'package:components/components.dart' show HighlightColor;
 import 'package:flutter/material.dart';
 
 import 'leitura_preferencia.dart';
+import 'tema_preferencia.dart';
 import 'ultimo_capitulo_preferencia.dart';
 import 'versao_preferencia.dart';
 
@@ -13,7 +14,8 @@ import 'versao_preferencia.dart';
 ///
 /// Chame [load] antes do `runApp` para que a seleção do usuário já seja
 /// aplicada no primeiro frame.
-class AppConfig extends ChangeNotifier implements VersaoPreferencia, UltimoCapituloPreferencia, LeituraPreferencia {
+class AppConfig extends ChangeNotifier
+    implements VersaoPreferencia, UltimoCapituloPreferencia, LeituraPreferencia, TemaPreferencia {
   AppConfig({BBSecureStorage? storage}) : _storage = storage ?? BBSecureStorage();
 
   final BBSecureStorage _storage;
@@ -49,6 +51,7 @@ class AppConfig extends ChangeNotifier implements VersaoPreferencia, UltimoCapit
   }
 
   /// Modo do `MaterialApp`; o tema claro é o creme quando [tema] é [TemaApp.creme].
+  @override
   ThemeMode get mode => _tema.mode;
 
   Locale? get locale => _locale;
@@ -116,6 +119,7 @@ class AppConfig extends ChangeNotifier implements VersaoPreferencia, UltimoCapit
   }
 
   /// Troca para sistema, claro ou escuro (sai do creme).
+  @override
   void setMode(ThemeMode mode) => setTema(TemaApp.values.firstWhere((t) => t != TemaApp.creme && t.mode == mode));
 
   void setTema(TemaApp tema) {

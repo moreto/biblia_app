@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../use_case/apresentacao_usecase.dart';
 
-/// Estado da apresentação do app: página atual e o comando que a encerra (terminar ou pular).
+/// Estado da apresentação do app: página atual, o tema (escolhido na primeira página) e o comando que a encerra
+/// (terminar ou pular).
 class ApresentacaoViewmodel extends ChangeNotifier {
   ApresentacaoViewmodel({required this.apresentacaoUseCase}) {
     Log.print(super.runtimeType);
@@ -18,6 +19,16 @@ class ApresentacaoViewmodel extends ChangeNotifier {
   // Telas e botões fixados ao abrir: não mudam se a sessão mudar com a tela aberta.
   late final List<ApresentacaoSlide> slides = apresentacaoUseCase.slides;
   late final bool mostrarCriarConta = apresentacaoUseCase.mostrarCriarConta;
+  late final bool mostrarTema = apresentacaoUseCase.mostrarTema;
+
+  ThemeMode get tema => apresentacaoUseCase.tema;
+
+  /// Tema escolhido na primeira página; vale na hora.
+  void escolherTema(ThemeMode tema) {
+    if (tema == this.tema) return;
+    apresentacaoUseCase.escolherTema(tema);
+    notifyListeners();
+  }
 
   int _pagina = 0;
   int get pagina => _pagina;

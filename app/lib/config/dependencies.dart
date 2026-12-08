@@ -99,7 +99,10 @@ void configDependencies() {
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
   // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.
   locator.registerLazySingleton<ApresentacaoUseCase>(
-    () => ApresentacaoUseCase(apresentacaoRepository: ApresentacaoRepositoryImpl()),
+    () => ApresentacaoUseCase(
+      apresentacaoRepository: ApresentacaoRepositoryImpl(),
+      temaPreferencia: locator<AppConfig>(),
+    ),
   );
   locator.registerLazySingleton<FuncionalidadeRepository>(() => FuncionalidadeRepositoryImpl());
   locator.registerLazySingleton<LoginRepository>(() => LoginRepositoryImpl());

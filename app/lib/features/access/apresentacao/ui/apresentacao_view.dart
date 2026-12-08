@@ -10,6 +10,7 @@ import 'apresentacao_viewmodel.dart';
 /// Apresentação do app no primeiro acesso (rota [Routes.apresentacao]; também aberta pela home para rever).
 ///
 /// - Uma página por [ApresentacaoSlide], com ícone, título e texto; troca deslizando ou pelo botão "Próximo".
+/// - A primeira traz a escolha do tema (sistema, claro ou escuro), que vale na hora para o resto da apresentação.
 /// - "Pular" (fora da última página) e os botões da última encerram a apresentação e vão para a home (que
 ///   redireciona para a dashboard quem está logado). "Criar conta" abre o cadastro por cima da home e só aparece
 ///   para quem não está logado.
@@ -47,7 +48,7 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
     if (criarConta) context.push(Routes.registro);
   }
 
-  Widget _slide(ApresentacaoSlide slide, AppLocalizations strings) {
+  Widget _slide(ApresentacaoSlide slide, AppLocalizations strings, {Widget? extra}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -78,10 +79,39 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
                 style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
+              if (extra != null) ...[const SizedBox(height: 32), extra],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// Escolha do tema, na primeira página.
+  Widget _tema(AppLocalizations strings) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Text(
+          strings.translate('tema'),
+          style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<ThemeMode>(
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          segments: [
+            for (final (modo, chave, icone) in [
+              (ThemeMode.system, 'sistema', Icons.brightness_auto_outlined),
+              (ThemeMode.light, 'claro', Icons.light_mode_outlined),
+              (ThemeMode.dark, 'escuro', Icons.dark_mode_outlined),
+            ])
+              ButtonSegment(value: modo, icon: Icon(icone), label: Text(strings.translate(chave))),
+          ],
+          selected: {widget.viewModel.tema},
+          onSelectionChanged: (selecao) => widget.viewModel.escolherTema(selecao.first),
+        ),
+      ],
     );
   }
 
@@ -167,7 +197,11 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
                     controller: _pageController,
                     itemCount: viewModel.slides.length,
                     onPageChanged: viewModel.paginaAlterada,
-                    itemBuilder: (context, index) => _slide(viewModel.slides[index], strings),
+                    itemBuilder: (context, index) => _slide(
+                      viewModel.slides[index],
+                      strings,
+                      extra: index == 0 && viewModel.mostrarTema ? _tema(strings) : null,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
