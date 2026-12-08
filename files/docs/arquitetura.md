@@ -32,7 +32,7 @@ A mensagem de erro sai da exceção. `HandledException.message` e `HttpServiceEx
 
 - [`config/dependencies.dart`](../../app/lib/config/dependencies.dart): registra o `AppConfig` e os repositories no `GetIt` (`locator`) como `registerLazySingleton<XRepository>(() => XRepositoryImpl())`.
 - [`routing/router/*_router.dart`](../../app/lib/routing/router): cada grupo de rotas cria o viewmodel e o use case no `builder` do `GoRoute`, pegando o repository do `locator`. As constantes de caminho ficam em [`routing/routes.dart`](../../app/lib/routing/routes.dart) e o `GoRouter` é montado em [`routing/router.dart`](../../app/lib/routing/router.dart).
-- [`config/providers.dart`](../../app/lib/config/providers.dart): registra só o `AppConfig` (tema e idioma) como `ChangeNotifierProvider`.
+- [`config/providers.dart`](../../app/lib/config/providers.dart): registra só o `AppConfig` (tema, idioma e preferências da leitura) como `ChangeNotifierProvider`.
 
 ## Estado global
 
@@ -41,7 +41,7 @@ A mensagem de erro sai da exceção. `HandledException.message` e `HttpServiceEx
 | `AppSession` | `commons` | Configuração de `GET /v1/configuracao-app`: `cryptKeyB64` (chave AES da senha) e `accessTokenId` (header `x-access-token`). Lida no `main` pelo `ConfiguracaoAppUseCase`, não depende do usuário e não é limpa no logoff. |
 | `AuthSession` | `commons` | Token e `usuaId` do login, usados nos headers `loggedUser` e `loggedArea`. É gravada pelo `LoginUseCase` e limpa no logoff. |
 | `UsuarioSession` | [`config/usuario_session.dart`](../../app/lib/config/usuario_session.dart) | Detalhe do usuário logado. |
-| `AppConfig` | [`config/app_config.dart`](../../app/lib/config/app_config.dart) | Tema (`ThemeMode`), idioma e versão da Bíblia, persistidos no secure storage (`kColorScheme`, `kSelectedLanguage`, `kSelectedBibleVersion`). `ThemeModeButton` e `OrientationButton` alteram tema e idioma; a versão é exposta aos use cases pela interface [`VersaoPreferencia`](../../app/lib/config/versao_preferencia.dart). |
+| `AppConfig` | [`config/app_config.dart`](../../app/lib/config/app_config.dart) | Tema do app (`TemaApp`: sistema, claro, creme ou escuro), idioma, versão da Bíblia e preferências da leitura, persistidos no secure storage (`kColorScheme`, `kSelectedLanguage`, `kSelectedBibleVersion` e as chaves `kReading*`). O `MaterialApp` usa `AppTheme.creme` como tema claro quando o tema é creme. Toda troca de tema do app oferece as quatro opções e grava com `setTema`: o `ThemeModeButton` (menu na AppBar), o sheet "Tema" da home e a primeira tela da apresentação (as duas últimas com o [`TemaSeletor`](../../app/lib/config/tema_seletor.dart)). Os use cases veem o `AppConfig` só pelas interfaces [`VersaoPreferencia`](../../app/lib/config/versao_preferencia.dart), [`TemaPreferencia`](../../app/lib/config/tema_preferencia.dart), `UltimoCapituloPreferencia` e `LeituraPreferencia`. O tema só da leitura (`temaLeitura`) é separado do tema do app. |
 
 ## Leitura offline
 
