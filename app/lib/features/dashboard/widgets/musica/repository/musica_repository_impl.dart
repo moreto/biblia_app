@@ -5,10 +5,16 @@ import '../../../../../data/model/musica/musica_model.dart';
 import 'musica_repository.dart';
 
 class MusicaRepositoryImpl implements MusicaRepository {
+  /// Endpoint do sorteio: [ApiCore.musicaAleatoria] na dashboard (área logada) ou
+  /// [ApiCore.musicaAleatoriaPublica] na home (sem login).
+  const MusicaRepositoryImpl({this.api = ApiCore.musicaAleatoria});
+
+  final ApiCore api;
+
   @override
   Future<Result<MusicaModel>> aleatoria() async {
     try {
-      final response = await DioProvider.of(ApiCore.musicaAleatoria).request(verb: Verb.get);
+      final response = await DioProvider.of(api).request(verb: Verb.get);
       switch (response) {
         case Ok(value: final value) when value is Map:
           return Result.ok(MusicaModel.fromJson(Map<String, dynamic>.from(value)));

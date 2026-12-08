@@ -16,7 +16,8 @@ import 'widgets/versiculo_comentario_dialog.dart';
 /// - Reação de leitura: ícone [iconeLido] (versículo lido) ou [iconeNaoLido] ao lado de "Outro versículo";
 ///   tocar em "marcar" abre [VersiculoComentarioDialog] para um comentário opcional antes de gravar; tocar em
 ///   "desmarcar" grava direto (`/v1/versiculo-reacao`). O comentário gravado aparece no card, com [iconeComentario].
-///   Erro ao gravar mostra um SnackBar.
+///   Erro ao gravar mostra um SnackBar. Sem reação ([VersiculoViewmodel.permiteLido] falso, na home antes do login)
+///   o botão não aparece.
 /// - Erro sem versículo carregado: mensagem traduzida e "Tentar novamente". Erro em um novo sorteio
 ///   mantém o versículo atual e mostra um SnackBar.
 ///
@@ -175,9 +176,10 @@ class _VersiculoViewState extends State<VersiculoView> {
           ),
         ],
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Sem a reação de leitura (home, antes do login) só "Outro versículo", à direita.
+          mainAxisAlignment: widget.viewModel.permiteLido ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
           children: [
-            _botaoLido(strings, bloqueado: sorteando),
+            if (widget.viewModel.permiteLido) _botaoLido(strings, bloqueado: sorteando),
             TextButton.icon(
               onPressed: sorteando ? null : command.execute,
               icon: sorteando

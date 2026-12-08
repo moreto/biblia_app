@@ -1,3 +1,4 @@
+import 'package:commons/commons.dart';
 import 'package:get_it/get_it.dart';
 
 import '../data/local/banco_local.dart';
@@ -9,6 +10,8 @@ import '../features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
 import '../features/biblia/biblia_leitura/offline/versiculo_indicacao_repository_offline.dart';
 import '../features/biblia/biblia_leitura/offline/versiculo_reacao_repository_offline.dart';
 
+import '../features/access/apresentacao/repository/apresentacao_repository_impl.dart';
+import '../features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import '../features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import '../features/access/configuracao_app/repository/configuracao_app_repository_impl.dart';
 import '../features/access/home/repository/home_repository.dart';
@@ -87,10 +90,17 @@ import 'app_config.dart';
 
 final GetIt locator = GetIt.instance;
 
+/// `instanceName` dos repositories de oração, música e versículo que usam as rotas públicas (home, sem login).
+const kSorteioPublico = 'sorteioPublico';
+
 void configDependencies() {
   locator.registerLazySingleton<AppConfig>(() => AppConfig());
   locator.registerLazySingleton<ConfiguracaoAppRepository>(() => ConfiguracaoAppRepositoryImpl());
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
+  // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.
+  locator.registerLazySingleton<ApresentacaoUseCase>(
+    () => ApresentacaoUseCase(apresentacaoRepository: ApresentacaoRepositoryImpl()),
+  );
   locator.registerLazySingleton<FuncionalidadeRepository>(() => FuncionalidadeRepositoryImpl());
   locator.registerLazySingleton<LoginRepository>(() => LoginRepositoryImpl());
   locator.registerLazySingleton<RegistroRepository>(() => RegistroRepositoryImpl());
@@ -102,6 +112,19 @@ void configDependencies() {
   locator.registerLazySingleton<OracaoRepository>(() => OracaoRepositoryImpl());
   locator.registerLazySingleton<MusicaRepository>(() => MusicaRepositoryImpl());
   locator.registerLazySingleton<VersiculoRepository>(() => VersiculoRepositoryImpl());
+  // Cards da home (sem login): mesmos repositories, apontando para as rotas públicas da API.
+  locator.registerLazySingleton<OracaoRepository>(
+    () => const OracaoRepositoryImpl(api: ApiCore.oracaoAleatoriaPublica),
+    instanceName: kSorteioPublico,
+  );
+  locator.registerLazySingleton<MusicaRepository>(
+    () => const MusicaRepositoryImpl(api: ApiCore.musicaAleatoriaPublica),
+    instanceName: kSorteioPublico,
+  );
+  locator.registerLazySingleton<VersiculoRepository>(
+    () => const VersiculoRepositoryImpl(api: ApiCore.versiculoAleatorioPublico),
+    instanceName: kSorteioPublico,
+  );
   _configLeituraOffline();
   locator.registerLazySingleton<VersiculoIndicacaoUsuarioRepository>(() => VersiculoIndicacaoUsuarioRepositoryImpl());
   locator.registerLazySingleton<RenomadoRepository>(() => RenomadoRepositoryImpl());

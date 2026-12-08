@@ -29,6 +29,32 @@ void main() {
     });
   });
 
+  group('authRedirect com a apresentação pendente (primeiro acesso)', () {
+    test('rotas de entrada vão para a apresentação, com ou sem login', () {
+      for (final isLogged in [false, true]) {
+        for (final path in [Routes.splash, Routes.home, Routes.dashboard]) {
+          expect(
+            authRedirect(path: path, isLogged: isLogged, apresentacaoPendente: true),
+            Routes.apresentacao,
+            reason: '$path logado=$isLogged',
+          );
+        }
+      }
+    });
+
+    test('a própria apresentação, login e cadastro seguem', () {
+      for (final path in [Routes.apresentacao, Routes.login, Routes.registro]) {
+        expect(authRedirect(path: path, isLogged: false, apresentacaoPendente: true), isNull, reason: path);
+      }
+      expect(authRedirect(path: Routes.apresentacao, isLogged: true, apresentacaoPendente: true), isNull);
+    });
+
+    test('vista, a apresentação continua acessível para rever', () {
+      expect(authRedirect(path: Routes.apresentacao, isLogged: false), isNull);
+      expect(authRedirect(path: Routes.home, isLogged: false), isNull);
+    });
+  });
+
   group('authRedirect com login', () {
     test('rotas da área logada seguem', () {
       expect(authRedirect(path: Routes.dashboard, isLogged: true), isNull);

@@ -22,6 +22,10 @@ enum ApiCore {
 
   // Pública (fora da área logada): a API valida só o x-access-token.
   login('/v1/acesso/login', kDesHost, kPrdHost, HeaderType.basicInfo),
+  // Cards da home (antes do login): o mesmo sorteio de oracaoAleatoria, musicaAleatoria e versiculoAleatorio.
+  musicaAleatoriaPublica('/v1/musica-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
+  oracaoAleatoriaPublica('/v1/oracao-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
+  versiculoAleatorioPublico('/v1/versiculo-publico/aleatorio', kDesHost, kPrdHost, HeaderType.basicInfo),
   otpSend('/v1/otp/send', kDesHost, kPrdHost, HeaderType.basicInfo),
   otpVerify('/v1/otp/verify', kDesHost, kPrdHost, HeaderType.basicInfo),
   registro('/v1/acesso/registro', kDesHost, kPrdHost, HeaderType.basicInfo),

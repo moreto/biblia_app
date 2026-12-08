@@ -6,6 +6,8 @@ const String kDefaultAppError = 'defaultAppError';
 const String kColorScheme = 'colorScheme';
 const String kSelectedLanguage = 'selectedLanguage';
 const String kSelectedBibleVersion = 'selectedBibleVersion';
+// Apresentação do app (primeiro acesso) já exibida neste dispositivo.
+const String kApresentacaoVista = 'apresentacaoVista';
 
 // log values
 const String kApp = 'Bbl App';

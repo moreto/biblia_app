@@ -9,6 +9,9 @@ abstract final class Routes {
   static const login = '/login';
   static const registro = '/registro';
 
+  /// Apresentação das funcionalidades no primeiro acesso ao dispositivo (também aberta pela home para rever).
+  static const apresentacao = '/apresentacao';
+
   // common
   static const dashboard = '/dashboard';
   static const loggof = '/loggof';

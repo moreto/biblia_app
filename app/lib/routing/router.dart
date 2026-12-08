@@ -3,6 +3,8 @@ import 'package:commons/commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/dependencies.dart';
+import '../features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import 'auth_guard.dart';
 import 'router/access_router.dart';
 import 'router/biblia_router.dart';
@@ -24,7 +26,11 @@ GoRouter router() => GoRouter(
   // debugLogDiagnostics: true,
   redirect: (BuildContext context, GoRouterState state) {
     Log.print(state.uri.toString(), title: 'Route', name: kApp);
-    return authRedirect(path: state.uri.path, isLogged: AuthSession.instance.isLogged);
+    return authRedirect(
+      path: state.uri.path,
+      isLogged: AuthSession.instance.isLogged,
+      apresentacaoPendente: locator<ApresentacaoUseCase>().pendente,
+    );
   },
   // refreshListenable: authRepository,
   routes: [

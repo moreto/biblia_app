@@ -10,14 +10,20 @@ import '../use_case/versiculo_usecase.dart';
 /// Estado do card de versículo da dashboard: carrega um versículo ao ser criado e sorteia outro a cada
 /// `aleatorioCommand.execute()`. Junto com cada versículo carrega a reação de leitura do usuário, que
 /// `lidoCommand.execute(comentario)` marca (com o comentário opcional) ou desmarca.
+///
+/// Sem [versiculoReacaoUseCase] (home, antes do login) o card só sorteia: a reação não é consultada e
+/// [permiteLido] é falso.
 class VersiculoViewmodel extends ChangeNotifier {
-  VersiculoViewmodel({required this.versiculoUseCase, required this.versiculoReacaoUseCase}) {
+  VersiculoViewmodel({required this.versiculoUseCase, this.versiculoReacaoUseCase}) {
     Log.print(super.runtimeType);
     aleatorioCommand.execute();
   }
 
   final VersiculoUseCase versiculoUseCase;
-  final VersiculoReacaoUseCase versiculoReacaoUseCase;
+  final VersiculoReacaoUseCase? versiculoReacaoUseCase;
+
+  /// O card mostra a reação de leitura (botão "lido" e comentário); falso sem [versiculoReacaoUseCase].
+  bool get permiteLido => versiculoReacaoUseCase != null;
 
   late final Command0<VersiculoModel> aleatorioCommand = Command0(_aleatorio);
 
@@ -40,13 +46,8 @@ class VersiculoViewmodel extends ChangeNotifier {
     final result = await versiculoUseCase.aleatorio();
     switch (result) {
       case Ok<VersiculoModel>(value: final versiculo):
-        // A reação acompanha o versículo; se a consulta falhar o card mostra o versículo como não lido.
-        final reacao = await versiculoReacaoUseCase.minhaReacao(versiculo.versId);
-        if (reacao case Error(error: final error)) {
-          Log.print(error.toString(), name: kApp, title: 'Erro');
-        }
+        _reacao = await _minhaReacao(versiculo.versId);
         _versiculo = versiculo;
-        _reacao = reacao is Ok<VersiculoReacaoModel?> ? reacao.value : null;
       case Error<VersiculoModel>(error: final error):
         Log.print(error.toString(), name: kApp, title: 'Erro');
     }
@@ -55,14 +56,31 @@ class VersiculoViewmodel extends ChangeNotifier {
     return result;
   }
 
+  /// A reação acompanha o versículo; se a consulta falhar o card mostra o versículo como não lido. Sem
+  /// [versiculoReacaoUseCase] não consulta.
+  Future<VersiculoReacaoModel?> _minhaReacao(int versId) async {
+    final useCase = versiculoReacaoUseCase;
+    if (useCase == null) return null;
+
+    final reacao = await useCase.minhaReacao(versId);
+    switch (reacao) {
+      case Ok<VersiculoReacaoModel?>(value: final value):
+        return value;
+      case Error<VersiculoReacaoModel?>(error: final error):
+        Log.print(error.toString(), name: kApp, title: 'Erro');
+        return null;
+    }
+  }
+
   Future<Result<VersiculoReacaoModel>> _alternarLido(String? comentario) async {
     final versiculo = _versiculo;
-    if (versiculo == null) {
+    final useCase = versiculoReacaoUseCase;
+    if (versiculo == null || useCase == null) {
       return Result.error(HandledException(message: 'formatoVersiculoInvalido'));
     }
     notifyListeners();
 
-    final result = await versiculoReacaoUseCase.alternarLido(versiculo.versId, _reacao, comentario: comentario);
+    final result = await useCase.alternarLido(versiculo.versId, _reacao, comentario: comentario);
     switch (result) {
       case Ok<VersiculoReacaoModel>(value: final reacao):
         // Ignora a resposta se outro versículo foi sorteado enquanto a reação era gravada.
