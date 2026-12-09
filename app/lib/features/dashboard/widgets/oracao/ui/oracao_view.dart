@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:service/service.dart';
 
 import '../../../../../data/model/oracao/oracao_model.dart';
+import '../../../../biblia/biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
 import 'oracao_viewmodel.dart';
 
 /// Widget da dashboard: card com uma oração sorteada (`GET /v1/oracao/aleatoria`).
 ///
 /// - Carregando sem oração: indicador de progresso dentro do card.
 /// - Com oração: nome, texto recolhido em [linhasRecolhido] linhas ("Ler mais" expande) e o botão
-///   "Outra oração", que faz um novo sorteio mantendo a oração atual visível até a resposta.
+///   "Outra oração", que faz um novo sorteio mantendo a oração atual visível até a resposta; com o compartilhamento
+///   do sistema, também "Compartilhar" (mensagem opcional antes da oração).
 /// - Erro sem oração carregada: mensagem traduzida e "Tentar novamente". Erro em um novo sorteio
 ///   mantém a oração atual e mostra um SnackBar.
 class OracaoView extends StatefulWidget {
@@ -130,19 +132,36 @@ class _OracaoViewState extends State<OracaoView> {
             );
           },
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: sorteando ? null : viewModel.aleatoriaCommand.execute,
-            icon: sorteando
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.autorenew),
-            label: Text(strings.translate('outraOracao')),
-          ),
+        Row(
+          mainAxisAlignment: viewModel.permiteCompartilhar ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+          children: [
+            if (viewModel.permiteCompartilhar)
+              IconButton(
+                tooltip: strings.translate('compartilhar'),
+                onPressed: sorteando ? null : () => _compartilhar(oracao),
+                icon: const Icon(Icons.share_outlined),
+              ),
+            TextButton.icon(
+              onPressed: sorteando ? null : viewModel.aleatoriaCommand.execute,
+              icon: sorteando
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.autorenew),
+              label: Text(strings.translate('outraOracao')),
+            ),
+          ],
         ),
       ],
     );
   }
+
+  /// Sheet da mensagem opcional (o mesmo do versículo) e, ao confirmar, o compartilhamento do sistema.
+  Future<void> _compartilhar(OracaoModel oracao) => CompartilharTrechoSheet.abrir(
+    context,
+    texto: oracao.oracTexto,
+    referencia: oracao.oracNome,
+    previa: widget.viewModel.textoCompartilhado(oracao),
+    onCompartilhar: (mensagem) => widget.viewModel.compartilhar(oracao, mensagem: mensagem),
+  );
 
   Widget _card() {
     final strings = AppLocalizations.of(context);

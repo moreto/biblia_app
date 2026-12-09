@@ -70,7 +70,10 @@ abstract final class AccessRouter {
         );
         // Cards da dashboard pelas rotas públicas da API; o versículo sem a reação de leitura (exige login).
         final oracaoViewModel = OracaoViewmodel(
-          oracaoUseCase: OracaoUseCase(oracaoRepository: locator<OracaoRepository>(instanceName: kSorteioPublico)),
+          oracaoUseCase: OracaoUseCase(
+            oracaoRepository: locator<OracaoRepository>(instanceName: kSorteioPublico),
+            compartilhamento: const CompartilhamentoSistema(),
+          ),
         );
         final versiculoViewModel = VersiculoViewmodel(
           versiculoUseCase: VersiculoUseCase(
@@ -79,7 +82,10 @@ abstract final class AccessRouter {
           ),
         );
         final musicaViewModel = MusicaViewmodel(
-          musicaUseCase: MusicaUseCase(musicaRepository: locator<MusicaRepository>(instanceName: kSorteioPublico)),
+          musicaUseCase: MusicaUseCase(
+            musicaRepository: locator<MusicaRepository>(instanceName: kSorteioPublico),
+            compartilhamento: const CompartilhamentoSistema(),
+          ),
         );
         return HomeView(
           viewModel: viewModel,
@@ -102,7 +108,6 @@ abstract final class AccessRouter {
             ),
             aoEntrar: _aoEntrar,
           ),
-          acessoOffline: locator<AcessoOffline>(),
         );
         return LoginView(viewModel: viewModel);
       },

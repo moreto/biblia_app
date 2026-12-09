@@ -14,6 +14,15 @@ class MusicaViewmodel extends ChangeNotifier {
 
   final MusicaUseCase musicaUseCase;
 
+  /// O card mostra "Compartilhar" (só com o compartilhamento do sistema).
+  bool get permiteCompartilhar => musicaUseCase.compartilhamentoDisponivel;
+
+  /// Prévia do que será compartilhado (sem a mensagem).
+  String textoCompartilhado(MusicaModel musica) => musicaUseCase.textoCompartilhado(musica);
+
+  Future<void> compartilhar(MusicaModel musica, {String? mensagem}) =>
+      musicaUseCase.compartilhar(musica, mensagem: mensagem);
+
   late final Command0<MusicaModel> aleatoriaCommand = Command0(_aleatoria);
   late final Command1<void, MusicaLink> abrirLinkCommand = Command1(musicaUseCase.abrirLink);
 

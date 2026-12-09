@@ -1,13 +1,35 @@
 import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 
+import '../../../../../config/compartilhamento.dart';
 import '../../../../../data/model/oracao/oracao_model.dart';
 import '../repository/oracao_repository.dart';
 
+/// Regras do card "Oração" da dashboard e da home: sorteio ([aleatoria]) e compartilhamento ([compartilhar], com a
+/// mensagem opcional antes da oração, como no versículo; só com [compartilhamento]).
 class OracaoUseCase {
-  OracaoUseCase({required this.oracaoRepository});
+  OracaoUseCase({required this.oracaoRepository, this.compartilhamento});
 
   final OracaoRepository oracaoRepository;
+  final Compartilhamento? compartilhamento;
+
+  bool get compartilhamentoDisponivel => compartilhamento != null;
+
+  /// Texto compartilhado: a [mensagem] (se houver), o nome e o texto da oração.
+  static String textoCompartilhado(OracaoModel oracao, {String? mensagem}) {
+    final corpo = '${oracao.oracNome.trim()}\n\n${oracao.oracTexto.trim()}';
+    final limpa = mensagem?.trim() ?? '';
+    return limpa.isEmpty ? corpo : '$limpa\n\n$corpo';
+  }
+
+  /// Abre o compartilhamento do sistema com a oração (o nome vai como assunto); falha só vai para o log.
+  Future<void> compartilhar(OracaoModel oracao, {String? mensagem}) async {
+    try {
+      await compartilhamento?.compartilhar(textoCompartilhado(oracao, mensagem: mensagem), assunto: oracao.oracNome);
+    } catch (e) {
+      Log.print('compartilhamento falhou: $e');
+    }
+  }
 
   /// Sorteia uma oração. A API responde 404 `registroNaoEncontrado` quando não há orações cadastradas;
   /// esse caso vira `nenhumaOracaoCadastrada`, para o card não mostrar uma mensagem genérica.

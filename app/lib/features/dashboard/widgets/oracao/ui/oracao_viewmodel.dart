@@ -14,6 +14,15 @@ class OracaoViewmodel extends ChangeNotifier {
 
   final OracaoUseCase oracaoUseCase;
 
+  /// O card mostra "Compartilhar" (só com o compartilhamento do sistema).
+  bool get permiteCompartilhar => oracaoUseCase.compartilhamentoDisponivel;
+
+  /// Prévia do que será compartilhado (sem a mensagem).
+  String textoCompartilhado(OracaoModel oracao) => OracaoUseCase.textoCompartilhado(oracao);
+
+  Future<void> compartilhar(OracaoModel oracao, {String? mensagem}) =>
+      oracaoUseCase.compartilhar(oracao, mensagem: mensagem);
+
   late final Command0<OracaoModel> aleatoriaCommand = Command0(_aleatoria);
 
   /// Última oração carregada; continua visível enquanto outra é sorteada ou se o novo sorteio falhar.

@@ -13,11 +13,12 @@ import 'offline_base.dart';
 /// Como na marcação de lido, vale para versículos com o texto no aparelho; os demais vão direto à API.
 ///
 /// - consultas: as da API, com a indicação do usuário trocada pela do aparelho; sem conexão, as últimas guardadas;
-/// - [incluir], [alterar] e [excluir]: gravam no aparelho e pedem a sincronização.
+/// - [incluir], [alterar] e [excluir]: gravam no aparelho e pedem a sincronização. Com conexão, [incluir] e
+///   [alterar] esperam a sincronização terminar e devolvem a indicação já com o `vindId` da API.
 ///
 /// Indicação feita offline ainda não tem `vindId` da API: o app recebe o id provisório `-versId` (negativo), que
 /// [alterar] e [excluir] reconhecem. Os destinatários dependem do `vindId` real, então só podem ser escolhidos
-/// depois da sincronização.
+/// depois da sincronização. Por isso, com conexão, [indicacoes] sincroniza antes uma indicação ainda provisória.
 class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements VersiculoIndicacaoRepository {
   VersiculoIndicacaoRepositoryOffline({
     required this.api,
@@ -66,7 +67,12 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
         base = await lerLista(chave, VersiculoIndicacaoModel.fromJson) ?? const [];
     }
 
-    final minha = await local(() => store.indicacao(usuaId, versId));
+    var minha = await local(() => store.indicacao(usuaId, versId));
+    // Feita offline e a conexão voltou: sincroniza agora para a tela já ter o `vindId` (destinatários).
+    if (minha != null && minha.vindId == null && !minha.excluida && _podeSincronizar) {
+      await sincronizacao.sincronizar();
+      minha = await local(() => store.indicacao(usuaId, versId));
+    }
     return Result.ok([
       ...base.where((i) => i.usuaId != usuaId),
       if (minha != null && !minha.excluida) minha.toModel(usuaId),
@@ -136,9 +142,17 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
     );
     if (gravada == null) return remoto(direto);
 
-    sincronizacao.agendar();
-    return Result.ok(gravada.toModel(usuaId));
+    if (!_podeSincronizar) {
+      sincronizacao.agendar();
+      return Result.ok(gravada.toModel(usuaId));
+    }
+    // Com conexão, envia já: a indicação volta com o `vindId` da API e os destinatários podem ser escolhidos.
+    await sincronizacao.sincronizar();
+    final sincronizada = await local(() => store.indicacao(usuaId, indicacao.versId));
+    return Result.ok((sincronizada == null || sincronizada.excluida ? gravada : sincronizada).toModel(usuaId));
   }
+
+  bool get _podeSincronizar => conectividade.online && apiDisponivel();
 
   @override
   Future<Result<void>> excluir(int vindId) async {

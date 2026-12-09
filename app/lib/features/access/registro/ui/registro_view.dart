@@ -123,13 +123,10 @@ class _RegistroViewState extends State<RegistroView> {
       dialogWarning: DialogWarning(
         title: strings.translate('error'),
         titleButtonPrimary: strings.translate('ok'),
-        titleButtonSecondary: strings.translate('ok'),
         isDismissible: false,
-        typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
         description: strings.translate(msgError),
         statusDialog: DialogBottomSheetStatus.statusCritical,
         onPressedPrimary: () => context.pop(),
-        onPressedSecondary: () => context.pop(),
       ),
     ).showModal(context);
 

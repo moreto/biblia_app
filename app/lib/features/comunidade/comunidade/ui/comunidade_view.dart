@@ -265,13 +265,10 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       dialogWarning: DialogWarning(
         title: strings.translate('error'),
         titleButtonPrimary: strings.translate('ok'),
-        titleButtonSecondary: strings.translate('ok'),
         isDismissible: false,
-        typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
         description: strings.translate(mensagem),
         statusDialog: DialogBottomSheetStatus.statusCritical,
         onPressedPrimary: () => Navigator.of(context).pop(),
-        onPressedSecondary: () => Navigator.of(context).pop(),
       ),
     ).showModal(context);
   }

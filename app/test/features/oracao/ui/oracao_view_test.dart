@@ -1,3 +1,4 @@
+import 'package:app/config/compartilhamento.dart';
 import 'package:app/data/model/oracao/oracao_model.dart';
 import 'package:app/features/dashboard/widgets/oracao/repository/oracao_repository.dart';
 import 'package:app/features/dashboard/widgets/oracao/ui/oracao_view.dart';
@@ -33,6 +34,14 @@ class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations>
 
   @override
   bool shouldReload(_TestLocalizationsDelegate old) => false;
+}
+
+class _FakeCompartilhamento implements Compartilhamento {
+  final compartilhados = <({String texto, String? assunto})>[];
+
+  @override
+  Future<void> compartilhar(String texto, {String? assunto}) async =>
+      compartilhados.add((texto: texto, assunto: assunto));
 }
 
 const _paiNosso = OracaoModel(oracId: 1, oracNome: 'Pai Nosso', oracTexto: 'Pai nosso que estais no céu');
@@ -121,6 +130,33 @@ void main() {
   });
 
   group('OracaoView', () {
+    testWidgets('sem compartilhamento não mostra o botão', (tester) async {
+      await montar(tester, criar([Result.ok(_paiNosso)]));
+      expect(find.byTooltip('compartilhar'), findsNothing);
+    });
+
+    testWidgets('compartilha a oração com a mensagem opcional e o nome como assunto', (tester) async {
+      final compartilhamento = _FakeCompartilhamento();
+      final viewModel = OracaoViewmodel(
+        oracaoUseCase: OracaoUseCase(
+          oracaoRepository: _FakeOracaoRepository([Result.ok(_paiNosso)]),
+          compartilhamento: compartilhamento,
+        ),
+      );
+      await montar(tester, viewModel);
+
+      await tester.tap(find.byTooltip('compartilhar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pai Nosso\n\nPai nosso que estais no céu'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('mensagemCompartilhar')), 'Rezemos juntos');
+      await tester.tap(find.widgetWithText(FilledButton, 'compartilhar'));
+      await tester.pumpAndSettle();
+
+      expect(compartilhamento.compartilhados, [
+        (texto: 'Rezemos juntos\n\nPai Nosso\n\nPai nosso que estais no céu', assunto: 'Pai Nosso'),
+      ]);
+    });
+
     testWidgets('mostra a oração e sorteia outra ao tocar em "Outra oração"', (tester) async {
       await montar(tester, criar([Result.ok(_paiNosso), Result.ok(_aveMaria)]));
 

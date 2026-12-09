@@ -2,6 +2,7 @@ import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../config/compartilhamento.dart';
 import '../../../../../data/model/musica/musica_model.dart';
 import '../repository/musica_repository.dart';
 
@@ -10,11 +11,38 @@ typedef AbrirUrl = Future<bool> Function(Uri url);
 
 Future<bool> _abrirExterno(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 
+/// Regras do card "Música" da dashboard e da home: sorteio ([aleatoria]), links das plataformas ([links],
+/// [abrirLink]) e compartilhamento ([compartilhar], com a mensagem opcional antes da música; só com
+/// [compartilhamento]).
 class MusicaUseCase {
-  MusicaUseCase({required this.musicaRepository, AbrirUrl? abrirUrl}) : _abrirUrl = abrirUrl ?? _abrirExterno;
+  MusicaUseCase({required this.musicaRepository, AbrirUrl? abrirUrl, this.compartilhamento})
+    : _abrirUrl = abrirUrl ?? _abrirExterno;
 
   final MusicaRepository musicaRepository;
   final AbrirUrl _abrirUrl;
+  final Compartilhamento? compartilhamento;
+
+  bool get compartilhamentoDisponivel => compartilhamento != null;
+
+  /// Texto compartilhado: a [mensagem] (se houver), "nome - artista" e os links válidos, um por linha
+  /// ("Spotify: https://...").
+  String textoCompartilhado(MusicaModel musica, {String? mensagem}) {
+    final corpo = [
+      '${musica.musiNome.trim()} - ${musica.musiArtista.trim()}',
+      for (final link in links(musica)) '${link.plataforma.nome}: ${link.url}',
+    ].join('\n');
+    final limpa = mensagem?.trim() ?? '';
+    return limpa.isEmpty ? corpo : '$limpa\n\n$corpo';
+  }
+
+  /// Abre o compartilhamento do sistema com a música (o nome vai como assunto); falha só vai para o log.
+  Future<void> compartilhar(MusicaModel musica, {String? mensagem}) async {
+    try {
+      await compartilhamento?.compartilhar(textoCompartilhado(musica, mensagem: mensagem), assunto: musica.musiNome);
+    } catch (e) {
+      Log.print('compartilhamento falhou: $e');
+    }
+  }
 
   /// Sorteia uma música. A API responde 404 `registroNaoEncontrado` quando não há músicas cadastradas;
   /// esse caso vira `nenhumaMusicaCadastrada`, para o card não mostrar uma mensagem genérica.

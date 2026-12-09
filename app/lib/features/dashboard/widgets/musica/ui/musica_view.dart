@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:service/service.dart';
 
 import '../../../../../data/model/musica/musica_model.dart';
+import '../../../../biblia/biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
 import 'musica_viewmodel.dart';
 
 /// Widget da dashboard: card com uma música sorteada (`GET /v1/musica/aleatoria`).
@@ -193,19 +194,36 @@ class _MusicaViewState extends State<MusicaView> {
         ),
         if (inspiracao != null) ...[const SizedBox(height: 12), _inspiracao(inspiracao)],
         if (viewModel.links.isNotEmpty) ...[const SizedBox(height: 12), _plataformas(strings)],
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: sorteando ? null : viewModel.aleatoriaCommand.execute,
-            icon: sorteando
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : _icone(MusicaView.iconeOutra, Icons.autorenew),
-            label: Text(strings.translate('outraMusica')),
-          ),
+        Row(
+          mainAxisAlignment: viewModel.permiteCompartilhar ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+          children: [
+            if (viewModel.permiteCompartilhar)
+              IconButton(
+                tooltip: strings.translate('compartilhar'),
+                onPressed: sorteando ? null : () => _compartilhar(musica),
+                icon: const Icon(Icons.share_outlined),
+              ),
+            TextButton.icon(
+              onPressed: sorteando ? null : viewModel.aleatoriaCommand.execute,
+              icon: sorteando
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : _icone(MusicaView.iconeOutra, Icons.autorenew),
+              label: Text(strings.translate('outraMusica')),
+            ),
+          ],
         ),
       ],
     );
   }
+
+  /// Sheet da mensagem opcional (o mesmo do versículo) e, ao confirmar, o compartilhamento do sistema.
+  Future<void> _compartilhar(MusicaModel musica) => CompartilharTrechoSheet.abrir(
+    context,
+    texto: musica.musiNome,
+    referencia: musica.musiArtista,
+    previa: widget.viewModel.textoCompartilhado(musica),
+    onCompartilhar: (mensagem) => widget.viewModel.compartilhar(musica, mensagem: mensagem),
+  );
 
   Widget _card() {
     final strings = AppLocalizations.of(context);

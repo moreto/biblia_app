@@ -48,7 +48,10 @@ abstract final class CommonRouter {
     );
     // Widgets da dashboard: cada card tem o próprio viewmodel.
     final oracaoViewModel = OracaoViewmodel(
-      oracaoUseCase: OracaoUseCase(oracaoRepository: locator<OracaoRepository>()),
+      oracaoUseCase: OracaoUseCase(
+        oracaoRepository: locator<OracaoRepository>(),
+        compartilhamento: const CompartilhamentoSistema(),
+      ),
     );
     final versiculoViewModel = VersiculoViewmodel(
       versiculoUseCase: VersiculoUseCase(
@@ -58,7 +61,10 @@ abstract final class CommonRouter {
       versiculoReacaoUseCase: VersiculoReacaoUseCase(versiculoReacaoRepository: locator<VersiculoReacaoRepository>()),
     );
     final musicaViewModel = MusicaViewmodel(
-      musicaUseCase: MusicaUseCase(musicaRepository: locator<MusicaRepository>()),
+      musicaUseCase: MusicaUseCase(
+        musicaRepository: locator<MusicaRepository>(),
+        compartilhamento: const CompartilhamentoSistema(),
+      ),
     );
     return DashboardView(
       viewModel: viewModel,
