@@ -21,9 +21,7 @@ typedef PaginaBusca = ({List<VersiculoTextoModel> versiculos, bool temMais});
 /// - [trechos] divide o versículo para destacar as ocorrências do texto, sem diferenciar acentos e maiúsculas;
 /// - tocar abre a leitura no versículo, na versão da busca ([destino]).
 class BuscaBibliaUseCase {
-  BuscaBibliaUseCase({required this.buscaBibliaRepository, required this.bibliaLeituraUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  BuscaBibliaUseCase({required this.buscaBibliaRepository, required this.bibliaLeituraUseCase});
 
   static const textoMin = 2;
   static const textoMax = 100;

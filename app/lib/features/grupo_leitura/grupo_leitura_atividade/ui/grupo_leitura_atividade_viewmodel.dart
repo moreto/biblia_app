@@ -16,9 +16,7 @@ import '../use_case/grupo_leitura_atividade_usecase.dart';
 ///   troca o item. [selecionar] também serve antes do carregamento ("Atividades" no menu do item da agenda).
 /// - [salvarCommand], [concluirCommand] (marca/desmarca) e [excluirCommand] gravam e recarregam as atividades.
 class GrupoLeituraAtividadeViewmodel extends ChangeNotifier {
-  GrupoLeituraAtividadeViewmodel({required this.grupoLeituraAtividadeUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  GrupoLeituraAtividadeViewmodel({required this.grupoLeituraAtividadeUseCase});
 
   final GrupoLeituraAtividadeUseCase grupoLeituraAtividadeUseCase;
 

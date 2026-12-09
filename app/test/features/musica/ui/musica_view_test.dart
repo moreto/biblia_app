@@ -1,3 +1,4 @@
+import 'package:app/config/compartilhamento.dart';
 import 'package:app/data/model/musica/musica_model.dart';
 import 'package:app/features/dashboard/widgets/musica/repository/musica_repository.dart';
 import 'package:app/features/dashboard/widgets/musica/ui/musica_view.dart';
@@ -33,6 +34,14 @@ class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations>
 
   @override
   bool shouldReload(_TestLocalizationsDelegate old) => false;
+}
+
+class _FakeCompartilhamento implements Compartilhamento {
+  final compartilhados = <({String texto, String? assunto})>[];
+
+  @override
+  Future<void> compartilhar(String texto, {String? assunto}) async =>
+      compartilhados.add((texto: texto, assunto: assunto));
 }
 
 const _noites = MusicaModel(
@@ -88,6 +97,17 @@ void main() {
   }
 
   group('MusicaUseCase', () {
+    test('texto compartilhado: nome - artista e só os links válidos', () {
+      expect(
+        useCase(const []).textoCompartilhado(_noites),
+        'Noites Traiçoeiras - Padre Marcelo Rossi\n'
+        'Spotify: https://open.spotify.com/search/noites\n'
+        'Deezer: https://www.deezer.com/search/noites\n'
+        'Apple Music: https://music.apple.com/search?term=noites',
+      );
+      expect(useCase(const []).textoCompartilhado(_semLinks, mensagem: '  Ouça  '), 'Ouça\n\nSem Links - Artista');
+    });
+
     test('repassa a música sorteada', () async {
       expect((await useCase([Result.ok(_noites)]).aleatoria() as Ok<MusicaModel>).value.musiId, 7);
     });
@@ -164,6 +184,31 @@ void main() {
   });
 
   group('MusicaView', () {
+    testWidgets('sem compartilhamento não mostra o botão', (tester) async {
+      await montar(tester, criar([Result.ok(_semLinks)]));
+      expect(find.byTooltip('compartilhar'), findsNothing);
+    });
+
+    testWidgets('compartilha a música com a mensagem opcional e o nome como assunto', (tester) async {
+      final compartilhamento = _FakeCompartilhamento();
+      final viewModel = MusicaViewmodel(
+        musicaUseCase: MusicaUseCase(
+          musicaRepository: _FakeMusicaRepository([Result.ok(_semLinks)]),
+          compartilhamento: compartilhamento,
+        ),
+      );
+      await montar(tester, viewModel);
+
+      await tester.tap(find.byTooltip('compartilhar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sem Links - Artista'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('mensagemCompartilhar')), 'Escuta essa');
+      await tester.tap(find.widgetWithText(FilledButton, 'compartilhar'));
+      await tester.pumpAndSettle();
+
+      expect(compartilhamento.compartilhados, [(texto: 'Escuta essa\n\nSem Links - Artista', assunto: 'Sem Links')]);
+    });
+
     testWidgets('mostra a música, abre o link e sorteia outra', (tester) async {
       await montar(tester, criar([Result.ok(_noites), Result.ok(_semLinks)]));
 

@@ -16,7 +16,9 @@ class ViewBottomAction {
 /// [optionButton2] (a ação principal, em destaque) e o botão que recolhe a pílula. Recolhida, fica só o botão que a
 /// exibe de novo.
 ///
-/// Vai no `bottomNavigationBar` do `Scaffold`: o corpo termina acima da pílula, então nada fica coberto.
+/// Vai no `bottomNavigationBar` do `Scaffold`, com `extendBody: true`: como na leitura, o conteúdo passa por trás da
+/// pílula, sem uma faixa de fundo no rodapé. Por isso a lista da tela termina com [margemInferior], para o último item
+/// não ficar coberto.
 class ViewBottomActions extends StatefulWidget {
   const ViewBottomActions({
     super.key,
@@ -38,6 +40,15 @@ class ViewBottomActions extends StatefulWidget {
   final String backLabel;
   final String hideActionsTooltip;
   final String showActionsTooltip;
+
+  /// Altura da área da pílula: margens (8 acima, 16 abaixo) e a pílula (botões de 48 com 4 de borda), sem a área
+  /// segura do aparelho.
+  static const double altura = 80;
+
+  /// Margem inferior da lista de uma tela com a pílula flutuante: [base] mais a altura da pílula e a área segura do
+  /// aparelho. Serve em qualquer `context` (acima ou abaixo do `Scaffold`).
+  static double margemInferior(BuildContext context, [double base = 0]) =>
+      base + altura + MediaQuery.viewPaddingOf(context).bottom;
 
   @override
   State<ViewBottomActions> createState() => _ViewBottomActionsState();

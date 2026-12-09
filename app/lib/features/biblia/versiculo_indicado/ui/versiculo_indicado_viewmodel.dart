@@ -10,7 +10,6 @@ import '../use_case/versiculo_indicado_usecase.dart';
 /// atualização que falha mantém a última lista.
 class VersiculoIndicadoViewmodel extends ChangeNotifier {
   VersiculoIndicadoViewmodel({required this.versiculoIndicadoUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

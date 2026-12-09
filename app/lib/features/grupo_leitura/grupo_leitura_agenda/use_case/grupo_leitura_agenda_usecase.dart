@@ -36,9 +36,7 @@ class AgendaOpcoes {
 ///   as configurações não impede a agenda: as opções ficam vazias;
 /// - [excluir] remove o item e, na API, as atividades dele; só o dono.
 class GrupoLeituraAgendaUseCase {
-  GrupoLeituraAgendaUseCase({required this.grupoLeituraAgendaRepository, required this.grupoLeituraUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  GrupoLeituraAgendaUseCase({required this.grupoLeituraAgendaRepository, required this.grupoLeituraUseCase});
 
   final GrupoLeituraAgendaRepository grupoLeituraAgendaRepository;
 

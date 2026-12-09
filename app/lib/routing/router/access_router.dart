@@ -1,3 +1,4 @@
+import '../../config/app_config.dart';
 import '../../config/compartilhamento.dart';
 
 import 'package:go_router/go_router.dart';
@@ -70,16 +71,24 @@ abstract final class AccessRouter {
         );
         // Cards da dashboard pelas rotas públicas da API; o versículo sem a reação de leitura (exige login).
         final oracaoViewModel = OracaoViewmodel(
-          oracaoUseCase: OracaoUseCase(oracaoRepository: locator<OracaoRepository>(instanceName: kSorteioPublico)),
+          oracaoUseCase: OracaoUseCase(
+            oracaoRepository: locator<OracaoRepository>(instanceName: kSorteioPublico),
+            compartilhamento: const CompartilhamentoSistema(),
+          ),
         );
         final versiculoViewModel = VersiculoViewmodel(
           versiculoUseCase: VersiculoUseCase(
             versiculoRepository: locator<VersiculoRepository>(instanceName: kSorteioPublico),
             compartilhamento: const CompartilhamentoSistema(),
+            // Versão escolhida na leitura: o card sorteia só nela.
+            versaoSelecionada: () => locator<AppConfig>().versaoId,
           ),
         );
         final musicaViewModel = MusicaViewmodel(
-          musicaUseCase: MusicaUseCase(musicaRepository: locator<MusicaRepository>(instanceName: kSorteioPublico)),
+          musicaUseCase: MusicaUseCase(
+            musicaRepository: locator<MusicaRepository>(instanceName: kSorteioPublico),
+            compartilhamento: const CompartilhamentoSistema(),
+          ),
         );
         return HomeView(
           viewModel: viewModel,
@@ -102,7 +111,6 @@ abstract final class AccessRouter {
             ),
             aoEntrar: _aoEntrar,
           ),
-          acessoOffline: locator<AcessoOffline>(),
         );
         return LoginView(viewModel: viewModel);
       },

@@ -10,9 +10,7 @@ import '../use_case/preferencias_aparelho_usecase.dart';
 /// [lembreteCommand] liga (com o horário) ou desliga o lembrete. O título e o texto da notificação vêm traduzidos da
 /// view.
 class PreferenciasAparelhoViewmodel extends ChangeNotifier {
-  PreferenciasAparelhoViewmodel({required this.preferenciasAparelhoUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  PreferenciasAparelhoViewmodel({required this.preferenciasAparelhoUseCase});
 
   final PreferenciasAparelhoUseCase preferenciasAparelhoUseCase;
 

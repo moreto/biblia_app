@@ -34,9 +34,7 @@ typedef DicionarioTrecho = ({String texto, bool italico});
 ///   [titulo] acrescenta o homônimo sobrescrito (Abegão¹); [usos] junta os rótulos de uso da acepção;
 /// - remissões "(V. termo)" só são navegáveis quando o termo existe no dicionário ([remissoes]).
 class DicionarioUseCase {
-  DicionarioUseCase({required this.dicionarioRepository}) {
-    Log.print(super.runtimeType);
-  }
+  DicionarioUseCase({required this.dicionarioRepository});
 
   final DicionarioRepository dicionarioRepository;
 

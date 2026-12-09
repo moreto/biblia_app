@@ -14,7 +14,6 @@ import '../use_case/comunidade_usecase.dart';
 /// Novas abas ganham o próprio comando aqui.
 class ComunidadeViewmodel extends ChangeNotifier {
   ComunidadeViewmodel({required this.comunidadeUseCase}) {
-    Log.print(super.runtimeType);
     minhasCommand.execute();
   }
 

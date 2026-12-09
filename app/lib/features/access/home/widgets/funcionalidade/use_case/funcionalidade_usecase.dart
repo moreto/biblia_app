@@ -4,9 +4,7 @@ import '../../../../../../data/model/funcionalidade/funcionalidade_model.dart';
 import '../repository/funcionalidade_repository.dart';
 
 class FuncionalidadeUseCase {
-  FuncionalidadeUseCase({required this.funcionalidadeRepository}) {
-    Log.print(super.runtimeType);
-  }
+  FuncionalidadeUseCase({required this.funcionalidadeRepository});
 
   final FuncionalidadeRepository funcionalidadeRepository;
 

@@ -2,7 +2,6 @@ import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../config/acesso_offline.dart';
 import '../../../../data/model/login_model.dart';
 import '../use_case/login_usecase.dart';
 
@@ -11,16 +10,13 @@ enum LoginMode { senha, codigo, esqueciSenha }
 
 /// Chama o [LoginUseCase] e notifica a view. As regras ficam no use case.
 class LoginViewmodel extends ChangeNotifier {
-  LoginViewmodel({required this.loginUseCase, this.acessoOffline}) {
+  LoginViewmodel({required this.loginUseCase}) {
     for (final command in _commands) {
       command.addListener(notifyListeners);
     }
   }
 
   final LoginUseCase loginUseCase;
-
-  /// Leitura offline sem login (atalho na tela quando disponível); nulo esconde o atalho (ex.: testes).
-  final AcessoOffline? acessoOffline;
 
   late final Command1<LoginModel, ({String email, String senha})> loginCommand = Command1(_login);
   late final Command1<void, String> otpSendCommand = Command1(_otpSend);

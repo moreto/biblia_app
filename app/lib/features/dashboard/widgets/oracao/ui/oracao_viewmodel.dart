@@ -9,11 +9,19 @@ import '../use_case/oracao_usecase.dart';
 /// `aleatoriaCommand.execute()`.
 class OracaoViewmodel extends ChangeNotifier {
   OracaoViewmodel({required this.oracaoUseCase}) {
-    Log.print(super.runtimeType);
     aleatoriaCommand.execute();
   }
 
   final OracaoUseCase oracaoUseCase;
+
+  /// O card mostra "Compartilhar" (só com o compartilhamento do sistema).
+  bool get permiteCompartilhar => oracaoUseCase.compartilhamentoDisponivel;
+
+  /// Prévia do que será compartilhado (sem a mensagem).
+  String textoCompartilhado(OracaoModel oracao) => OracaoUseCase.textoCompartilhado(oracao);
+
+  Future<void> compartilhar(OracaoModel oracao, {String? mensagem}) =>
+      oracaoUseCase.compartilhar(oracao, mensagem: mensagem);
 
   late final Command0<OracaoModel> aleatoriaCommand = Command0(_aleatoria);
 

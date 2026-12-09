@@ -8,7 +8,6 @@ import '../use_case/configuracao_usecase.dart';
 
 class ConfiguracaoViewmodel extends ChangeNotifier {
   ConfiguracaoViewmodel({required this.configuracaoUseCase}) {
-    Log.print(super.runtimeType);
     getConfiguracoesCommand.execute();
   }
 

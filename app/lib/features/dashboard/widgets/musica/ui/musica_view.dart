@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:service/service.dart';
 
 import '../../../../../data/model/musica/musica_model.dart';
+import '../../../../biblia/biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
 import 'musica_viewmodel.dart';
 
 /// Widget da dashboard: card com uma música sorteada (`GET /v1/musica/aleatoria`).
@@ -22,6 +23,9 @@ class MusicaView extends StatefulWidget {
   const MusicaView({super.key, required this.viewModel});
 
   final MusicaViewmodel viewModel;
+
+  /// Inclinação do texto da inspiração (tangente do ângulo; 0.1 ≈ 6°).
+  static const inclinacaoInspiracao = 0.1;
 
   /// Chave do ícone do cabeçalho do card.
   static const iconeCard = 'music-note';
@@ -136,7 +140,12 @@ class _MusicaViewState extends State<MusicaView> {
         _icone(MusicaView.iconeInspiracao, Icons.format_quote, size: 18, color: theme.colorScheme.primary),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(texto, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+          // Inclinação leve (~6°) no lugar do itálico da fonte, que é deitado demais.
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.skewX(-MusicaView.inclinacaoInspiracao),
+            child: Text(texto, style: theme.textTheme.bodyMedium),
+          ),
         ),
       ],
     );
@@ -193,19 +202,36 @@ class _MusicaViewState extends State<MusicaView> {
         ),
         if (inspiracao != null) ...[const SizedBox(height: 12), _inspiracao(inspiracao)],
         if (viewModel.links.isNotEmpty) ...[const SizedBox(height: 12), _plataformas(strings)],
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: sorteando ? null : viewModel.aleatoriaCommand.execute,
-            icon: sorteando
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : _icone(MusicaView.iconeOutra, Icons.autorenew),
-            label: Text(strings.translate('outraMusica')),
-          ),
+        Row(
+          mainAxisAlignment: viewModel.permiteCompartilhar ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+          children: [
+            if (viewModel.permiteCompartilhar)
+              IconButton(
+                tooltip: strings.translate('compartilhar'),
+                onPressed: sorteando ? null : () => _compartilhar(musica),
+                icon: const Icon(Icons.share_outlined),
+              ),
+            TextButton.icon(
+              onPressed: sorteando ? null : viewModel.aleatoriaCommand.execute,
+              icon: sorteando
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : _icone(MusicaView.iconeOutra, Icons.autorenew),
+              label: Text(strings.translate('outraMusica')),
+            ),
+          ],
         ),
       ],
     );
   }
+
+  /// Sheet da mensagem opcional (o mesmo do versículo) e, ao confirmar, o compartilhamento do sistema.
+  Future<void> _compartilhar(MusicaModel musica) => CompartilharTrechoSheet.abrir(
+    context,
+    texto: musica.musiNome,
+    referencia: musica.musiArtista,
+    previa: widget.viewModel.textoCompartilhado(musica),
+    onCompartilhar: (mensagem) => widget.viewModel.compartilhar(musica, mensagem: mensagem),
+  );
 
   Widget _card() {
     final strings = AppLocalizations.of(context);

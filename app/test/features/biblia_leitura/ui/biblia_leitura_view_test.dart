@@ -2752,11 +2752,13 @@ void main() {
       expect(find.widgetWithText(InputChip, 'pedro'), findsOneWidget);
       expect(find.text('@pedro'), findsNothing);
       expect(indicados.registros.single.usuaId, 23);
+      expect(find.text('usuarioIndicadoNotificado'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.byTooltip('removerUsuarioIndicado'), -200, scrollable: folha);
       await tester.tap(find.byTooltip('removerUsuarioIndicado'));
       await tester.pumpAndSettle();
       expect(find.byType(InputChip), findsNothing);
+      expect(find.text('usuarioIndicadoNotificado'), findsNothing);
       expect(indicados.registros, isEmpty);
     });
 

@@ -5,9 +5,7 @@ import '../../../../data/model/biblia/renomado_model.dart';
 import '../repository/renomado_repository.dart';
 
 class RenomadoUseCase {
-  RenomadoUseCase({required this.renomadoRepository}) {
-    Log.print(super.runtimeType);
-  }
+  RenomadoUseCase({required this.renomadoRepository});
 
   final RenomadoRepository renomadoRepository;
 

@@ -2,9 +2,11 @@ import 'package:app/config/icons_map.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:service/service.dart';
 
 import '../../../../../data/model/versiculo/versiculo_model.dart';
+import '../../../../../routing/routes.dart';
 import '../../../../biblia/biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
 import 'versiculo_viewmodel.dart';
 import 'widgets/versiculo_comentario_dialog.dart';
@@ -148,10 +150,24 @@ class _VersiculoViewState extends State<VersiculoView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Mesma formatação do card de oração: título em titleMedium e texto em bodyMedium.
-        Text(versiculo.versReferencia, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(versiculo.versTexto, style: theme.textTheme.bodyMedium),
+        // Tocar na referência ou no texto abre o versículo na leitura, na versão selecionada lá.
+        Tooltip(
+          message: strings.translate('abrirNaLeitura'),
+          child: InkWell(
+            key: const Key('abrirVersiculoNaLeitura'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _abrirLeitura(versiculo),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Mesma formatação do card de oração: título em titleMedium e texto em bodyMedium.
+                Text(versiculo.versReferencia, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(versiculo.versTexto, style: theme.textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         Text(
           '${versiculo.testNome} · ${versiculo.versaNome}',
@@ -229,6 +245,10 @@ class _VersiculoViewState extends State<VersiculoView> {
           : _icone(VersiculoView.iconeLido, Icons.check_circle, color: Theme.of(context).colorScheme.primary),
     );
   }
+
+  void _abrirLeitura(VersiculoModel versiculo) => context.push(
+    Uri(path: Routes.bibliaLeitura, queryParameters: widget.viewModel.destino(versiculo).toQuery()).toString(),
+  );
 
   /// Sheet da mensagem opcional (o mesmo da leitura) e, ao confirmar, o compartilhamento do sistema.
   Future<void> _compartilhar(VersiculoModel versiculo) => CompartilharTrechoSheet.abrir(

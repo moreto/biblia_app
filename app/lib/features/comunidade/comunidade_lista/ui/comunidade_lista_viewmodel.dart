@@ -21,7 +21,6 @@ import '../use_case/comunidade_lista_usecase.dart';
 ///   ativos da comunidade ([detalhe]); [acessarCommand] abre um contato fora do app.
 class ComunidadeListaViewmodel extends ChangeNotifier {
   ComunidadeListaViewmodel({required this.comunidadeListaUseCase}) {
-    Log.print(super.runtimeType);
     estadosCommand.execute();
   }
 

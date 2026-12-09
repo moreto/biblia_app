@@ -14,7 +14,6 @@ import '../use_case/fale_conosco_usecase.dart';
 ///   nele e troca o [detalhe] pelo atualizado (e o chamado da lista também).
 class FaleConoscoViewmodel extends ChangeNotifier {
   FaleConoscoViewmodel({required this.faleConoscoUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

@@ -77,7 +77,7 @@ class MinhasComunidadesTab extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: comunidades.length,
                     itemBuilder: (context, index) => _comunidade(context, strings, comunidades[index]),
                   ),

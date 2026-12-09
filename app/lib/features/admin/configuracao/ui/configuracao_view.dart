@@ -111,13 +111,10 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
       dialogWarning: DialogWarning(
         title: AppLocalizations.of(context).translate('error'),
         titleButtonPrimary: AppLocalizations.of(context).translate('ok'),
-        titleButtonSecondary: AppLocalizations.of(context).translate('ok'),
         isDismissible: false,
-        typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
         description: AppLocalizations.of(context).translate(msgError),
         statusDialog: DialogBottomSheetStatus.statusCritical,
         onPressedPrimary: () => context.pop(),
-        onPressedSecondary: () => context.pop(),
       ),
     ).showModal(context);
   }
@@ -236,7 +233,7 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
       onRefresh: command.execute,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
+        padding: EdgeInsets.fromLTRB(0, 8, 0, ViewBottomActions.margemInferior(context, 8)),
         itemCount: configuracoes.length,
         separatorBuilder: (context, index) => const SizedBox(height: 4),
         itemBuilder: (context, index) {
@@ -295,7 +292,7 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
         onRefresh: widget.viewModel.refreshItens,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
+          padding: EdgeInsets.fromLTRB(0, 8, 0, ViewBottomActions.margemInferior(context, 8)),
           itemCount: itens.length,
           separatorBuilder: (context, index) => const SizedBox(height: 4),
           itemBuilder: (context, index) {
@@ -351,6 +348,8 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
         !_saving && widget.viewModel.configuracoes != null && (!isItensTab || widget.viewModel.selectedConfId != null);
 
     return Scaffold(
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),

@@ -9,9 +9,7 @@ import '../repository/versiculo_reacao_repository.dart';
 /// - ao marcar como lido o comentário informado substitui o anterior (vazio remove); ao desmarcar ele é preservado.
 class VersiculoReacaoUseCase {
   VersiculoReacaoUseCase({required this.versiculoReacaoRepository, int? Function()? usuarioLogado})
-    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId) {
-    Log.print(super.runtimeType);
-  }
+    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId);
 
   final VersiculoReacaoRepository versiculoReacaoRepository;
 

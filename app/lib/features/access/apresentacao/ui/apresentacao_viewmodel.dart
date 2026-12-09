@@ -1,6 +1,5 @@
 import 'package:app/config/command.dart';
 import 'package:app/config/leitura_preferencia.dart';
-import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
 
 import '../use_case/apresentacao_usecase.dart';
@@ -8,9 +7,7 @@ import '../use_case/apresentacao_usecase.dart';
 /// Estado da apresentação do app: página atual, o tema (escolhido na primeira página) e o comando que a encerra
 /// (terminar ou pular).
 class ApresentacaoViewmodel extends ChangeNotifier {
-  ApresentacaoViewmodel({required this.apresentacaoUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ApresentacaoViewmodel({required this.apresentacaoUseCase});
 
   final ApresentacaoUseCase apresentacaoUseCase;
 

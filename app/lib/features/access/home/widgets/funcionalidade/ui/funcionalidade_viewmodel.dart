@@ -9,7 +9,6 @@ import '../use_case/funcionalidade_usecase.dart';
 /// `listarCommand.execute()`.
 class FuncionalidadeViewmodel extends ChangeNotifier {
   FuncionalidadeViewmodel({required this.funcionalidadeUseCase}) {
-    Log.print(super.runtimeType);
     listarCommand.execute();
   }
 

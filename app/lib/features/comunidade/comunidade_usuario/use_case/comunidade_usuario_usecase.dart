@@ -16,9 +16,7 @@ import '../repository/comunidade_usuario_repository.dart';
 ///   API também responde 409 `comunidadeUsuarioDuplicado`); o vínculo nasce ativo;
 /// - [alternarAtivo] ativa/desativa o vínculo (PUT) e [remover] o exclui (DELETE).
 class ComunidadeUsuarioUseCase {
-  ComunidadeUsuarioUseCase({required this.comunidadeUsuarioRepository, required this.comunidadeUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ComunidadeUsuarioUseCase({required this.comunidadeUsuarioRepository, required this.comunidadeUseCase});
 
   final ComunidadeUsuarioRepository comunidadeUsuarioRepository;
 

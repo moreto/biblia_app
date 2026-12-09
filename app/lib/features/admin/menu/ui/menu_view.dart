@@ -101,13 +101,10 @@ class _MenuViewState extends State<MenuView> {
       dialogWarning: DialogWarning(
         title: AppLocalizations.of(context).translate('error'),
         titleButtonPrimary: AppLocalizations.of(context).translate('ok'),
-        titleButtonSecondary: AppLocalizations.of(context).translate('ok'),
         isDismissible: false,
-        typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
         description: AppLocalizations.of(context).translate(msgError),
         statusDialog: DialogBottomSheetStatus.statusCritical,
         onPressedPrimary: () => context.pop(),
-        onPressedSecondary: () => context.pop(),
       ),
     ).showModal(context);
   }
@@ -302,7 +299,7 @@ class _MenuViewState extends State<MenuView> {
       onRefresh: command.execute,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
+        padding: EdgeInsets.fromLTRB(0, 4, 0, ViewBottomActions.margemInferior(context, 8)),
         itemCount: menus.length,
         itemBuilder: (context, index) {
           final item = menus[index];
@@ -317,6 +314,8 @@ class _MenuViewState extends State<MenuView> {
     final strings = AppLocalizations.of(context);
 
     return Scaffold(
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),

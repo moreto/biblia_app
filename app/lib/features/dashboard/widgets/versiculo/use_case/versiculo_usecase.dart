@@ -8,19 +8,26 @@ import '../repository/versiculo_repository.dart';
 
 /// Regras do card "Versículo" da dashboard e da home: sorteio ([aleatorio]) e compartilhamento ([compartilhar], com a
 /// mensagem opcional antes do versículo, como na leitura; só com [compartilhamento]).
+///
+/// Com uma versão já escolhida na leitura ([versaoSelecionada]), o sorteio é só nela; sem, entre todas.
 class VersiculoUseCase {
-  VersiculoUseCase({required this.versiculoRepository, this.compartilhamento}) {
-    Log.print(super.runtimeType);
-  }
+  VersiculoUseCase({required this.versiculoRepository, this.compartilhamento, int? Function()? versaoSelecionada})
+    : _versaoSelecionada = versaoSelecionada ?? (() => null);
 
   final VersiculoRepository versiculoRepository;
   final Compartilhamento? compartilhamento;
+  final int? Function() _versaoSelecionada;
 
   bool get compartilhamentoDisponivel => compartilhamento != null;
 
   /// Referência do versículo ao compartilhar, com a versão: "João 3:16 ARC".
   static String referencia(VersiculoModel versiculo) =>
       '${versiculo.livrNome} ${versiculo.capiNumero}:${versiculo.versNumero} ${versiculo.versaCodigo}'.trim();
+
+  /// Onde a leitura abre ao tocar no versículo: livro, capítulo e versículo, sem a versão, para abrir na versão
+  /// que o usuário tem selecionada na leitura.
+  static LeituraDestino destino(VersiculoModel versiculo) =>
+      LeituraDestino(livrId: versiculo.livrId, capiNumero: versiculo.capiNumero, versNumero: versiculo.versNumero);
 
   /// Abre o compartilhamento do sistema com o versículo; falha só vai para o log.
   Future<void> compartilhar(VersiculoModel versiculo, {String? mensagem}) async {
@@ -36,7 +43,7 @@ class VersiculoUseCase {
   /// Sorteia um versículo. A API responde 404 `registroNaoEncontrado` quando não há versículos cadastrados;
   /// esse caso vira `nenhumVersiculoCadastrado`, para o card não mostrar uma mensagem genérica.
   Future<Result<VersiculoModel>> aleatorio() async {
-    final result = await versiculoRepository.aleatorio();
+    final result = await versiculoRepository.aleatorio(versaId: _versaoSelecionada());
     switch (result) {
       case Ok<VersiculoModel>():
         return Result.ok(result.value);

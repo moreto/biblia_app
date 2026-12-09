@@ -176,6 +176,25 @@ void main() {
       expect(lista.firstWhere((i) => i.usuaId == usuaId).vindComentario, 'offline');
     });
 
+    test('indicar com conexão devolve já o vindId da API (para escolher os destinatários)', () async {
+      final gravada = valor(await indicacao.incluir(const VersiculoIndicacaoModel(versId: 100, vindComentario: 'ok')));
+
+      expect(gravada.vindId, 900);
+      expect(amb.indicacaoApi.chamadas, contains('incluir:100:ok'));
+      expect((await amb.store.indicacao(usuaId, 100))!.pendente, isFalse);
+    });
+
+    test('indicação feita offline: com a conexão de volta, consultar sincroniza e devolve o vindId', () async {
+      amb.conectividade.online = false;
+      expect(valor(await indicacao.incluir(const VersiculoIndicacaoModel(versId: 100))).vindId, -100);
+      await amb.sincronizacao.sincronizar(); // termina a agendada pela inclusão (offline: nada enviado)
+
+      amb.conectividade.online = true;
+      final minha = valor(await indicacao.indicacoes(100)).singleWhere((i) => i.usuaId == usuaId);
+
+      expect(minha.vindId, 900);
+    });
+
     test('erro de dados da API (não de rede) é devolvido', () async {
       amb.indicacaoApi.indicacoesCapituloResult = Result.error(HandledException(message: 'formatoIndicacaoInvalido'));
       expect(await indicacao.indicacoesCapitulo(versaId, 43, 3), isA<Error<List<VersiculoIndicacaoModel>>>());

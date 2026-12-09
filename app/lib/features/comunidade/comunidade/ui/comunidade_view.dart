@@ -265,13 +265,10 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       dialogWarning: DialogWarning(
         title: strings.translate('error'),
         titleButtonPrimary: strings.translate('ok'),
-        titleButtonSecondary: strings.translate('ok'),
         isDismissible: false,
-        typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
         description: strings.translate(mensagem),
         statusDialog: DialogBottomSheetStatus.statusCritical,
         onPressedPrimary: () => Navigator.of(context).pop(),
-        onPressedSecondary: () => Navigator.of(context).pop(),
       ),
     ).showModal(context);
   }
@@ -527,6 +524,8 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: TabBarView(controller: _tabs, children: [for (final aba in abas) _conteudo(aba)]),
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         optionButton2: _botaoAdicionar(aba, strings),
         backLabel: strings.translate('voltar'),

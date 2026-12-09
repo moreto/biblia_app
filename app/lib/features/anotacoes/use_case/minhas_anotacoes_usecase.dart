@@ -38,9 +38,7 @@ class MinhasAnotacoesUseCase {
     required this.anotacaoArmazenamento,
     required this.bibliaLeituraRepository,
     this.sincronizacao,
-  }) {
-    Log.print(super.runtimeType);
-  }
+  });
 
   /// O armazenamento sincronizado (as exclusões vão para a conta).
   final AnotacaoArmazenamento anotacaoArmazenamento;

@@ -14,9 +14,7 @@ import '../use_case/grupo_leitura_agenda_usecase.dart';
 /// - [salvarCommand] e [excluirCommand] gravam e recarregam a agenda; uma atualização que falha mantém a lista.
 /// - [opcoes] (repetição, fim da repetição e lembrete) carregam junto com a agenda.
 class GrupoLeituraAgendaViewmodel extends ChangeNotifier {
-  GrupoLeituraAgendaViewmodel({required this.grupoLeituraAgendaUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  GrupoLeituraAgendaViewmodel({required this.grupoLeituraAgendaUseCase});
 
   final GrupoLeituraAgendaUseCase grupoLeituraAgendaUseCase;
 

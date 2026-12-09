@@ -57,13 +57,10 @@ class _LogViewState extends State<LogView> {
         dialogWarning: DialogWarning(
           title: AppLocalizations.of(context).translate('error'),
           titleButtonPrimary: AppLocalizations.of(context).translate('ok'),
-          titleButtonSecondary: AppLocalizations.of(context).translate('ok'),
           isDismissible: false,
-          typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
           description: AppLocalizations.of(context).translate(msgError),
           statusDialog: DialogBottomSheetStatus.statusCritical,
           onPressedPrimary: () => context.pop(),
-          onPressedSecondary: () => context.pop(),
         ),
       ).showModal(context);
 
@@ -113,6 +110,8 @@ class _LogViewState extends State<LogView> {
     if (command.running && logs == null) {
       return Scaffold(
         body: Center(child: Loading()),
+        // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+        extendBody: true,
         bottomNavigationBar: ViewBottomActions(
           backLabel: strings.translate('voltar'),
           hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -122,6 +121,8 @@ class _LogViewState extends State<LogView> {
     }
 
     return Scaffold(
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -165,7 +166,7 @@ class _LogViewState extends State<LogView> {
                     onRefresh: command.execute,
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                       itemCount: logs.length,
                       separatorBuilder: (context, index) => const SizedBox(height: 4),
                       itemBuilder: (context, index) => _buildLog(logs[index]),

@@ -4,16 +4,22 @@ import 'package:flutter/material.dart';
 
 /// Conteúdo do sheet "Compartilhar" de um trecho: o trecho com a referência e uma mensagem opcional, digitada ou
 /// ditada (pelo microfone do teclado). "Compartilhar" fecha o sheet e chama [onCompartilhar] com a mensagem.
+///
+/// A prévia é o trecho entre aspas com a referência; [previa] troca esse texto (ex.: oração, música).
 class CompartilharTrechoSheet extends StatefulWidget {
   const CompartilharTrechoSheet({
     super.key,
     required this.texto,
     required this.referencia,
     required this.onCompartilhar,
+    this.previa,
   });
 
   final String texto;
   final String referencia;
+
+  /// Texto mostrado no lugar do trecho com a referência.
+  final String? previa;
   final void Function(String mensagem) onCompartilhar;
 
   /// Abre o sheet "Compartilhar" (o mesmo da leitura) para o [texto] com a [referencia].
@@ -22,10 +28,16 @@ class CompartilharTrechoSheet extends StatefulWidget {
     required String texto,
     required String referencia,
     required void Function(String mensagem) onCompartilhar,
+    String? previa,
   }) => DialogSheet.show<void>(
     context,
     titulo: AppLocalizations.of(context).translate('compartilhar'),
-    conteudo: CompartilharTrechoSheet(texto: texto, referencia: referencia, onCompartilhar: onCompartilhar),
+    conteudo: CompartilharTrechoSheet(
+      texto: texto,
+      referencia: referencia,
+      onCompartilhar: onCompartilhar,
+      previa: previa,
+    ),
   );
 
   @override
@@ -70,7 +82,7 @@ class _CompartilharTrechoSheetState extends State<CompartilharTrechoSheet> {
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.2),
           child: SingleChildScrollView(
             child: Text(
-              '"${widget.texto}" (${widget.referencia})',
+              widget.previa ?? '"${widget.texto}" (${widget.referencia})',
               style: textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic),
             ),
           ),

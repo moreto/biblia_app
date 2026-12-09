@@ -4,9 +4,7 @@ import '../../../../data/model/menu/menu_item_model.dart';
 import '../repository/menu_repository.dart';
 
 class MenuUseCase {
-  MenuUseCase({required this.menuRepository}) {
-    Log.print(super.runtimeType);
-  }
+  MenuUseCase({required this.menuRepository});
 
   static const int kMenuNomeMaxLength = 60;
   static const int kMenuChaveMaxLength = 30;

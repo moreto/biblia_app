@@ -16,9 +16,7 @@ import '../repository/versiculo_indicado_repository.dart';
 /// - a data aparece como "dd/MM/yyyy HH:mm" ([data]);
 /// - [compartilhar] manda o versículo com a referência (e a mensagem opcional antes), como na leitura.
 class VersiculoIndicadoUseCase {
-  VersiculoIndicadoUseCase({required this.versiculoIndicadoRepository, this.compartilhamento}) {
-    Log.print(super.runtimeType);
-  }
+  VersiculoIndicadoUseCase({required this.versiculoIndicadoRepository, this.compartilhamento});
 
   final VersiculoIndicadoRepository versiculoIndicadoRepository;
   final Compartilhamento? compartilhamento;

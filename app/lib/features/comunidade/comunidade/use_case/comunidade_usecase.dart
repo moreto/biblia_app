@@ -44,9 +44,7 @@ typedef MinhasComunidades = ({
 /// - sem usuário logado, `headerInvalido`.
 class ComunidadeUseCase {
   ComunidadeUseCase({required this.comunidadeRepository, int? Function()? usuarioLogado})
-    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId) {
-    Log.print(super.runtimeType);
-  }
+    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId);
 
   final ComunidadeRepository comunidadeRepository;
 

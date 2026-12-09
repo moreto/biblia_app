@@ -61,6 +61,8 @@ class _VersiculoIndicacaoSheetState extends State<VersiculoIndicacaoSheet> {
     super.initState();
     _buscaFocus.addListener(_onBuscaFoco);
     _vm.addListener(_onViewModelAlterado);
+    // O aviso de notificado é da inclusão feita nesta folha, não de uma anterior.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _vm.adicionarIndicadoCommand.clearResult());
   }
 
   @override
@@ -120,6 +122,7 @@ class _VersiculoIndicacaoSheetState extends State<VersiculoIndicacaoSheet> {
   /// Busca usuários depois de uma pausa na digitação; texto curto só limpa o resultado.
   void _onBuscaAlterada(String texto) {
     _esperaBusca?.cancel();
+    if (_vm.adicionarIndicadoCommand.completed) _vm.adicionarIndicadoCommand.clearResult();
     if (texto.trim().length < _vm.buscaUsuarioMinimo) {
       _vm.limparBuscaUsuarios();
       return;
@@ -246,9 +249,32 @@ class _VersiculoIndicacaoSheetState extends State<VersiculoIndicacaoSheet> {
                 ),
                 tooltip: indicado.udetUsuario == null ? null : '@${indicado.udetUsuario}',
                 deleteButtonTooltipMessage: strings.translate('removerUsuarioIndicado'),
-                onDeleted: ocupado ? null : () => _vm.removerIndicadoCommand.execute(indicado),
+                onDeleted: ocupado
+                    ? null
+                    : () {
+                        _vm.adicionarIndicadoCommand.clearResult();
+                        _vm.removerIndicadoCommand.execute(indicado);
+                      },
               ),
           ],
+        ),
+      // A API avisa o usuário incluído (e-mail) assim que ele é adicionado.
+      if (_vm.adicionarIndicadoCommand.completed)
+        Padding(
+          key: const Key('usuarioIndicadoNotificado'),
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Icon(Icons.mark_email_read_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  strings.translate('usuarioIndicadoNotificado'),
+                  style: textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+                ),
+              ),
+            ],
+          ),
         ),
       const SizedBox(height: 12),
       TextField(

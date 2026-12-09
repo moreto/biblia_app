@@ -12,6 +12,7 @@ import '../../features/comunidade/comunidade_lista/repository/comunidade_lista_r
 import '../../features/comunidade/comunidade_lista/ui/comunidade_lista_view.dart';
 import '../../features/comunidade/comunidade_lista/ui/comunidade_lista_viewmodel.dart';
 import '../../features/comunidade/comunidade_lista/use_case/comunidade_lista_usecase.dart';
+import '../../features/comunidade/comunidade/ui/comunidade_selecao.dart';
 import '../../features/comunidade/comunidade_usuario/repository/comunidade_usuario_repository.dart';
 import '../../features/comunidade/comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import '../../features/comunidade/comunidade_usuario/use_case/comunidade_usuario_usecase.dart';
@@ -27,23 +28,28 @@ class ComunidadeRouter {
       builder: (context, state) {
         final comunidadeUseCase = ComunidadeUseCase(comunidadeRepository: locator<ComunidadeRepository>());
         final viewModel = ComunidadeViewmodel(comunidadeUseCase: comunidadeUseCase);
+        // As abas compartilham a comunidade escolhida.
+        final selecao = ComunidadeSelecao();
         final enderecoViewModel = ComunidadeEnderecoViewmodel(
           comunidadeEnderecoUseCase: ComunidadeEnderecoUseCase(
             comunidadeEnderecoRepository: locator<ComunidadeEnderecoRepository>(),
             comunidadeUseCase: comunidadeUseCase,
           ),
+          selecao: selecao,
         );
         final contatoViewModel = ComunidadeContatoViewmodel(
           comunidadeContatoUseCase: ComunidadeContatoUseCase(
             comunidadeContatoRepository: locator<ComunidadeContatoRepository>(),
             comunidadeUseCase: comunidadeUseCase,
           ),
+          selecao: selecao,
         );
         final usuarioViewModel = ComunidadeUsuarioViewmodel(
           comunidadeUsuarioUseCase: ComunidadeUsuarioUseCase(
             comunidadeUsuarioRepository: locator<ComunidadeUsuarioRepository>(),
             comunidadeUseCase: comunidadeUseCase,
           ),
+          selecao: selecao,
         );
         return ComunidadeView(
           viewModel: viewModel,

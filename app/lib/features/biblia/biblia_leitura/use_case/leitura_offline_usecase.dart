@@ -22,9 +22,7 @@ class LeituraOfflineUseCase {
     required this.sincronizacao,
     bool Function()? sessaoAtiva,
     this.aoMudarVersoes,
-  }) : _sessaoAtiva = sessaoAtiva ?? (() => true) {
-    Log.print(super.runtimeType);
-  }
+  }) : _sessaoAtiva = sessaoAtiva ?? (() => true);
 
   final LeituraOfflineRepository leituraOfflineRepository;
   final LeituraSincronizacao sincronizacao;

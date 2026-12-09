@@ -20,9 +20,7 @@ class VersiculoRenomadoUseCase {
     required this.versiculoRenomadoRepository,
     required this.bibliaLeituraUseCase,
     this.compartilhamento,
-  }) {
-    Log.print(super.runtimeType);
-  }
+  });
 
   final Compartilhamento? compartilhamento;
 

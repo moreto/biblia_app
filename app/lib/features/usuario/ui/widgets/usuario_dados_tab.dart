@@ -1,5 +1,7 @@
 import 'package:app/l10n/app_localizations.dart';
+import 'package:components/components.dart' show ViewBottomActions;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../use_case/usuario_usecase.dart';
 import '../usuario_view.dart';
@@ -37,7 +39,8 @@ class UsuarioDadosTab extends StatelessWidget {
       onRefresh: viewModel.carregarCommand.execute,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 16),
+        // A pílula de ações flutua sobre o conteúdo: a lista termina abaixo dela.
+        padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
         children: [
           _cabecalho(context, strings),
           Padding(
@@ -63,6 +66,9 @@ class UsuarioDadosTab extends StatelessWidget {
                     fallback: Icons.fingerprint,
                     titulo: strings.translate('identificadorConta'),
                     valor: detalhe.usuaUuid,
+                    // Id longo (UUID): fonte menor, para caber, e botão de copiar no lugar do cadeado.
+                    valorPequeno: true,
+                    copiado: strings.translate('identificadorCopiado'),
                   ),
               ],
             ),
@@ -203,7 +209,10 @@ class UsuarioDadosTab extends StatelessWidget {
     required String titulo,
     required String valor,
     String? ajuda,
+    bool valorPequeno = false,
+    String? copiado,
   }) {
+    final textTheme = Theme.of(context).textTheme;
     final secundario = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return ListTile(
@@ -212,16 +221,36 @@ class UsuarioDadosTab extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(valor, style: Theme.of(context).textTheme.bodyLarge),
+          SelectableText(valor, style: valorPequeno ? textTheme.bodySmall : textTheme.bodyLarge),
           if (ajuda != null) Text(ajuda, style: secundario),
         ],
       ),
-      trailing: UsuarioView.icone(
-        UsuarioView.iconeSomenteLeitura,
-        Icons.lock_outline,
-        size: 18,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      // Com [copiado], o botão copia o valor e mostra [copiado] num SnackBar; senão, o cadeado de só leitura.
+      trailing: copiado == null
+          ? UsuarioView.icone(
+              UsuarioView.iconeSomenteLeitura,
+              Icons.lock_outline,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            )
+          : IconButton(
+              tooltip: AppLocalizations.of(context).translate('copiar'),
+              icon: const Icon(Icons.copy_outlined, size: 20),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: valor));
+                if (!context.mounted) return;
+                ScaffoldMessenger.maybeOf(context)
+                  ?..hideCurrentSnackBar()
+                  // Flutuante, como as confirmações da leitura da Bíblia.
+                  ..showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                      content: Text(copiado),
+                    ),
+                  );
+              },
+            ),
     );
   }
 }

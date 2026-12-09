@@ -1,4 +1,5 @@
 import 'package:app/l10n/app_localizations.dart';
+import 'package:components/components.dart' show ViewBottomActions;
 import 'package:flutter/material.dart';
 
 import '../usuario_view.dart';
@@ -40,7 +41,8 @@ class _UsuarioSenhaTabState extends State<UsuarioSenhaTab> {
     String? traduzir(String? chave) => chave == null ? null : strings.translate(chave);
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
+      // A pílula de ações flutua sobre o conteúdo: a lista termina abaixo dela.
+      padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

@@ -17,9 +17,7 @@ class GrupoLeituraParticipanteUseCase {
   GrupoLeituraParticipanteUseCase({
     required this.grupoLeituraParticipanteRepository,
     required this.grupoLeituraUseCase,
-  }) {
-    Log.print(super.runtimeType);
-  }
+  });
 
   final GrupoLeituraParticipanteRepository grupoLeituraParticipanteRepository;
 

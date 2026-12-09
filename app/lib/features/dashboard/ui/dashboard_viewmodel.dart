@@ -9,7 +9,6 @@ import '../use_case/dashboard_usecase.dart';
 /// Os dois carregam no construtor. A view recarrega as não lidas ao voltar de uma tela aberta pelo menu.
 class DashboardViewmodel extends ChangeNotifier {
   DashboardViewmodel({required this._dashboardUseCase}) {
-    Log.print(super.runtimeType);
     menuCommand.execute();
     naoLidasCommand.execute();
   }

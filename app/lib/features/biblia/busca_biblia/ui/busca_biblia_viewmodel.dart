@@ -15,7 +15,6 @@ import '../use_case/busca_biblia_usecase.dart';
 /// salva para a leitura) ou o livro ([selecionarLivro]) refaz a busca, se já houver uma.
 class BuscaBibliaViewmodel extends ChangeNotifier {
   BuscaBibliaViewmodel({required this.buscaBibliaUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

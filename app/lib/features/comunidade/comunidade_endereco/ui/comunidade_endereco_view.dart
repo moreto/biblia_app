@@ -87,7 +87,7 @@ class ComunidadeEnderecoView extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: enderecos.length,
                     itemBuilder: (context, index) => _endereco(context, strings, enderecos[index]),
                   ),

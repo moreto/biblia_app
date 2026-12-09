@@ -90,13 +90,10 @@ class _DashboardViewState extends State<DashboardView> {
         dialogWarning: DialogWarning(
           title: AppLocalizations.of(context).translate('error'),
           titleButtonPrimary: AppLocalizations.of(context).translate('ok'),
-          titleButtonSecondary: AppLocalizations.of(context).translate('ok'),
           isDismissible: false,
-          typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
           description: AppLocalizations.of(context).translate(message),
           statusDialog: DialogBottomSheetStatus.statusCritical,
           onPressedPrimary: () => context.pop(),
-          onPressedSecondary: () => context.pop(),
         ),
       ).showModal(context);
 

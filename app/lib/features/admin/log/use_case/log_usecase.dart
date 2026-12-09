@@ -4,9 +4,7 @@ import '../../../../data/model/log_model.dart';
 import '../repository/log_repository.dart';
 
 class LogUseCase {
-  LogUseCase({required this.logRepository}) {
-    Log.print(super.runtimeType);
-  }
+  LogUseCase({required this.logRepository});
 
   final LogRepository logRepository;
 

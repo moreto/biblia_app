@@ -1,6 +1,7 @@
 import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
+import 'package:components/components.dart' show ViewBottomActions;
 import 'package:flutter/material.dart';
 import 'package:service/service.dart';
 
@@ -41,7 +42,8 @@ class UsuarioConfiguracaoTab extends StatelessWidget {
       onRefresh: viewModel.carregarCommand.execute,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 16),
+        // A pílula de ações flutua sobre o conteúdo: a lista termina abaixo dela.
+        padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
         children: [
           if (preferencias case final preferencias?) _NesteAparelho(viewModel: preferencias),
           if (viewModel.configuracaoPadrao)

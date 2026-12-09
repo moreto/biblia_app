@@ -15,9 +15,7 @@ import '../repository/versiculo_indicacao_usuario_repository.dart';
 /// - indicação feita sem conexão tem id provisório (negativo) até sincronizar: não tem destinatários e não aceita
 ///   incluir (`indicacaoAguardandoSincronizacao`).
 class VersiculoIndicacaoUsuarioUseCase {
-  VersiculoIndicacaoUsuarioUseCase({required this.versiculoIndicacaoUsuarioRepository}) {
-    Log.print(super.runtimeType);
-  }
+  VersiculoIndicacaoUsuarioUseCase({required this.versiculoIndicacaoUsuarioRepository});
 
   final VersiculoIndicacaoUsuarioRepository versiculoIndicacaoUsuarioRepository;
 

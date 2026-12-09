@@ -19,6 +19,7 @@ import 'package:app/features/comunidade/comunidade_usuario/repository/comunidade
 import 'package:app/features/comunidade/comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_usuario/use_case/comunidade_usuario_usecase.dart';
 import 'package:app/features/comunidade/comunidade/repository/comunidade_repository.dart';
+import 'package:app/features/comunidade/comunidade/ui/comunidade_selecao.dart';
 import 'package:app/features/comunidade/comunidade/ui/comunidade_view.dart';
 import 'package:app/features/comunidade/comunidade/ui/comunidade_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade/use_case/comunidade_usecase.dart';
@@ -272,11 +273,14 @@ void main() {
     _FakeComunidadeContatoRepository? contatos,
     _FakeComunidadeUsuarioRepository? usuarios,
   }) async {
+    // Como na rota: as abas compartilham a comunidade escolhida.
+    final selecao = ComunidadeSelecao();
     final usuarioViewModel = ComunidadeUsuarioViewmodel(
       comunidadeUsuarioUseCase: ComunidadeUsuarioUseCase(
         comunidadeUsuarioRepository: usuarios ?? _FakeComunidadeUsuarioRepository(),
         comunidadeUseCase: viewModel.comunidadeUseCase,
       ),
+      selecao: selecao,
     );
     final contatoViewModel = ComunidadeContatoViewmodel(
       comunidadeContatoUseCase: ComunidadeContatoUseCase(
@@ -284,12 +288,14 @@ void main() {
         comunidadeUseCase: viewModel.comunidadeUseCase,
         abrirUrl: (_) async => true,
       ),
+      selecao: selecao,
     );
     final enderecoViewModel = ComunidadeEnderecoViewmodel(
       comunidadeEnderecoUseCase: ComunidadeEnderecoUseCase(
         comunidadeEnderecoRepository: enderecos ?? _FakeComunidadeEnderecoRepository(),
         comunidadeUseCase: viewModel.comunidadeUseCase,
       ),
+      selecao: selecao,
     );
     // tela de celular: o aviso de erro/confirmação (DialogBottomSheetWarning) tem largura de botões de celular
     tester.view.physicalSize = const Size(1080, 2340);
@@ -600,6 +606,29 @@ void main() {
       await tester.tap(find.text('Paróquia Matriz'));
       await tester.pumpAndSettle();
       expect(find.text('Nova'), findsWidgets, reason: 'a nova comunidade aparece na seleção');
+    });
+
+    testWidgets('a comunidade escolhida numa aba fica selecionada nas outras', (tester) async {
+      final enderecos = _FakeComunidadeEnderecoRepository();
+      final contatos = _FakeComunidadeContatoRepository();
+      await montar(
+        tester,
+        criar(_FakeComunidadeRepository([_matriz, _grupo])),
+        enderecos: enderecos,
+        contatos: contatos,
+      );
+
+      await abrirAba(tester, 'enderecos');
+      await escolher(tester, 'comunidade', 'Paróquia Matriz');
+      expect(enderecos.consultas, [_grupo.comuId, _matriz.comuId]);
+
+      await abrirAba(tester, 'contatos');
+      expect(contatos.consultas, [_matriz.comuId], reason: 'abre já na escolhida em "Endereços"');
+
+      await escolher(tester, 'comunidade', 'Grupo de Oração');
+      await abrirAba(tester, 'enderecos');
+      expect(enderecos.consultas.last, _grupo.comuId, reason: '"Endereços" já carregada acompanha a troca');
+      expect(find.text('nenhumEnderecoCadastrado'), findsOneWidget);
     });
 
     testWidgets('a aba "Contatos" carrega só ao ser aberta, com "Novo contato"', (tester) async {

@@ -27,9 +27,7 @@ enum EstadoIndicacao {
 ///   com espaços conta como sem comentário.
 class VersiculoIndicacaoUseCase {
   VersiculoIndicacaoUseCase({required this.versiculoIndicacaoRepository, int? Function()? usuarioLogado})
-    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId) {
-    Log.print(super.runtimeType);
-  }
+    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId);
 
   final VersiculoIndicacaoRepository versiculoIndicacaoRepository;
 

@@ -238,7 +238,7 @@ class _VersiculoRenomadoViewState extends State<VersiculoRenomadoView> {
         if (_vm.versaoCommand.running) const LinearProgressIndicator(),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
             itemCount: cabecalho.length + (versiculos.isEmpty ? 1 : versiculos.length),
             itemBuilder: (context, index) {
               if (index < cabecalho.length) return cabecalho[index];
@@ -272,6 +272,8 @@ class _VersiculoRenomadoViewState extends State<VersiculoRenomadoView> {
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),

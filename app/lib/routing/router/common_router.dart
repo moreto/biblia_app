@@ -1,3 +1,4 @@
+import '../../config/app_config.dart';
 import '../../config/compartilhamento.dart';
 
 import 'package:go_router/go_router.dart';
@@ -48,17 +49,25 @@ abstract final class CommonRouter {
     );
     // Widgets da dashboard: cada card tem o próprio viewmodel.
     final oracaoViewModel = OracaoViewmodel(
-      oracaoUseCase: OracaoUseCase(oracaoRepository: locator<OracaoRepository>()),
+      oracaoUseCase: OracaoUseCase(
+        oracaoRepository: locator<OracaoRepository>(),
+        compartilhamento: const CompartilhamentoSistema(),
+      ),
     );
     final versiculoViewModel = VersiculoViewmodel(
       versiculoUseCase: VersiculoUseCase(
         versiculoRepository: locator<VersiculoRepository>(),
         compartilhamento: const CompartilhamentoSistema(),
+        // Versão escolhida na leitura: o card sorteia só nela.
+        versaoSelecionada: () => locator<AppConfig>().versaoId,
       ),
       versiculoReacaoUseCase: VersiculoReacaoUseCase(versiculoReacaoRepository: locator<VersiculoReacaoRepository>()),
     );
     final musicaViewModel = MusicaViewmodel(
-      musicaUseCase: MusicaUseCase(musicaRepository: locator<MusicaRepository>()),
+      musicaUseCase: MusicaUseCase(
+        musicaRepository: locator<MusicaRepository>(),
+        compartilhamento: const CompartilhamentoSistema(),
+      ),
     );
     return DashboardView(
       viewModel: viewModel,
