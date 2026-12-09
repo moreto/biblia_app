@@ -93,7 +93,7 @@ class ComunidadeUsuarioView extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: usuarios.length,
                     itemBuilder: (context, index) => _usuario(context, strings, usuarios[index]),
                   ),

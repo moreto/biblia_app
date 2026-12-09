@@ -116,6 +116,8 @@ class _BuscaBibliaViewState extends State<BuscaBibliaView> {
       appBar: AppBar(title: Text(strings.translate('buscaBiblia')), elevation: 0, actions: const [ThemeModeButton()]),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -180,7 +182,7 @@ class _BuscaBibliaViewState extends State<BuscaBibliaView> {
         if (ocupado || _vm.carregarCommand.running) const LinearProgressIndicator(),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
             itemCount: itens.length,
             itemBuilder: (context, index) => itens[index],
           ),

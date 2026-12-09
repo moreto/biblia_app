@@ -46,7 +46,7 @@ class _FakeOracaoRepository implements OracaoRepository {
 
 class _FakeVersiculoRepository implements VersiculoRepository {
   @override
-  Future<Result<VersiculoModel>> aleatorio() async => Result.error(_semDados);
+  Future<Result<VersiculoModel>> aleatorio({int? versaId}) async => Result.error(_semDados);
 }
 
 class _FakeMusicaRepository implements MusicaRepository {

@@ -3,6 +3,7 @@ import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../data/model/comunidade/comunidade_contato_model.dart';
+import '../../comunidade/ui/comunidade_selecao.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
 import '../use_case/comunidade_contato_usecase.dart';
 
@@ -16,9 +17,13 @@ import '../use_case/comunidade_contato_usecase.dart';
 /// - [acessarCommand] abre um contato fora do app (ligação, WhatsApp, e-mail ou página).
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeContatoViewmodel extends ChangeNotifier {
-  ComunidadeContatoViewmodel({required this.comunidadeContatoUseCase});
+  ComunidadeContatoViewmodel({required this.comunidadeContatoUseCase, ComunidadeSelecao? selecao})
+    : _selecao = selecao ?? ComunidadeSelecao();
 
   final ComunidadeContatoUseCase comunidadeContatoUseCase;
+
+  /// Comunidade escolhida, compartilhada com as outras abas.
+  final ComunidadeSelecao _selecao;
 
   late final Command0<void> carregarCommand = Command0(_carregar);
   late final Command1<void, int> selecionarCommand = Command1(_selecionar);
@@ -52,7 +57,13 @@ class ComunidadeContatoViewmodel extends ChangeNotifier {
 
   /// A aba foi aberta: carrega se ainda não carregou ou se as comunidades mudaram.
   void abrir() {
-    if (_desatualizado && !carregarCommand.running) carregarCommand.execute();
+    if (_desatualizado) {
+      if (!carregarCommand.running) carregarCommand.execute();
+      return;
+    }
+    // Outra aba escolheu outra comunidade: esta acompanha.
+    final comuId = _selecao.comuId;
+    if (comuId != null && comuId != _selecionada?.comunidade.comuId && !ocupado) selecionarCommand.execute(comuId);
   }
 
   /// As comunidades mudaram (inclusão, alteração ou exclusão): a próxima abertura recarrega.
@@ -61,6 +72,7 @@ class ComunidadeContatoViewmodel extends ChangeNotifier {
   /// Seleciona a comunidade [comuId]: se já carregou e não há mudança pendente, troca agora; senão vale no
   /// próximo carregamento.
   void selecionar(int comuId) {
+    _selecao.comuId = comuId;
     if (_comunidades != null && !_desatualizado && !carregarCommand.running) {
       selecionarCommand.execute(comuId);
     } else {
@@ -88,7 +100,7 @@ class ComunidadeContatoViewmodel extends ChangeNotifier {
       case Ok<List<ComunidadeResumo>>(value: final comunidades):
         final selecionada = comunidadeContatoUseCase.selecionada(
           comunidades,
-          _comuIdPedido ?? _selecionada?.comunidade.comuId,
+          _comuIdPedido ?? _selecao.comuId ?? _selecionada?.comunidade.comuId,
         );
         final contatos = await _contatosDe(selecionada);
         if (contatos case Error(error: final error)) {
@@ -99,6 +111,7 @@ class ComunidadeContatoViewmodel extends ChangeNotifier {
         _selecionada = selecionada;
         _contatos = (contatos as Ok<List<ComunidadeContatoModel>>).value;
         _comuIdPedido = null;
+        _selecao.comuId ??= selecionada?.comunidade.comuId;
         _desatualizado = false;
         notifyListeners();
         return const Result.ok(null);

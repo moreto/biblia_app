@@ -9,11 +9,13 @@ import 'package:app/features/dashboard/widgets/versiculo/use_case/versiculo_usec
 import 'package:app/features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository.dart';
 import 'package:app/features/dashboard/widgets/versiculo_reacao/use_case/versiculo_reacao_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
+import 'package:app/routing/routes.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart' show DialogBottomSheetMainBody;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:service/service.dart';
 
 /// Devolve, em ordem, as respostas configuradas (como sorteios sucessivos de `GET /v1/versiculo/aleatorio`).
@@ -23,8 +25,14 @@ class _FakeVersiculoRepository implements VersiculoRepository {
   final List<Result<VersiculoModel>> respostas;
   int chamadas = 0;
 
+  /// Versão pedida em cada sorteio (nula = todas).
+  final versoesPedidas = <int?>[];
+
   @override
-  Future<Result<VersiculoModel>> aleatorio() async => respostas[chamadas++ % respostas.length];
+  Future<Result<VersiculoModel>> aleatorio({int? versaId}) async {
+    versoesPedidas.add(versaId);
+    return respostas[chamadas++ % respostas.length];
+  }
 }
 
 /// Reações em memória do usuário de teste ([_usuario]); [erroGravacao] faz o POST/PUT falhar.
@@ -138,6 +146,18 @@ void main() {
   }
 
   group('VersiculoUseCase', () {
+    test('sorteia só na versão selecionada na leitura; sem versão, entre todas', () async {
+      final repository = _FakeVersiculoRepository([Result.ok(_joao)]);
+      int? selecionada;
+      final useCase = VersiculoUseCase(versiculoRepository: repository, versaoSelecionada: () => selecionada);
+
+      await useCase.aleatorio();
+      selecionada = 3;
+      await useCase.aleatorio();
+
+      expect(repository.versoesPedidas, [null, 3]);
+    });
+
     test('repassa o versículo sorteado', () async {
       final useCase = VersiculoUseCase(versiculoRepository: _FakeVersiculoRepository([Result.ok(_joao)]));
       expect((await useCase.aleatorio() as Ok<VersiculoModel>).value.versReferencia, 'João 3:16 (ARC)');
@@ -279,6 +299,41 @@ void main() {
   });
 
   group('VersiculoView', () {
+    testWidgets('tocar no versículo abre a leitura nele, na versão selecionada na leitura', (tester) async {
+      final abertas = <Uri>[];
+      final viewModel = criar([Result.ok(_joao)]);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => Scaffold(
+              body: SingleChildScrollView(child: VersiculoView(viewModel: viewModel)),
+            ),
+          ),
+          GoRoute(
+            path: Routes.bibliaLeitura,
+            builder: (context, state) {
+              abertas.add(state.uri);
+              return const Scaffold(body: Text('leitura'));
+            },
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Porque Deus amou o mundo de tal maneira'));
+      await tester.pumpAndSettle();
+
+      expect(abertas.single.path, Routes.bibliaLeitura);
+      expect(abertas.single.queryParameters, {'livrId': '43', 'capiNumero': '3', 'versNumero': '16'});
+    });
+
     testWidgets('mostra texto e referência completa e sorteia outro ao tocar em "Outro versículo"', (tester) async {
       await montar(tester, criar([Result.ok(_joao), Result.ok(_genesis)]));
 

@@ -102,6 +102,8 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
               Expanded(child: _resultado(context, strings)),
             ],
           ),
+          // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+          extendBody: true,
           bottomNavigationBar: ViewBottomActions(
             backLabel: strings.translate('voltar'),
             hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -200,7 +202,7 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
             )
           : ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
               itemCount: comunidades.length,
               itemBuilder: (context, index) => _comunidade(context, comunidades[index]),
             ),

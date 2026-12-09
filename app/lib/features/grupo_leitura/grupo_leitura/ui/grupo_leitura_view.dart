@@ -486,6 +486,8 @@ class _GrupoLeituraViewState extends State<GrupoLeituraView> with SingleTickerPr
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: TabBarView(controller: _tabs, children: [for (final aba in abas) _conteudo(aba)]),
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         optionButton2: _botaoAdicionar(aba, strings),
         backLabel: strings.translate('voltar'),

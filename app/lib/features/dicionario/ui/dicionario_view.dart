@@ -203,6 +203,8 @@ class _DicionarioViewState extends State<DicionarioView> {
           _credito(strings),
         ],
       ),
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -295,7 +297,7 @@ class _DicionarioViewState extends State<DicionarioView> {
       return _aviso(DicionarioView.iconeNaoEncontrada, Icons.search_off, strings.translate('nenhumaPalavraEncontrada'));
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 8)),
       itemCount: sugestoes.length,
       itemBuilder: (context, index) => _sugestao(sugestoes[index]),
     );
@@ -321,7 +323,7 @@ class _DicionarioViewState extends State<DicionarioView> {
     if (!consulta.encontrada) {
       final textTheme = Theme.of(context).textTheme;
       return ListView(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 8)),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -353,7 +355,7 @@ class _DicionarioViewState extends State<DicionarioView> {
     }
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 8)),
       children: [for (final v in consulta.verbetes) DicionarioVerbeteCard(verbete: v, onRemissao: _consultar)],
     );
   }

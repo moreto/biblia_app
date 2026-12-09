@@ -57,7 +57,7 @@ class MeusGruposLeituraTab extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: grupos.length,
                     itemBuilder: (context, index) => _grupo(context, grupos[index]),
                   ),

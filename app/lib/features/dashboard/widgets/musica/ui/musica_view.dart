@@ -24,6 +24,9 @@ class MusicaView extends StatefulWidget {
 
   final MusicaViewmodel viewModel;
 
+  /// Inclinação do texto da inspiração (tangente do ângulo; 0.1 ≈ 6°).
+  static const inclinacaoInspiracao = 0.1;
+
   /// Chave do ícone do cabeçalho do card.
   static const iconeCard = 'music-note';
 
@@ -137,7 +140,12 @@ class _MusicaViewState extends State<MusicaView> {
         _icone(MusicaView.iconeInspiracao, Icons.format_quote, size: 18, color: theme.colorScheme.primary),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(texto, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+          // Inclinação leve (~6°) no lugar do itálico da fonte, que é deitado demais.
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.skewX(-MusicaView.inclinacaoInspiracao),
+            child: Text(texto, style: theme.textTheme.bodyMedium),
+          ),
         ),
       ],
     );

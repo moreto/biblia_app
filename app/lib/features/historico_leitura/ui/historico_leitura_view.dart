@@ -162,6 +162,8 @@ class _HistoricoLeituraViewState extends State<HistoricoLeituraView> {
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -219,7 +221,7 @@ class _HistoricoLeituraViewState extends State<HistoricoLeituraView> {
             onRefresh: _vm.carregarCommand.execute,
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
               itemCount: itens.length,
               itemBuilder: (context, index) => itens[index],
             ),

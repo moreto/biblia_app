@@ -125,7 +125,7 @@ class _FaleConoscoAtendimentoViewState extends State<FaleConoscoAtendimentoView>
                     )
                   : ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                       itemCount: fila.length,
                       itemBuilder: (context, index) => _chamado(fila[index], strings),
                     ),
@@ -150,6 +150,8 @@ class _FaleConoscoAtendimentoViewState extends State<FaleConoscoAtendimentoView>
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),

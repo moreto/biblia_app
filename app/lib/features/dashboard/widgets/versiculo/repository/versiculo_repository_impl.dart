@@ -12,9 +12,9 @@ class VersiculoRepositoryImpl implements VersiculoRepository {
   final ApiCore api;
 
   @override
-  Future<Result<VersiculoModel>> aleatorio() async {
+  Future<Result<VersiculoModel>> aleatorio({int? versaId}) async {
     try {
-      final response = await DioProvider.of(api).request(verb: Verb.get);
+      final response = await DioProvider.of(api).request(verb: Verb.get, pathParam: versaId);
       switch (response) {
         case Ok(value: final value) when value is Map:
           return Result.ok(VersiculoModel.fromJson(Map<String, dynamic>.from(value)));

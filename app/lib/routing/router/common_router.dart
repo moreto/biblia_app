@@ -1,3 +1,4 @@
+import '../../config/app_config.dart';
 import '../../config/compartilhamento.dart';
 
 import 'package:go_router/go_router.dart';
@@ -57,6 +58,8 @@ abstract final class CommonRouter {
       versiculoUseCase: VersiculoUseCase(
         versiculoRepository: locator<VersiculoRepository>(),
         compartilhamento: const CompartilhamentoSistema(),
+        // Versão escolhida na leitura: o card sorteia só nela.
+        versaoSelecionada: () => locator<AppConfig>().versaoId,
       ),
       versiculoReacaoUseCase: VersiculoReacaoUseCase(versiculoReacaoRepository: locator<VersiculoReacaoRepository>()),
     );

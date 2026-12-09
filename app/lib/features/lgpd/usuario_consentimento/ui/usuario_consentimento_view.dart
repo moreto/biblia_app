@@ -177,7 +177,7 @@ class _UsuarioConsentimentoViewState extends State<UsuarioConsentimentoView> {
               onRefresh: command.execute,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 16),
+                padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
                 children: [
                   _introducao(strings),
                   if (_vm.todosAceitos) _emDia(strings),
@@ -207,6 +207,8 @@ class _UsuarioConsentimentoViewState extends State<UsuarioConsentimentoView> {
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         optionButton2: ViewBottomAction(
           text: strings.translate('aceitarTodos'),

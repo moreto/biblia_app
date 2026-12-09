@@ -137,6 +137,8 @@ class _NotificacaoViewState extends State<NotificacaoView> {
     if (command.running && notificacoes == null) {
       return Scaffold(
         body: Center(child: Loading()),
+        // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+        extendBody: true,
         bottomNavigationBar: ViewBottomActions(
           backLabel: strings.translate('voltar'),
           hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -146,6 +148,8 @@ class _NotificacaoViewState extends State<NotificacaoView> {
     }
 
     return Scaffold(
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),
@@ -189,7 +193,7 @@ class _NotificacaoViewState extends State<NotificacaoView> {
                     onRefresh: command.execute,
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                       itemCount: notificacoes.length,
                       separatorBuilder: (context, index) => const SizedBox(height: 4),
                       itemBuilder: (context, index) => _buildNotificacao(notificacoes[index]),

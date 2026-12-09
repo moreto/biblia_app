@@ -18,6 +18,7 @@ import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';
 
@@ -413,6 +414,22 @@ void main() {
       expect(find.text('emailNaoAlteravel'), findsOneWidget);
       expect(find.text('0b6f-uuid'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Maria da Silva'), findsOneWidget);
+    });
+
+    testWidgets('copia o identificador da conta e avisa identificadorCopiado', (tester) async {
+      String? copiado;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (chamada) async {
+        if (chamada.method == 'Clipboard.setData') copiado = (chamada.arguments as Map)['text'] as String?;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await montar(tester, criar());
+
+      await tester.tap(find.byTooltip('copiar'));
+      await tester.pump();
+
+      expect(copiado, '0b6f-uuid');
+      expect(find.text('identificadorCopiado'), findsOneWidget);
     });
 
     testWidgets('salva nome e usuário alterados e avisa dadosSalvos', (tester) async {

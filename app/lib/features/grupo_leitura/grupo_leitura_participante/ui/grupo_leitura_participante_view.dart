@@ -65,7 +65,7 @@ class GrupoLeituraParticipanteView extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: participantes.length,
                     itemBuilder: (context, index) => _participante(context, participantes[index]),
                   ),

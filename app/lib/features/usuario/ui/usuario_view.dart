@@ -253,6 +253,8 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
         ),
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      // Como na leitura da Bíblia: o conteúdo passa por trás da pílula de ações, sem faixa de fundo no rodapé.
+      extendBody: true,
       body: body,
       bottomNavigationBar: ViewBottomActions(
         optionButton2: _acao(_vm.abas[_tabs.index], strings, carregado),

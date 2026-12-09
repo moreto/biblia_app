@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../comunidade/ui/comunidade_selecao.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
 import '../use_case/comunidade_endereco_usecase.dart';
 
@@ -17,9 +18,13 @@ import '../use_case/comunidade_endereco_usecase.dart';
 /// - [salvarCommand] e [excluirCommand] gravam e recarregam os endereços da selecionada.
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeEnderecoViewmodel extends ChangeNotifier {
-  ComunidadeEnderecoViewmodel({required this.comunidadeEnderecoUseCase});
+  ComunidadeEnderecoViewmodel({required this.comunidadeEnderecoUseCase, ComunidadeSelecao? selecao})
+    : _selecao = selecao ?? ComunidadeSelecao();
 
   final ComunidadeEnderecoUseCase comunidadeEnderecoUseCase;
+
+  /// Comunidade escolhida, compartilhada com as outras abas.
+  final ComunidadeSelecao _selecao;
 
   late final Command0<void> carregarCommand = Command0(_carregar);
   late final Command1<void, int> selecionarCommand = Command1(_selecionar);
@@ -50,7 +55,13 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
 
   /// A aba foi aberta: carrega se ainda não carregou ou se as comunidades mudaram.
   void abrir() {
-    if (_desatualizado && !carregarCommand.running) carregarCommand.execute();
+    if (_desatualizado) {
+      if (!carregarCommand.running) carregarCommand.execute();
+      return;
+    }
+    // Outra aba escolheu outra comunidade: esta acompanha.
+    final comuId = _selecao.comuId;
+    if (comuId != null && comuId != _selecionada?.comunidade.comuId && !ocupado) selecionarCommand.execute(comuId);
   }
 
   /// As comunidades mudaram (inclusão, alteração ou exclusão): a próxima abertura recarrega.
@@ -59,6 +70,7 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
   /// Seleciona a comunidade [comuId]: se já carregou e não há mudança pendente, troca agora; senão vale no
   /// próximo carregamento.
   void selecionar(int comuId) {
+    _selecao.comuId = comuId;
     if (_comunidades != null && !_desatualizado && !carregarCommand.running) {
       selecionarCommand.execute(comuId);
     } else {
@@ -89,7 +101,7 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
       case Ok<List<ComunidadeResumo>>(value: final comunidades):
         final selecionada = comunidadeEnderecoUseCase.selecionada(
           comunidades,
-          _comuIdPedido ?? _selecionada?.comunidade.comuId,
+          _comuIdPedido ?? _selecao.comuId ?? _selecionada?.comunidade.comuId,
         );
         final enderecos = await _enderecosDe(selecionada);
         if (enderecos case Error(error: final error)) {
@@ -100,6 +112,7 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
         _selecionada = selecionada;
         _enderecos = (enderecos as Ok<List<ComunidadeEnderecoModel>>).value;
         _comuIdPedido = null;
+        _selecao.comuId ??= selecionada?.comunidade.comuId;
         _desatualizado = false;
         notifyListeners();
         return const Result.ok(null);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../../data/model/versiculo/versiculo_model.dart';
 import '../../../../../data/model/versiculo/versiculo_reacao_model.dart';
 import '../../versiculo_reacao/use_case/versiculo_reacao_usecase.dart';
+import '../../../../biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import '../use_case/versiculo_usecase.dart';
 
 /// Estado do card de versículo da dashboard: carrega um versículo ao ser criado e sorteia outro a cada
@@ -29,6 +30,9 @@ class VersiculoViewmodel extends ChangeNotifier {
 
   /// Referência do versículo no sheet de compartilhar.
   String referencia(VersiculoModel versiculo) => VersiculoUseCase.referencia(versiculo);
+
+  /// Destino da leitura ao tocar no versículo (na versão selecionada na leitura).
+  LeituraDestino destino(VersiculoModel versiculo) => VersiculoUseCase.destino(versiculo);
 
   Future<void> compartilhar(VersiculoModel versiculo, {String? mensagem}) =>
       versiculoUseCase.compartilhar(versiculo, mensagem: mensagem);

@@ -131,7 +131,7 @@ class _VersiculoIndicadoViewState extends State<VersiculoIndicadoView> {
                     )
                   : ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                       itemCount: recebidas.length,
                       itemBuilder: (context, index) => _indicacao(recebidas[index], strings),
                     ),
@@ -156,6 +156,8 @@ class _VersiculoIndicadoViewState extends State<VersiculoIndicadoView> {
       ),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
+      // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.
+      extendBody: true,
       bottomNavigationBar: ViewBottomActions(
         backLabel: strings.translate('voltar'),
         hideActionsTooltip: strings.translate('ocultarAcoes'),
