@@ -54,9 +54,7 @@ typedef FaleConoscoAtendimentoClassificacao = ({int categoria, int prioridade, i
 /// - textos: [rotulo], [data], [duracao] do tempo de resposta e [nivelPrioridade] (posição da prioridade, para a cor).
 class FaleConoscoAtendimentoUseCase {
   FaleConoscoAtendimentoUseCase({required this.faleConoscoAtendimentoRepository, int? Function()? usuarioId})
-    : _usuarioId = usuarioId ?? (() => null) {
-    Log.print(super.runtimeType);
-  }
+    : _usuarioId = usuarioId ?? (() => null);
 
   final FaleConoscoAtendimentoRepository faleConoscoAtendimentoRepository;
   final int? Function() _usuarioId;

@@ -62,9 +62,7 @@ typedef FaleConoscoFormulario = ({
 ///   ficam vazios;
 /// - textos: [rotulo] (chave de tradução da opção; `?` se o código não estiver na configuração) e [data].
 class FaleConoscoUseCase {
-  FaleConoscoUseCase({required this.faleConoscoRepository}) {
-    Log.print(super.runtimeType);
-  }
+  FaleConoscoUseCase({required this.faleConoscoRepository});
 
   final FaleConoscoRepository faleConoscoRepository;
 

@@ -26,9 +26,7 @@ enum DicionarioExibicao {
 ///   a última. Uma consulta ainda em andamento quando o usuário volta a digitar é descartada.
 /// - [limpar] volta ao início.
 class DicionarioViewmodel extends ChangeNotifier {
-  DicionarioViewmodel({required this.dicionarioUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  DicionarioViewmodel({required this.dicionarioUseCase});
 
   final DicionarioUseCase dicionarioUseCase;
 

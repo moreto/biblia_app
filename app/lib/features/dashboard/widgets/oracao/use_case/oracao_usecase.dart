@@ -5,9 +5,7 @@ import '../../../../../data/model/oracao/oracao_model.dart';
 import '../repository/oracao_repository.dart';
 
 class OracaoUseCase {
-  OracaoUseCase({required this.oracaoRepository}) {
-    Log.print(super.runtimeType);
-  }
+  OracaoUseCase({required this.oracaoRepository});
 
   final OracaoRepository oracaoRepository;
 

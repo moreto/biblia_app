@@ -12,9 +12,7 @@ import '../repository/dashboard_repository.dart';
 ///   um filho, em qualquer nível: é nesse menu que o badge aparece;
 /// - [rotuloBadge] é o texto do badge: nulo (sem badge) quando não há não lidas e "99+" acima de 99.
 class DashboardUseCase {
-  DashboardUseCase({required this.dashboardRepository}) {
-    Log.print(super.runtimeType);
-  }
+  DashboardUseCase({required this.dashboardRepository});
 
   final DashboardRepository dashboardRepository;
 

@@ -9,7 +9,6 @@ import '../use_case/musica_usecase.dart';
 /// `aleatoriaCommand.execute()` e abre os links das plataformas com `abrirLinkCommand`.
 class MusicaViewmodel extends ChangeNotifier {
   MusicaViewmodel({required this.musicaUseCase}) {
-    Log.print(super.runtimeType);
     aleatoriaCommand.execute();
   }
 

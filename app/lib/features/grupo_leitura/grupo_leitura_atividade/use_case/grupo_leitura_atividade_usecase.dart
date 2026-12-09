@@ -21,9 +21,7 @@ class GrupoLeituraAtividadeUseCase {
   GrupoLeituraAtividadeUseCase({
     required this.grupoLeituraAtividadeRepository,
     required this.grupoLeituraAgendaUseCase,
-  }) {
-    Log.print(super.runtimeType);
-  }
+  });
 
   final GrupoLeituraAtividadeRepository grupoLeituraAtividadeRepository;
 

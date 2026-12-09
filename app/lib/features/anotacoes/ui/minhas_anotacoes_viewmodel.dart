@@ -12,7 +12,6 @@ import '../use_case/minhas_anotacoes_usecase.dart';
 /// [buscar] só filtram a lista, sem nova consulta. [excluirCommand] tira a anotação e recarrega a lista.
 class MinhasAnotacoesViewmodel extends ChangeNotifier {
   MinhasAnotacoesViewmodel({required this.minhasAnotacoesUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

@@ -119,9 +119,7 @@ class BibliaLeituraUseCase {
     bool Function()? estaLogado,
     bool Function()? comSessao,
   }) : _estaLogado = estaLogado ?? (() => AuthSession.instance.isLogged),
-       _comSessao = comSessao ?? estaLogado ?? (() => AuthSession.instance.isLogged) {
-    Log.print(super.runtimeType);
-  }
+       _comSessao = comSessao ?? estaLogado ?? (() => AuthSession.instance.isLogged);
 
   final BibliaLeituraRepository bibliaLeituraRepository;
 

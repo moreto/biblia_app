@@ -7,7 +7,6 @@ import '../use_case/menu_usecase.dart';
 
 class MenuViewmodel extends ChangeNotifier {
   MenuViewmodel({required this.menuUseCase}) {
-    Log.print(super.runtimeType);
     getMenusCommand.execute();
   }
 

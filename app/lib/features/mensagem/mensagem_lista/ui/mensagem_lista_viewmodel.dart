@@ -13,7 +13,6 @@ import '../use_case/mensagem_lista_usecase.dart';
 ///   O registro gravado substitui a mensagem na lista.
 class MensagemListaViewmodel extends ChangeNotifier {
   MensagemListaViewmodel({required this.mensagemListaUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

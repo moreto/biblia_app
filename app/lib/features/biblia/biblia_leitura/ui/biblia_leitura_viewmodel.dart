@@ -64,7 +64,6 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     this.leituraOfflineUseCase,
     this.destino,
   }) {
-    Log.print(super.runtimeType);
     leituraOfflineUseCase?.estado.addListener(_onEstadoOffline);
     carregarCommand.execute();
   }

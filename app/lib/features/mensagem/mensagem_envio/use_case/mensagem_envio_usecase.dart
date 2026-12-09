@@ -21,9 +21,7 @@ typedef MensagemEnviada = ({int mensId, int enviados, int falhas});
 /// - [enviar]: grava a mensagem (`POST /v1/mensagem`, título e texto aparados) e inclui cada destinatário
 ///   (`POST /v1/mensagem-usuario`); se algum falhar, devolve quantos falharam (`mensagemEnviadaParcialmente`).
 class MensagemEnvioUseCase {
-  MensagemEnvioUseCase({required this.mensagemEnvioRepository}) {
-    Log.print(super.runtimeType);
-  }
+  MensagemEnvioUseCase({required this.mensagemEnvioRepository});
 
   final MensagemEnvioRepository mensagemEnvioRepository;
 

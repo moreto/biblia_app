@@ -30,9 +30,7 @@ enum GrupoLeituraAba {
 /// - sem usuário logado, `headerInvalido`.
 class GrupoLeituraUseCase {
   GrupoLeituraUseCase({required this.grupoLeituraRepository, int? Function()? usuarioLogado})
-    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId) {
-    Log.print(super.runtimeType);
-  }
+    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId);
 
   final GrupoLeituraRepository grupoLeituraRepository;
 

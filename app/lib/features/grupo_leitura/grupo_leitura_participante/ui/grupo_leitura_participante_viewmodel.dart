@@ -17,9 +17,7 @@ import '../use_case/grupo_leitura_participante_usecase.dart';
 ///   [removerCommand] gravam e recarregam os participantes. Quando o usuário sai do grupo, [saiuDoGrupo] fica
 ///   verdadeiro até a tela consumir com [confirmarSaida] (a lista de grupos precisa ser recarregada).
 class GrupoLeituraParticipanteViewmodel extends ChangeNotifier {
-  GrupoLeituraParticipanteViewmodel({required this.grupoLeituraParticipanteUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  GrupoLeituraParticipanteViewmodel({required this.grupoLeituraParticipanteUseCase});
 
   final GrupoLeituraParticipanteUseCase grupoLeituraParticipanteUseCase;
 

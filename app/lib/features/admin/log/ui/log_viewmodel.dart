@@ -7,7 +7,6 @@ import '../use_case/log_usecase.dart';
 
 class LogViewmodel extends ChangeNotifier {
   LogViewmodel({required this.logUseCase}) {
-    Log.print(super.runtimeType);
     getLogsCommand.execute();
   }
 

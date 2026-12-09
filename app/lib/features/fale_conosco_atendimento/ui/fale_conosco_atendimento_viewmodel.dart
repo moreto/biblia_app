@@ -18,7 +18,6 @@ enum FaleConoscoAtendimentoAcao { assumir, liberar, fechar, reabrir }
 ///   [detalhe] pelo devolvido e recarregam a fila (o chamado pode sair do filtro).
 class FaleConoscoAtendimentoViewmodel extends ChangeNotifier {
   FaleConoscoAtendimentoViewmodel({required this.faleConoscoAtendimentoUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

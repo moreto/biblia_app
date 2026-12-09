@@ -15,7 +15,6 @@ import '../use_case/versiculo_usecase.dart';
 /// [permiteLido] é falso.
 class VersiculoViewmodel extends ChangeNotifier {
   VersiculoViewmodel({required this.versiculoUseCase, this.versiculoReacaoUseCase}) {
-    Log.print(super.runtimeType);
     aleatorioCommand.execute();
   }
 

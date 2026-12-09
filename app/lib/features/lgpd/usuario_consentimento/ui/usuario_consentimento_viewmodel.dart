@@ -13,7 +13,6 @@ import '../use_case/usuario_consentimento_usecase.dart';
 ///   gravação falhar, a lista é recarregada (o "aceitar todos" pode ter aceitado parte dos termos).
 class UsuarioConsentimentoViewmodel extends ChangeNotifier {
   UsuarioConsentimentoViewmodel({required this.usuarioConsentimentoUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

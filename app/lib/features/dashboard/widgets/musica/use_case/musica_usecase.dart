@@ -11,9 +11,7 @@ typedef AbrirUrl = Future<bool> Function(Uri url);
 Future<bool> _abrirExterno(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 
 class MusicaUseCase {
-  MusicaUseCase({required this.musicaRepository, AbrirUrl? abrirUrl}) : _abrirUrl = abrirUrl ?? _abrirExterno {
-    Log.print(super.runtimeType);
-  }
+  MusicaUseCase({required this.musicaRepository, AbrirUrl? abrirUrl}) : _abrirUrl = abrirUrl ?? _abrirExterno;
 
   final MusicaRepository musicaRepository;
   final AbrirUrl _abrirUrl;

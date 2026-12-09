@@ -22,9 +22,7 @@ import '../repository/comunidade_endereco_repository.dart';
 typedef EnderecoLimites = ({int cep, int logradouro, int numero, int complemento, int bairro});
 
 class ComunidadeEnderecoUseCase {
-  ComunidadeEnderecoUseCase({required this.comunidadeEnderecoRepository, required this.comunidadeUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ComunidadeEnderecoUseCase({required this.comunidadeEnderecoRepository, required this.comunidadeUseCase});
 
   final ComunidadeEnderecoRepository comunidadeEnderecoRepository;
 

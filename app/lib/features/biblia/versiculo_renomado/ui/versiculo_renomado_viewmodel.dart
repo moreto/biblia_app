@@ -14,7 +14,6 @@ import '../use_case/versiculo_renomado_usecase.dart';
 /// [versaoCommand] troca (e salva) a versão e recarrega os versículos; [destino] diz onde a leitura abre.
 class VersiculoRenomadoViewmodel extends ChangeNotifier {
   VersiculoRenomadoViewmodel({required this.versiculoRenomadoUseCase, required this.renoId, this.renomado}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

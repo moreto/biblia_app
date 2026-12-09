@@ -7,7 +7,6 @@ import '../use_case/notificacao_usecase.dart';
 
 class NotificacaoViewmodel extends ChangeNotifier {
   NotificacaoViewmodel({required this.notificacaoUseCase}) {
-    Log.print(super.runtimeType);
     getNotificacoesCommand.execute();
   }
 

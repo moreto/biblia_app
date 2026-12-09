@@ -11,7 +11,6 @@ import '../use_case/grupo_leitura_usecase.dart';
 /// recarregam a lista quando dão certo. Uma atualização que falha mantém a última lista.
 class GrupoLeituraViewmodel extends ChangeNotifier {
   GrupoLeituraViewmodel({required this.grupoLeituraUseCase}) {
-    Log.print(super.runtimeType);
     gruposCommand.execute();
   }
 

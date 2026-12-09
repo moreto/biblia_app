@@ -52,9 +52,7 @@ class ComunidadeContatoUseCase {
     required this.comunidadeContatoRepository,
     required this.comunidadeUseCase,
     AbrirUrl? abrirUrl,
-  }) : _abrirUrl = abrirUrl ?? _abrirExterno {
-    Log.print(super.runtimeType);
-  }
+  }) : _abrirUrl = abrirUrl ?? _abrirExterno;
 
   final AbrirUrl _abrirUrl;
 

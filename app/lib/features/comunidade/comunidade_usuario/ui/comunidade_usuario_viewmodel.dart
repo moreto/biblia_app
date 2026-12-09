@@ -17,9 +17,7 @@ import '../use_case/comunidade_usuario_usecase.dart';
 ///   [ativarCommand] (ativa/desativa) e [removerCommand] gravam e recarregam os usuários da selecionada.
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeUsuarioViewmodel extends ChangeNotifier {
-  ComunidadeUsuarioViewmodel({required this.comunidadeUsuarioUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ComunidadeUsuarioViewmodel({required this.comunidadeUsuarioUseCase});
 
   final ComunidadeUsuarioUseCase comunidadeUsuarioUseCase;
 

@@ -12,9 +12,7 @@ import '../use_case/mensagem_envio_usecase.dart';
 /// - [buscar] procura destinatários (só a resposta mais recente vale); [adicionar]/[remover] mexem nos escolhidos.
 /// - [enviarCommand] valida e envia; [validar] devolve o problema do rascunho (para mostrar no formulário).
 class MensagemEnvioViewmodel extends ChangeNotifier {
-  MensagemEnvioViewmodel({required this.mensagemEnvioUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  MensagemEnvioViewmodel({required this.mensagemEnvioUseCase});
 
   final MensagemEnvioUseCase mensagemEnvioUseCase;
 

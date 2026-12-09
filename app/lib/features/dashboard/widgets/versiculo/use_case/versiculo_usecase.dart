@@ -9,9 +9,7 @@ import '../repository/versiculo_repository.dart';
 /// Regras do card "Versículo" da dashboard e da home: sorteio ([aleatorio]) e compartilhamento ([compartilhar], com a
 /// mensagem opcional antes do versículo, como na leitura; só com [compartilhamento]).
 class VersiculoUseCase {
-  VersiculoUseCase({required this.versiculoRepository, this.compartilhamento}) {
-    Log.print(super.runtimeType);
-  }
+  VersiculoUseCase({required this.versiculoRepository, this.compartilhamento});
 
   final VersiculoRepository versiculoRepository;
   final Compartilhamento? compartilhamento;

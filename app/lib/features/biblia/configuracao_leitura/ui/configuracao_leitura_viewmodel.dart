@@ -1,14 +1,11 @@
 import 'package:app/config/leitura_preferencia.dart';
-import 'package:commons/commons.dart';
 import 'package:flutter/foundation.dart';
 
 import '../use_case/configuracao_leitura_usecase.dart';
 
 /// Estado da Configurações de leitura: a orientação da tela escolhida.
 class ConfiguracaoLeituraViewmodel extends ChangeNotifier {
-  ConfiguracaoLeituraViewmodel({required this.configuracaoLeituraUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ConfiguracaoLeituraViewmodel({required this.configuracaoLeituraUseCase});
 
   final ConfiguracaoLeituraUseCase configuracaoLeituraUseCase;
 

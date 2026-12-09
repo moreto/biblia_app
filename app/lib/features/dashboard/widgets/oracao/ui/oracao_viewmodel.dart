@@ -9,7 +9,6 @@ import '../use_case/oracao_usecase.dart';
 /// `aleatoriaCommand.execute()`.
 class OracaoViewmodel extends ChangeNotifier {
   OracaoViewmodel({required this.oracaoUseCase}) {
-    Log.print(super.runtimeType);
     aleatoriaCommand.execute();
   }
 

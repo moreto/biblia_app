@@ -33,9 +33,7 @@ enum MensagemFiltro {
 ///   mostram "Nome (@usuario)", só o nome ou só "@usuario";
 /// - datas como "dd/MM/yyyy HH:mm" ([data]); [resumo] é o texto numa linha só, para o card.
 class MensagemListaUseCase {
-  MensagemListaUseCase({required this.mensagemListaRepository}) {
-    Log.print(super.runtimeType);
-  }
+  MensagemListaUseCase({required this.mensagemListaRepository});
 
   final MensagemListaRepository mensagemListaRepository;
 

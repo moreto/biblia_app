@@ -84,9 +84,7 @@ class UsuarioUseCase {
     UsuarioSession? session,
     Encrypt? encrypt,
   }) : _session = session ?? UsuarioSession.instance,
-       _encrypt = encrypt ?? Encrypt() {
-    Log.print(super.runtimeType);
-  }
+       _encrypt = encrypt ?? Encrypt();
 
   final UsuarioRepository usuarioRepository;
 

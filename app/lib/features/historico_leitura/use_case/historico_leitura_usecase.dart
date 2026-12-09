@@ -56,9 +56,7 @@ class HistoricoLeituraUseCase {
     required this.historicoLeituraRepository,
     required this.bibliaLeituraUseCase,
     DateTime Function()? relogio,
-  }) : _relogio = relogio ?? DateTime.now {
-    Log.print(super.runtimeType);
-  }
+  }) : _relogio = relogio ?? DateTime.now;
 
   final HistoricoLeituraRepository historicoLeituraRepository;
 

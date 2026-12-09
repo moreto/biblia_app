@@ -59,9 +59,7 @@ enum ConsentimentoFinalidade {
 /// - textos: [titulo], [descricao] e [icone] por finalidade (a desconhecida usa a própria chave como título),
 ///   [aceite] (registro vigente do termo, para a data do aceite) e [data] ("dd/MM/yyyy HH:mm").
 class UsuarioConsentimentoUseCase {
-  UsuarioConsentimentoUseCase({required this.usuarioConsentimentoRepository}) {
-    Log.print(super.runtimeType);
-  }
+  UsuarioConsentimentoUseCase({required this.usuarioConsentimentoRepository});
 
   final UsuarioConsentimentoRepository usuarioConsentimentoRepository;
 

@@ -20,9 +20,7 @@ class PreferenciasAparelhoUseCase {
     required this.idiomaPreferencia,
     required this.lembretePreferencia,
     required this.lembreteLeitura,
-  }) {
-    Log.print(super.runtimeType);
-  }
+  });
 
   static const HorarioLembrete horarioPadrao = (hora: 7, minuto: 0);
   static const kPermissaoNegada = 'permissaoNotificacaoNegada';

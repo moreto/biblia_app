@@ -16,9 +16,7 @@ import '../use_case/comunidade_contato_usecase.dart';
 /// - [acessarCommand] abre um contato fora do app (ligação, WhatsApp, e-mail ou página).
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeContatoViewmodel extends ChangeNotifier {
-  ComunidadeContatoViewmodel({required this.comunidadeContatoUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ComunidadeContatoViewmodel({required this.comunidadeContatoUseCase});
 
   final ComunidadeContatoUseCase comunidadeContatoUseCase;
 

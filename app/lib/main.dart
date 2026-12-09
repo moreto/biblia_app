@@ -29,9 +29,10 @@ Future<void> main() async {
   // Chaves do app (criptografia e access token). Precisa terminar antes do runApp: as traduções e as demais
   // rotas fora da área logada usam o x-access-token que vem daqui. Se falhar (ex.: sem rede), login/registro
   // tentam de novo antes de criptografar a senha. Offline nem tenta, para o app abrir na hora.
-  if (conectividade.online) {
-    await ConfiguracaoAppUseCase(configuracaoAppRepository: locator<ConfiguracaoAppRepository>()).carregar();
-  }
+  final configuracaoApp = ConfiguracaoAppUseCase(configuracaoAppRepository: locator<ConfiguracaoAppRepository>());
+  if (conectividade.online) await configuracaoApp.carregar();
+  // Abriu offline (ou a configuração falhou): carrega quando a conexão voltar (já carregada, não chama a API).
+  conectividade.mudancas.where((online) => online).listen((_) => unawaited(configuracaoApp.carregar()));
   // Leitura offline: envia as marcações pendentes quando a conexão volta e quando o app volta ao primeiro plano.
   final sincronizacao = locator<LeituraSincronizacao>();
   unawaited(sincronizacao.iniciar());

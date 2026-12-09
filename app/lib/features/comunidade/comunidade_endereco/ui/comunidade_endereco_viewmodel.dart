@@ -17,9 +17,7 @@ import '../use_case/comunidade_endereco_usecase.dart';
 /// - [salvarCommand] e [excluirCommand] gravam e recarregam os endereços da selecionada.
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeEnderecoViewmodel extends ChangeNotifier {
-  ComunidadeEnderecoViewmodel({required this.comunidadeEnderecoUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  ComunidadeEnderecoViewmodel({required this.comunidadeEnderecoUseCase});
 
   final ComunidadeEnderecoUseCase comunidadeEnderecoUseCase;
 

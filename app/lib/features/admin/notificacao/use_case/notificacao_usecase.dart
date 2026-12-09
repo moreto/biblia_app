@@ -4,9 +4,7 @@ import '../../../../data/model/notificacao_model.dart';
 import '../repository/notificacao_repository.dart';
 
 class NotificacaoUseCase {
-  NotificacaoUseCase({required this.notificacaoRepository}) {
-    Log.print(super.runtimeType);
-  }
+  NotificacaoUseCase({required this.notificacaoRepository});
 
   final NotificacaoRepository notificacaoRepository;
 

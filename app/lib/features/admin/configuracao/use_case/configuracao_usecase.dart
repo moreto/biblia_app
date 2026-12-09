@@ -5,9 +5,7 @@ import '../../../../data/model/configuracao/configuracao_model.dart';
 import '../repository/configuracao_repository.dart';
 
 class ConfiguracaoUseCase {
-  ConfiguracaoUseCase({required this.configuracaoRepository}) {
-    Log.print(super.runtimeType);
-  }
+  ConfiguracaoUseCase({required this.configuracaoRepository});
 
   static const int kConfNomeMaxLength = 60;
   static const int kCiteValorMaxLength = 128;

@@ -21,9 +21,7 @@ class ApresentacaoSlide {
 /// - a primeira tela traz a escolha do tema ([tema]/[escolherTema]), que vale na hora.
 class ApresentacaoUseCase {
   ApresentacaoUseCase({required this.apresentacaoRepository, this.temaPreferencia, bool Function()? usuarioLogado})
-    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.isLogged) {
-    Log.print(super.runtimeType);
-  }
+    : _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.isLogged);
 
   final ApresentacaoRepository apresentacaoRepository;
 

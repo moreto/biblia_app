@@ -21,7 +21,6 @@ typedef UsuarioSenhaForm = ({String senhaAtual, String novaSenha, String confirm
 /// - [configuracaoEditada] guarda as escolhas da aba "Configurações" até [salvarConfiguracaoCommand] gravá-las.
 class UsuarioViewmodel extends ChangeNotifier {
   UsuarioViewmodel({required this.usuarioUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

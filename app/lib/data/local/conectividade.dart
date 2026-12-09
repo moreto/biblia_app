@@ -35,8 +35,10 @@ Future<bool> testarConexaoApi() async {
 
 /// [Conectividade] pelo `connectivity_plus`, com o [TesteConexao] opcional.
 ///
-/// - Sem Wi-Fi nem dados móveis: offline, sem testar.
-/// - Com rede: se há [TesteConexao], só fica online se a API responder (Wi-Fi sem internet, API fora do ar).
+/// - Com [TesteConexao], quem decide é a API: online só se ela responder (Wi-Fi sem internet ou API fora do ar contam
+///   como offline). O estado da rede do plugin é só uma dica, porque ele pode dizer "sem rede" por engano (ex.:
+///   simulador do iOS depois de um restart); sem rede de verdade, o teste falha na hora.
+/// - Sem [TesteConexao], vale o estado da rede do plugin.
 /// - Offline: testa de novo a cada [intervaloNovoTeste], porque a volta da API não gera evento de rede.
 class ConectividadePlus implements Conectividade {
   ConectividadePlus({
@@ -98,7 +100,7 @@ class ConectividadePlus implements Conectividade {
     final avaliacao = ++_avaliacao;
     var online = _conectado(resultados);
     final teste = _teste;
-    if (online && teste != null) {
+    if (teste != null) {
       try {
         online = await teste();
       } catch (error) {

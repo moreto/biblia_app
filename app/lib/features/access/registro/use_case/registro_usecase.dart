@@ -14,9 +14,7 @@ import '../repository/registro_repository.dart';
 ///   esse código, junto com o nome completo (até [nomeMaximo] caracteres) e o nome de usuário ([usuarioMinimo] a
 ///   [usuarioMaximo] letras sem acento, números, `.`, `-` ou `_`), gravados no detalhe do usuário.
 class RegistroUseCase {
-  RegistroUseCase({required this.registroRepository, required this.configuracaoAppUseCase}) {
-    Log.print(super.runtimeType);
-  }
+  RegistroUseCase({required this.registroRepository, required this.configuracaoAppUseCase});
 
   final RegistroRepository registroRepository;
 

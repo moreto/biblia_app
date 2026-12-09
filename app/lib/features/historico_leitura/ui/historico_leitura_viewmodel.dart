@@ -15,7 +15,6 @@ import '../use_case/historico_leitura_usecase.dart';
 /// filtro da lista, sem nova consulta.
 class HistoricoLeituraViewmodel extends ChangeNotifier {
   HistoricoLeituraViewmodel({required this.historicoLeituraUseCase}) {
-    Log.print(super.runtimeType);
     carregarCommand.execute();
   }
 

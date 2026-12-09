@@ -39,9 +39,7 @@ typedef ComunidadeDetalhe = ({
 ///   contato é aberto fora do app por [abrir] (discador, WhatsApp, e-mail ou navegador).
 class ComunidadeListaUseCase {
   ComunidadeListaUseCase({required this.comunidadeListaRepository, AbrirUrl? abrirUrl})
-    : _abrirUrl = abrirUrl ?? _abrirExterno {
-    Log.print(super.runtimeType);
-  }
+    : _abrirUrl = abrirUrl ?? _abrirExterno;
 
   final AbrirUrl _abrirUrl;
 

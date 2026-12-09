@@ -11,7 +11,6 @@ enum RegistroEtapa { dados, ativacao }
 /// Chama o [RegistroUseCase] e notifica a view. As regras ficam no use case.
 class RegistroViewmodel extends ChangeNotifier {
   RegistroViewmodel({required this.registroUseCase}) {
-    Log.print(super.runtimeType);
     for (final command in _commands) {
       command.addListener(notifyListeners);
     }

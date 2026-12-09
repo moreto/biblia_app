@@ -7,7 +7,6 @@ import '../use_case/renomado_usecase.dart';
 
 class RenomadoViewmodel extends ChangeNotifier {
   RenomadoViewmodel({required this.renomadoUseCase}) {
-    Log.print(super.runtimeType);
     listarCommand.execute();
   }
 
