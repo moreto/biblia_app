@@ -7,6 +7,12 @@ import '../data/local/leitura_local_store.dart';
 import '../features/biblia/biblia_leitura/offline/biblia_leitura_repository_offline.dart';
 import '../features/biblia/biblia_leitura/offline/leitura_offline_repository.dart';
 import '../features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
+import '../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
+import '../features/biblia/biblia_leitura/repository/leitura_marcacao_repository.dart';
+import '../features/biblia/busca_biblia/repository/busca_biblia_repository.dart';
+import 'acesso_offline.dart';
+import 'anotacao_leitura.dart';
+import 'marca_texto.dart';
 import '../features/biblia/biblia_leitura/offline/versiculo_indicacao_repository_offline.dart';
 import '../features/biblia/biblia_leitura/offline/versiculo_reacao_repository_offline.dart';
 
@@ -87,6 +93,7 @@ import '../features/dashboard/widgets/versiculo/repository/versiculo_repository_
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository.dart';
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository_impl.dart';
 import 'app_config.dart';
+import 'lembrete_leitura.dart';
 
 final GetIt locator = GetIt.instance;
 
@@ -95,11 +102,15 @@ const kSorteioPublico = 'sorteioPublico';
 
 void configDependencies() {
   locator.registerLazySingleton<AppConfig>(() => AppConfig());
+  locator.registerLazySingleton<LembreteLeitura>(() => LembreteLeituraNotificacao());
   locator.registerLazySingleton<ConfiguracaoAppRepository>(() => ConfiguracaoAppRepositoryImpl());
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
   // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.
   locator.registerLazySingleton<ApresentacaoUseCase>(
-    () => ApresentacaoUseCase(apresentacaoRepository: ApresentacaoRepositoryImpl()),
+    () => ApresentacaoUseCase(
+      apresentacaoRepository: ApresentacaoRepositoryImpl(),
+      temaPreferencia: locator<AppConfig>(),
+    ),
   );
   locator.registerLazySingleton<FuncionalidadeRepository>(() => FuncionalidadeRepositoryImpl());
   locator.registerLazySingleton<LoginRepository>(() => LoginRepositoryImpl());
@@ -138,6 +149,7 @@ void configDependencies() {
   locator.registerLazySingleton<MensagemListaRepository>(() => MensagemListaRepositoryImpl());
   locator.registerLazySingleton<MensagemEnvioRepository>(() => MensagemEnvioRepositoryImpl());
   locator.registerLazySingleton<DicionarioRepository>(() => DicionarioRepositoryImpl());
+  locator.registerLazySingleton<BuscaBibliaRepository>(() => BuscaBibliaRepositoryImpl());
   locator.registerLazySingleton<UsuarioConsentimentoRepository>(() => UsuarioConsentimentoRepositoryImpl());
   locator.registerLazySingleton<FaleConoscoRepository>(() => FaleConoscoRepositoryImpl());
   locator.registerLazySingleton<FaleConoscoAtendimentoRepository>(() => FaleConoscoAtendimentoRepositoryImpl());
@@ -152,13 +164,24 @@ void configDependencies() {
   );
 }
 
+/// Usuário dono dos dados da leitura: o da sessão ou, na leitura offline sem login, o guardado no aparelho.
+int? _usuarioDaLeitura() => locator<AcessoOffline>().usuaId;
+
+/// A API só é chamada com sessão: na leitura offline sem login, só o aparelho.
+bool _comSessao() => AuthSession.instance.isLogged;
+
 /// Leitura da Bíblia sem conexão: banco local, conexão, sincronização e os repositories da leitura, que decoram os
 /// da API (veja `files/docs/arquitetura.md`, seção "Leitura offline"). A sincronização recebe os repositories da
 /// API diretamente, para não gravar de novo no aparelho.
 void _configLeituraOffline() {
   locator.registerLazySingleton<BancoLocal>(() => BancoLocal());
   locator.registerLazySingleton<LeituraLocalStore>(() => LeituraLocalStore(locator<BancoLocal>()));
-  locator.registerLazySingleton<Conectividade>(() => ConectividadePlus());
+  // Testa se a API responde, não só se há rede (Wi-Fi sem internet ou API fora do ar contam como offline).
+  locator.registerLazySingleton<Conectividade>(() => ConectividadePlus(testeConexao: testarConexaoApi));
+  // Leitura offline sem login: o último usuário que entrou, com uma versão baixada.
+  locator.registerLazySingleton<AcessoOffline>(
+    () => AcessoOffline(versoesBaixadas: () => locator<LeituraOfflineRepository>().versoesBaixadas()),
+  );
   locator.registerLazySingleton<LeituraSincronizacao>(
     () => LeituraSincronizacao(
       store: locator<LeituraLocalStore>(),
@@ -174,6 +197,8 @@ void _configLeituraOffline() {
       store: locator<LeituraLocalStore>(),
       conectividade: locator<Conectividade>(),
       sincronizacao: locator<LeituraSincronizacao>(),
+      usuarioLogado: _usuarioDaLeitura,
+      apiDisponivel: _comSessao,
     ),
   );
   locator.registerLazySingleton<VersiculoReacaoRepository>(
@@ -182,6 +207,8 @@ void _configLeituraOffline() {
       store: locator<LeituraLocalStore>(),
       conectividade: locator<Conectividade>(),
       sincronizacao: locator<LeituraSincronizacao>(),
+      usuarioLogado: _usuarioDaLeitura,
+      apiDisponivel: _comSessao,
     ),
   );
   locator.registerLazySingleton<VersiculoIndicacaoRepository>(
@@ -190,6 +217,31 @@ void _configLeituraOffline() {
       store: locator<LeituraLocalStore>(),
       conectividade: locator<Conectividade>(),
       sincronizacao: locator<LeituraSincronizacao>(),
+      usuarioLogado: _usuarioDaLeitura,
+      apiDisponivel: _comSessao,
+    ),
+  );
+  // Marca-texto, anotações e tags: gravados no aparelho e sincronizados com a conta (MarcacaoSincronizacao). A
+  // sincronização usa os armazenamentos locais; a leitura, os sincronizados, que marcam a pendência a cada gravação.
+  locator.registerLazySingleton<MarcacaoSincronizacao>(
+    () => MarcacaoSincronizacao(
+      anotacoes: AnotacaoArmazenamentoLocal(),
+      marcas: MarcaTextoArmazenamentoLocal(),
+      remoto: LeituraMarcacaoRepositoryImpl(),
+      conectividade: locator<Conectividade>(),
+      pendencias: MarcacaoPendenciasLocal(),
+    ),
+  );
+  locator.registerLazySingleton<AnotacaoArmazenamento>(
+    () => AnotacaoArmazenamentoSincronizado(
+      local: AnotacaoArmazenamentoLocal(),
+      sincronizacao: locator<MarcacaoSincronizacao>(),
+    ),
+  );
+  locator.registerLazySingleton<MarcaTextoArmazenamento>(
+    () => MarcaTextoArmazenamentoSincronizado(
+      local: MarcaTextoArmazenamentoLocal(),
+      sincronizacao: locator<MarcacaoSincronizacao>(),
     ),
   );
   locator.registerLazySingleton<LeituraOfflineRepository>(

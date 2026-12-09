@@ -1,3 +1,4 @@
+import 'package:app/config/compartilhamento.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/data/model/versiculo/versiculo_model.dart';
 import 'package:app/data/model/versiculo/versiculo_reacao_model.dart';
@@ -75,6 +76,13 @@ class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations>
 
   @override
   bool shouldReload(_TestLocalizationsDelegate old) => false;
+}
+
+class _FakeCompartilhamento implements Compartilhamento {
+  final compartilhados = <String>[];
+
+  @override
+  Future<void> compartilhar(String texto, {String? assunto}) async => compartilhados.add(texto);
 }
 
 const _joao = VersiculoModel(
@@ -297,6 +305,28 @@ void main() {
       expect(find.text('outroVersiculo'), findsOneWidget);
       expect(find.byTooltip('marcarComoLido'), findsNothing);
       expect(find.byTooltip('desmarcarComoLido'), findsNothing);
+    });
+
+    testWidgets('compartilha o versículo do card com a referência e a versão', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final compartilhamento = _FakeCompartilhamento();
+      await montar(
+        tester,
+        VersiculoViewmodel(
+          versiculoUseCase: VersiculoUseCase(
+            versiculoRepository: _FakeVersiculoRepository([Result.ok(_joao)]),
+            compartilhamento: compartilhamento,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byTooltip('compartilhar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'compartilhar'));
+      await tester.pumpAndSettle();
+      expect(compartilhamento.compartilhados, ['"Porque Deus amou o mundo de tal maneira" (João 3:16 ARC)']);
     });
 
     testWidgets('sem versículos cadastrados mostra a mensagem e tenta novamente', (tester) async {

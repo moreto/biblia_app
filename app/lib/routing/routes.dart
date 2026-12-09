@@ -44,6 +44,12 @@ abstract final class Routes {
   /// Histórico de leitura do usuário por versão, agrupado por dia (tela própria, não é aba; item do menu Bíblia).
   static const historicoLeitura = '/historico-leitura';
 
+  /// Todas as anotações da leitura, com busca e filtro por tag (tela própria, não é aba; item do menu Bíblia).
+  static const minhasAnotacoes = '/minhas-anotacoes';
+
+  /// Busca de texto na Bíblia, na versão da leitura (tela própria, não é aba; item do menu Bíblia).
+  static const buscaBiblia = '/busca-biblia';
+
   // mensagem
   /// Mensagens recebidas pelo usuário (tela própria, não é aba).
   static const mensagemLista = '/mensagem-lista';

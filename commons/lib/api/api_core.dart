@@ -7,7 +7,7 @@ enum HeaderType { minimal, basicInfo, loggedUser, loggedArea }
 // const String kPrdHost = 'http://172.20.10.14:3000/api';
 
 // acesso externo
-// const String kDesHost = 'http://179.252.135.186:3000/api';
+//const String kDesHost = 'http://179.252.135.186:3000/api';
 // const String kPrdHost = 'http://179.252.135.186:3000/api';
 
 // interno / localhost
@@ -22,6 +22,9 @@ enum ApiCore {
 
   // Pública (fora da área logada): a API valida só o x-access-token.
   login('/v1/acesso/login', kDesHost, kPrdHost, HeaderType.basicInfo),
+  // Esqueci a senha: pede o código por e-mail e depois confirma o código junto com a nova senha.
+  esqueciSenha('/v1/acesso/esqueci-senha', kDesHost, kPrdHost, HeaderType.basicInfo),
+  esqueciSenhaConfirmar('/v1/acesso/esqueci-senha/confirmar', kDesHost, kPrdHost, HeaderType.basicInfo),
   // Cards da home (antes do login): o mesmo sorteio de oracaoAleatoria, musicaAleatoria e versiculoAleatorio.
   musicaAleatoriaPublica('/v1/musica-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
   oracaoAleatoriaPublica('/v1/oracao-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
@@ -33,6 +36,7 @@ enum ApiCore {
   usuarioAtivacaoConfirmar('/v1/usuario-ativacao/confirmar', kDesHost, kPrdHost, HeaderType.basicInfo),
 
   // Area Logada (requere autenticação)
+  bibliaBusca('/v1/biblia/busca', kDesHost, kPrdHost, HeaderType.loggedArea),
   bibliaCapitulo('/v1/biblia/capitulo', kDesHost, kPrdHost, HeaderType.loggedArea),
   bibliaIndice('/v1/biblia/indice', kDesHost, kPrdHost, HeaderType.loggedArea),
   bibliaLivro('/v1/biblia/livro', kDesHost, kPrdHost, HeaderType.loggedArea),
@@ -58,6 +62,8 @@ enum ApiCore {
   faleConoscoInteracaoSolicitante('/v1/fale-conosco-interacao/solicitante', kDesHost, kPrdHost, HeaderType.loggedUser),
   // Grupos de leitura: GET sem id lista os grupos do usuário do token (dono ou participante).
   leitura('/v1/leitura', kDesHost, kPrdHost, HeaderType.loggedArea),
+  leituraMarcacao('/v1/leitura-marcacao', kDesHost, kPrdHost, HeaderType.loggedArea),
+  leituraTag('/v1/leitura-tag', kDesHost, kPrdHost, HeaderType.loggedArea),
   leituraParticipante('/v1/leitura-participante', kDesHost, kPrdHost, HeaderType.loggedArea),
   leituraAgenda('/v1/leitura-agenda', kDesHost, kPrdHost, HeaderType.loggedArea),
   leituraAgendaAtividade('/v1/leitura-agenda-atividade', kDesHost, kPrdHost, HeaderType.loggedArea),

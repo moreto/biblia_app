@@ -1,6 +1,10 @@
+import '../../config/compartilhamento.dart';
+
 import 'package:go_router/go_router.dart';
 
+import '../../config/acesso_offline.dart';
 import '../../config/dependencies.dart';
+import '../../data/local/leitura_local_store.dart';
 import '../../features/access/apresentacao/ui/apresentacao_view.dart';
 import '../../features/access/apresentacao/ui/apresentacao_viewmodel.dart';
 import '../../features/access/apresentacao/use_case/apresentacao_usecase.dart';
@@ -30,9 +34,22 @@ import '../../features/dashboard/widgets/oracao/use_case/oracao_usecase.dart';
 import '../../features/dashboard/widgets/versiculo/repository/versiculo_repository.dart';
 import '../../features/dashboard/widgets/versiculo/ui/versiculo_viewmodel.dart';
 import '../../features/dashboard/widgets/versiculo/use_case/versiculo_usecase.dart';
+import '../../features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
+import '../../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
 import '../routes.dart';
 
 abstract final class AccessRouter {
+  /// Depois do login: guarda o usuário para a leitura offline sem login e envia o que ele fez offline. Se outro
+  /// usuário era o dono da leitura offline, os dados dele já sincronizados saem do aparelho (as pendências ficam).
+  static Future<void> _aoEntrar(int usuaId) async {
+    final acesso = locator<AcessoOffline>();
+    final anterior = acesso.usuarioGuardado;
+    await acesso.lembrar(usuaId);
+    if (anterior != null && anterior != usuaId) await locator<LeituraLocalStore>().limparUsuario(anterior);
+    locator<LeituraSincronizacao>().agendar();
+    locator<MarcacaoSincronizacao>().agendar();
+  }
+
   static List<GoRoute> get routes => [
     GoRoute(
       path: Routes.apresentacao,
@@ -43,7 +60,10 @@ abstract final class AccessRouter {
     GoRoute(
       path: Routes.home,
       builder: (context, state) {
-        final viewModel = HomeViewmodel(homeUseCase: HomeUseCase(homeRepository: locator<HomeRepository>()));
+        final viewModel = HomeViewmodel(
+          homeUseCase: HomeUseCase(homeRepository: locator<HomeRepository>()),
+          acessoOffline: locator<AcessoOffline>(),
+        );
         // Widget da home: o card de funcionalidades tem o próprio viewmodel.
         final funcionalidadeViewModel = FuncionalidadeViewmodel(
           funcionalidadeUseCase: FuncionalidadeUseCase(funcionalidadeRepository: locator<FuncionalidadeRepository>()),
@@ -55,6 +75,7 @@ abstract final class AccessRouter {
         final versiculoViewModel = VersiculoViewmodel(
           versiculoUseCase: VersiculoUseCase(
             versiculoRepository: locator<VersiculoRepository>(instanceName: kSorteioPublico),
+            compartilhamento: const CompartilhamentoSistema(),
           ),
         );
         final musicaViewModel = MusicaViewmodel(
@@ -79,7 +100,9 @@ abstract final class AccessRouter {
             configuracaoAppUseCase: ConfiguracaoAppUseCase(
               configuracaoAppRepository: locator<ConfiguracaoAppRepository>(),
             ),
+            aoEntrar: _aoEntrar,
           ),
+          acessoOffline: locator<AcessoOffline>(),
         );
         return LoginView(viewModel: viewModel);
       },

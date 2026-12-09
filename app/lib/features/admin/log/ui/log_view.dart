@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:service/service.dart';
 
-import '../../../../config/orientation_button.dart';
 import '../../../../config/theme_mode_button.dart';
 import '../../../../data/model/log_model.dart';
 import 'log_viewmodel.dart';
@@ -133,7 +132,6 @@ class _LogViewState extends State<LogView> {
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizarLogs'),
             onPressed: command.running ? null : command.execute,

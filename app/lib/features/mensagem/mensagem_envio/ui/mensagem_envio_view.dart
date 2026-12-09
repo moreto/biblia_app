@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/config/icons_map.dart';
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -160,12 +161,10 @@ class _MensagemEnvioViewState extends State<MensagemEnvioView> {
                 ],
               )
             else
-              DropdownButtonFormField<int>(
-                key: ValueKey('tipo-${tipos?.length}-${_vm.mtipId}'),
-                initialValue: _vm.mtipId,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: strings.translate('tipoMensagem')),
-                items: [for (final t in tipos ?? const []) DropdownMenuItem(value: t.mtipId, child: Text(t.mtipTipo))],
+              CampoLista<int?>(
+                rotulo: strings.translate('tipoMensagem'),
+                valor: _vm.mtipId,
+                opcoes: [for (final t in tipos ?? const []) OpcaoLista(t.mtipId, t.mtipTipo)],
                 onChanged: tipos == null || enviando ? null : _vm.selecionarTipo,
               ),
             const SizedBox(height: 12),

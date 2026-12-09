@@ -56,6 +56,8 @@ class DialogBottomSheetWarning {
   void showModal(BuildContext context) {
     showModalBottomSheet(
       isScrollControlled: true,
+      // Sem a alça do tema (48 de altura): o cabeçalho fica logo no topo.
+      showDragHandle: false,
       enableDrag: dialogWarning.isDismissible,
       isDismissible: dialogWarning.isDismissible,
       context: context,

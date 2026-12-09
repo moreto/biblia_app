@@ -1,3 +1,4 @@
+import 'package:app/config/compartilhamento.dart';
 import 'package:app/data/model/biblia/versiculo_indicado_model.dart';
 import 'package:app/features/biblia/versiculo_indicado/repository/versiculo_indicado_repository.dart';
 import 'package:app/features/biblia/versiculo_indicado/ui/versiculo_indicado_view.dart';
@@ -56,6 +57,13 @@ class _FakeVersiculoIndicadoRepository implements VersiculoIndicadoRepository {
     final e = erro;
     return e != null ? Result.error(e) : Result.ok(List.of(recebidasLista));
   }
+}
+
+class _FakeCompartilhamento implements Compartilhamento {
+  final compartilhados = <String>[];
+
+  @override
+  Future<void> compartilhar(String texto, {String? assunto}) async => compartilhados.add(texto);
 }
 
 class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -215,6 +223,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(abertas.single.path, Routes.bibliaLeitura);
       expect(abertas.single.queryParameters, {'versaId': '8', 'livrId': '40', 'capiNumero': '6', 'versNumero': '34'});
+    });
+
+    testWidgets('compartilha o versículo com a mensagem opcional', (tester) async {
+      final compartilhamento = _FakeCompartilhamento();
+      final viewModel = VersiculoIndicadoViewmodel(
+        versiculoIndicadoUseCase: VersiculoIndicadoUseCase(
+          versiculoIndicadoRepository: repository,
+          compartilhamento: compartilhamento,
+        ),
+      );
+      await montar(tester, viewModel, []);
+
+      await tester.tap(find.byTooltip('compartilhar').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('mensagemCompartilhar')), 'Para você');
+      await tester.tap(find.widgetWithText(FilledButton, 'compartilhar'));
+      await tester.pumpAndSettle();
+
+      expect(compartilhamento.compartilhados, [
+        'Para você\n\n"Não andeis, pois, ansiosos pelo dia de amanhã. " (Mateus 6:34 · BLIVRE)',
+      ]);
+    });
+
+    testWidgets('sem compartilhamento, o botão não aparece', (tester) async {
+      await montar(tester, criar(), []);
+      expect(find.byTooltip('compartilhar'), findsNothing);
     });
 
     testWidgets('sem indicações mostra a mensagem', (tester) async {

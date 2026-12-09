@@ -32,7 +32,7 @@ A mensagem de erro sai da exceção. `HandledException.message` e `HttpServiceEx
 
 - [`config/dependencies.dart`](../../app/lib/config/dependencies.dart): registra o `AppConfig` e os repositories no `GetIt` (`locator`) como `registerLazySingleton<XRepository>(() => XRepositoryImpl())`.
 - [`routing/router/*_router.dart`](../../app/lib/routing/router): cada grupo de rotas cria o viewmodel e o use case no `builder` do `GoRoute`, pegando o repository do `locator`. As constantes de caminho ficam em [`routing/routes.dart`](../../app/lib/routing/routes.dart) e o `GoRouter` é montado em [`routing/router.dart`](../../app/lib/routing/router.dart).
-- [`config/providers.dart`](../../app/lib/config/providers.dart): registra só o `AppConfig` (tema e idioma) como `ChangeNotifierProvider`.
+- [`config/providers.dart`](../../app/lib/config/providers.dart): registra só o `AppConfig` (tema, idioma e preferências da leitura) como `ChangeNotifierProvider`.
 
 ## Estado global
 
@@ -41,7 +41,7 @@ A mensagem de erro sai da exceção. `HandledException.message` e `HttpServiceEx
 | `AppSession` | `commons` | Configuração de `GET /v1/configuracao-app`: `cryptKeyB64` (chave AES da senha) e `accessTokenId` (header `x-access-token`). Lida no `main` pelo `ConfiguracaoAppUseCase`, não depende do usuário e não é limpa no logoff. |
 | `AuthSession` | `commons` | Token e `usuaId` do login, usados nos headers `loggedUser` e `loggedArea`. É gravada pelo `LoginUseCase` e limpa no logoff. |
 | `UsuarioSession` | [`config/usuario_session.dart`](../../app/lib/config/usuario_session.dart) | Detalhe do usuário logado. |
-| `AppConfig` | [`config/app_config.dart`](../../app/lib/config/app_config.dart) | Tema (`ThemeMode`), idioma e versão da Bíblia, persistidos no secure storage (`kColorScheme`, `kSelectedLanguage`, `kSelectedBibleVersion`). `ThemeModeButton` e `OrientationButton` alteram tema e idioma; a versão é exposta aos use cases pela interface [`VersaoPreferencia`](../../app/lib/config/versao_preferencia.dart). |
+| `AppConfig` | [`config/app_config.dart`](../../app/lib/config/app_config.dart) | Tema do app (`TemaApp`: sistema, claro, creme ou escuro), idioma, versão da Bíblia e preferências da leitura, persistidos no secure storage (`kColorScheme`, `kSelectedLanguage`, `kSelectedBibleVersion` e as chaves `kReading*`). O `MaterialApp` usa `AppTheme.creme` como tema claro quando o tema é creme. Toda troca de tema do app oferece as quatro opções e grava com `setTema`: o `ThemeModeButton` (menu na AppBar), o sheet "Tema" da home e a primeira tela da apresentação (as duas últimas com o [`TemaSeletor`](../../app/lib/config/tema_seletor.dart)). Os use cases veem o `AppConfig` só pelas interfaces [`VersaoPreferencia`](../../app/lib/config/versao_preferencia.dart), [`TemaPreferencia`](../../app/lib/config/tema_preferencia.dart), `UltimoCapituloPreferencia` e `LeituraPreferencia`. O tema só da leitura (`temaLeitura`) é separado do tema do app. |
 
 ## Leitura offline
 
@@ -62,14 +62,29 @@ Viewmodel → UseCase → Repository offline ─┬→ Repository da API → Dio
 - **Erros na sincronização.** Sem rede, 429 ou sessão vencida (`tokenInvalido`, 401/403): para e espera. 5xx: tenta até `LeituraSincronizacao.maxTentativas` vezes e descarta. Outros 4xx: descarta e volta ao estado da API (a tela recarrega o progresso).
 - **Indicação offline.** Recebe o id provisório `-versId` até sincronizar; os destinatários só podem ser escolhidos depois (`indicacaoAguardandoSincronizacao`), porque dependem do `vindId` e da busca de usuários.
 - **Download.** "Baixar para ler offline", abaixo da versão, busca a versão livro a livro (`GET /v1/biblia/livro/:versaId/:livrId`) e continua de onde parou se for interrompido.
-- **Logoff.** Apaga os dados do usuário já sincronizados (cache e marcações). As pendências ficam e são enviadas quando ele entrar de novo.
-- **Limite.** A sessão (`AuthSession`) só existe em memória: se o app for fechado, entrar de novo exige conexão. O modo offline cobre a perda de conexão com o app aberto (e as aberturas seguintes, depois de entrar).
+- **Logoff.** Não apaga nada: a leitura offline continua liberada em nome de quem saiu. Os dados já sincronizados de um usuário (cache e marcações) só saem do aparelho quando outro usuário entra; as pendências ficam e são enviadas quando ele entrar de novo.
+- **Sem login (`AcessoOffline`, [`config/acesso_offline.dart`](../../app/lib/config/acesso_offline.dart)).** A sessão (`AuthSession`) só existe em memória, então o aparelho guarda o último usuário que entrou (`kOfflineAccessUser`, gravado a cada login e mantido no logoff). Com ele e ao menos uma versão baixada, a leitura abre sem login: a home sempre mostra o cartão "Ler a Bíblia offline" (antes de liberar, ele explica como liberar e leva ao login), o login mostra o mesmo atalho quando já liberado e o `authRedirect` libera `kOfflineRoutes` (leitura, configurações de leitura, versão, voz, histórico e anotações). Sem sessão a API não é chamada (`apiDisponivel` nos repositories offline): tudo vem do aparelho, em nome do usuário guardado, e as marcações ficam pendentes até ele entrar; o login dispara as duas sincronizações. Baixar versão e o dicionário exigem a sessão. A AppBar da leitura mostra o estado "leitura offline" e oferece o login.
+- **Conexão (`Conectividade`).** Sem Wi-Fi nem dados móveis é offline na hora; com rede, `testarConexaoApi` faz um `GET` na raiz da API (5 s) e só conta como online se ela responder (Wi-Fi sem internet ou API fora do ar contam como offline). Offline, testa de novo a cada 30 s e ao voltar o app ao primeiro plano. O `main` testa antes do `runApp` e, offline, nem chama `GET /v1/configuracao-app`.
+- **Aviso.** `AvisoConexao` ([`config/aviso_conexao.dart`](../../app/lib/config/aviso_conexao.dart)), no `builder` do `MaterialApp`, mostra uma faixa no topo de todas as telas enquanto estiver offline; tocar testa a conexão de novo.
+- **Traduções.** `TraducaoRepositoryCache` guarda as traduções na tabela `cache`; offline (ou se a API falhar) usa as guardadas.
+
+### Marca-texto, anotações e tags
+
+Ficam no aparelho (secure storage, uma chave por capítulo e versão: `MarcaTextoArmazenamentoLocal` e `AnotacaoArmazenamentoLocal`) e valem com ou sem login. Com login, a `MarcacaoSincronizacao` ([`offline/marcacao_sincronizacao.dart`](../../app/lib/features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart)) as leva para a conta (`/v1/leitura-marcacao` e `/v1/leitura-tag`), para valerem em outros aparelhos.
+
+- **Local primeiro.** A leitura recebe do `locator` os armazenamentos sincronizados (`MarcaTextoArmazenamentoSincronizado` e `AnotacaoArmazenamentoSincronizado`): gravam no aparelho e marcam o capítulo (ou as tags) como pendente em `MarcacaoPendencias` (`kReadingSyncPending`, `kReadingSyncTagsPending`).
+- **Envio.** Cada capítulo pendente vai inteiro (marca-texto e anotações) num `PUT`; as duas listas vazias apagam o capítulo na API. Sem rede, sessão vencida, sem consentimento (403) ou 5xx: a pendência espera. 400: sai da fila (continua só no aparelho).
+- **Recebimento.** Depois do envio, as marcações da API substituem as do aparelho nos capítulos sem pendência; capítulo que não está mais na API é apagado aqui. Quando algo muda, `versao` cresce e os ouvintes são avisados.
+- **Dono.** `kReadingSyncUser` guarda o usuário das marcações do aparelho. Na primeira sincronização, o que foi feito sem login vai para a conta; se era de outro usuário, é apagado antes de receber as do novo.
+- **Quando roda.** Ao abrir o app, quando a conexão volta, ao voltar ao primeiro plano, a cada gravação e ao abrir "Minhas anotações"; uma por vez.
+- **Banco.** As tabelas `biblia.leitura_marcacao` e `biblia.leitura_tag` vêm de `biblia_api/files/database/leitura_marcacao.sql`.
 
 ## Proteção de rotas
 
 O `redirect` do `GoRouter` chama `authRedirect` ([`routing/auth_guard.dart`](../../app/lib/routing/auth_guard.dart)):
 
 - Sem login, só `/home`, `/login` e `/registro` abrem; as demais rotas (e `/`, que não tem tela) vão para `/home`.
+- Sem login, com a leitura offline disponível (`AcessoOffline.disponivel`), também abrem as rotas de `kOfflineRoutes`.
 - Com login, `/`, `/home` e `/login` vão para `/dashboard`.
 
 ## Traduções

@@ -80,6 +80,10 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
 
   bool get sincronizando => leituraOfflineUseCase?.sincronizando ?? false;
 
+  /// Leitura offline sem login (o usuário já entrou e baixou uma versão): lê e marca no aparelho; o envio espera
+  /// ele entrar de novo.
+  bool get semSessao => leituraOfflineUseCase?.semSessao ?? false;
+
   /// O modo offline está ligado (há o que mostrar sobre conexão e download).
   bool get offlineDisponivel => leituraOfflineUseCase != null;
 

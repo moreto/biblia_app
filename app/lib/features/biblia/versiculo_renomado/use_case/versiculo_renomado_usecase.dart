@@ -1,6 +1,7 @@
 import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 
+import '../../../../config/compartilhamento.dart';
 import '../../../../data/model/biblia/versao_model.dart';
 import '../../../../data/model/biblia/versiculo_renomado_model.dart';
 import '../../biblia_leitura/use_case/biblia_leitura_usecase.dart';
@@ -12,10 +13,30 @@ import '../repository/versiculo_renomado_repository.dart';
 /// - só os versículos gravados na versão escolhida (a API filtra pela versão), por `vrenSeq` (sem sequência por
 ///   último), livro, capítulo e número;
 /// - 404 `registroNaoEncontrado` vira lista vazia (`nenhumVersiculoRenomado` na tela);
-/// - tocar num versículo abre a leitura nele, na mesma versão ([destino]).
+/// - tocar num versículo abre a leitura nele, na mesma versão ([destino]);
+/// - [compartilhar] manda o versículo com a referência (e a mensagem opcional antes), como na leitura.
 class VersiculoRenomadoUseCase {
-  VersiculoRenomadoUseCase({required this.versiculoRenomadoRepository, required this.bibliaLeituraUseCase}) {
+  VersiculoRenomadoUseCase({
+    required this.versiculoRenomadoRepository,
+    required this.bibliaLeituraUseCase,
+    this.compartilhamento,
+  }) {
     Log.print(super.runtimeType);
+  }
+
+  final Compartilhamento? compartilhamento;
+
+  bool get compartilhamentoDisponivel => compartilhamento != null;
+
+  /// Abre o compartilhamento do sistema com o versículo; falha só vai para o log.
+  Future<void> compartilhar(VersiculoRenomadoModel versiculo, {String? mensagem}) async {
+    try {
+      await compartilhamento?.compartilhar(
+        BibliaLeituraUseCase.textoCompartilhado(versiculo.versTexto, versiculo.referencia, mensagem: mensagem),
+      );
+    } catch (e) {
+      Log.print('compartilhamento falhou: $e');
+    }
   }
 
   final VersiculoRenomadoRepository versiculoRenomadoRepository;

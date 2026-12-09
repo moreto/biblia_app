@@ -67,4 +67,22 @@ void main() {
       expect(authRedirect(path: Routes.splash, isLogged: true), Routes.dashboard);
     });
   });
+
+  group('authRedirect com a leitura offline disponível (já entrou e baixou uma versão)', () {
+    test('sem login, a leitura e as telas dela abrem', () {
+      for (final path in kOfflineRoutes) {
+        expect(authRedirect(path: path, isLogged: false, leituraOffline: true), isNull, reason: path);
+      }
+    });
+
+    test('sem login, as demais rotas da área logada continuam voltando para a home', () {
+      for (final path in [Routes.dashboard, Routes.comunidade, Routes.mensagemLista, Routes.buscaBiblia]) {
+        expect(authRedirect(path: path, isLogged: false, leituraOffline: true), Routes.home, reason: path);
+      }
+    });
+
+    test('sem a leitura offline, a leitura sem login volta para a home', () {
+      expect(authRedirect(path: Routes.bibliaLeitura, isLogged: false), Routes.home);
+    });
+  });
 }

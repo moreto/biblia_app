@@ -41,6 +41,13 @@ class DashboardUseCase {
     }
   }
 
+  /// Índice do item da dashboard no menu inferior: o que leva a [Routes.dashboard] ou, se nenhum levar, o primeiro.
+  /// A seleção do menu inferior fica sempre nele (os outros itens abrem outras telas por cima).
+  static int indiceDashboard(List<Menu> menus) {
+    final indice = menus.indexWhere((menu) => menu.menuRota == Routes.dashboard);
+    return indice < 0 ? 0 : indice;
+  }
+
   static bool contemMensagens(Menu menu) =>
       menu.menuRota == Routes.mensagemLista || (menu.children ?? const []).any(contemMensagens);
 

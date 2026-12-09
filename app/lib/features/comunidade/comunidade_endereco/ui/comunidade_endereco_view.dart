@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
@@ -101,20 +102,13 @@ class ComunidadeEnderecoView extends StatelessWidget {
     final selecionada = viewModel.selecionada?.comunidade.comuId;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: DropdownButtonFormField<int>(
-        key: ValueKey(selecionada),
-        initialValue: selecionada,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: strings.translate('comunidade'),
-          prefixIcon: icone(ComunidadeView.iconeComunidade, Icons.groups_outlined),
-        ),
-        items: [
+      child: CampoLista<int?>(
+        rotulo: strings.translate('comunidade'),
+        valor: selecionada,
+        decoration: InputDecoration(prefixIcon: icone(ComunidadeView.iconeComunidade, Icons.groups_outlined)),
+        opcoes: [
           for (final resumo in viewModel.comunidades ?? const [])
-            DropdownMenuItem(
-              value: resumo.comunidade.comuId,
-              child: Text(resumo.comunidade.comuNome, overflow: TextOverflow.ellipsis),
-            ),
+            OpcaoLista<int?>(resumo.comunidade.comuId, resumo.comunidade.comuNome),
         ],
         onChanged: viewModel.ocupado ? null : (comuId) => comuId == null ? null : viewModel.selecionar(comuId),
       ),

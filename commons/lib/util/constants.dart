@@ -35,6 +35,9 @@ const String kReadingHighlights = 'readingHighlights';
 
 /// Tema só da leitura: `sistema` (o mesmo do app), `claro`, `creme` ou `escuro`.
 const String kReadingTheme = 'readingTheme';
+
+/// E-mail lembrado na tela de login (check "Lembrar e-mail"); sem a chave, o check começa desmarcado.
+const String kSavedLoginEmail = 'savedLoginEmail';
 const String kReadingBrightness = 'readingBrightness';
 const String kReadingHighlightColor = 'readingHighlightColor';
 
@@ -46,6 +49,23 @@ const String kReadingNotes = 'readingNotes';
 
 /// Tags das anotações da leitura (lista em JSON).
 const String kReadingTags = 'readingTags';
+
+/// Capítulos com marca-texto ou anotações alterados no aparelho e ainda não enviados à API (lista em JSON de
+/// `versaId:livrId:capiNumero`).
+const String kReadingSyncPending = 'readingSyncPending';
+
+/// `true` quando as tags foram alteradas no aparelho e ainda não foram enviadas à API.
+const String kReadingSyncTagsPending = 'readingSyncTagsPending';
+
+/// `usuaId` dono das marcações da leitura guardadas no aparelho (o último que sincronizou).
+const String kReadingSyncUser = 'readingSyncUser';
+
+/// `usuaId` do último usuário que entrou no aparelho: com uma versão baixada, libera a leitura offline sem login.
+/// Apagado no logoff.
+const String kOfflineAccessUser = 'offlineAccessUser';
+
+/// Hora do lembrete diário de leitura (`HH:mm`); ausente desliga o lembrete.
+const String kReadingReminder = 'readingReminder';
 
 // log values
 const String kApp = 'Bbl App';

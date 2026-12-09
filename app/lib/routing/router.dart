@@ -3,6 +3,7 @@ import 'package:commons/commons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/acesso_offline.dart';
 import '../config/dependencies.dart';
 import '../features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import 'auth_guard.dart';
@@ -30,6 +31,7 @@ GoRouter router() => GoRouter(
       path: state.uri.path,
       isLogged: AuthSession.instance.isLogged,
       apresentacaoPendente: locator<ApresentacaoUseCase>().pendente,
+      leituraOffline: locator<AcessoOffline>().disponivel,
     );
   },
   // refreshListenable: authRepository,

@@ -3,6 +3,9 @@ import 'package:app/features/biblia/biblia_leitura/versiculo_indicacao/use_case/
 import 'package:app/features/biblia/biblia_leitura/versiculo_indicacao/use_case/versiculo_indicacao_usuario_usecase.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:commons/commons.dart';
+
+import '../../config/acesso_offline.dart';
 import '../../config/anotacao_leitura.dart';
 import '../../config/app_config.dart';
 import '../../config/brilho_tela.dart';
@@ -45,6 +48,14 @@ import '../../features/historico_leitura/repository/historico_leitura_repository
 import '../../features/historico_leitura/ui/historico_leitura_view.dart';
 import '../../features/historico_leitura/ui/historico_leitura_viewmodel.dart';
 import '../../features/historico_leitura/use_case/historico_leitura_usecase.dart';
+import '../../features/anotacoes/ui/minhas_anotacoes_view.dart';
+import '../../features/anotacoes/ui/minhas_anotacoes_viewmodel.dart';
+import '../../features/anotacoes/use_case/minhas_anotacoes_usecase.dart';
+import '../../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
+import '../../features/biblia/busca_biblia/repository/busca_biblia_repository.dart';
+import '../../features/biblia/busca_biblia/ui/busca_biblia_view.dart';
+import '../../features/biblia/busca_biblia/ui/busca_biblia_viewmodel.dart';
+import '../../features/biblia/busca_biblia/use_case/busca_biblia_usecase.dart';
 import '../routes.dart';
 
 class BibliaRouter {
@@ -52,6 +63,7 @@ class BibliaRouter {
     GoRoute(
       path: Routes.bibliaLeitura,
       builder: (context, state) {
+        final acessoOffline = locator<AcessoOffline>();
         final viewModel = BibliaLeituraViewmodel(
           bibliaLeituraUseCase: BibliaLeituraUseCase(
             bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
@@ -61,16 +73,21 @@ class BibliaRouter {
             brilhoTela: const BrilhoTelaAparelho(),
             dicionarioUseCase: DicionarioUseCase(dicionarioRepository: locator<DicionarioRepository>()),
             narracaoVoz: NarracaoVozAparelho(),
-            marcaTextoArmazenamento: MarcaTextoArmazenamentoLocal(),
-            anotacaoArmazenamento: AnotacaoArmazenamentoLocal(),
+            marcaTextoArmazenamento: locator<MarcaTextoArmazenamento>(),
+            anotacaoArmazenamento: locator<AnotacaoArmazenamento>(),
             compartilhamento: const CompartilhamentoSistema(),
             orientacaoTela: const OrientacaoTelaSistema(),
+            // Leitura offline sem login: o usuário guardado no aparelho libera progresso e marcações.
+            estaLogado: () => acessoOffline.usuaId != null,
+            comSessao: () => AuthSession.instance.isLogged,
           ),
           versiculoIndicacaoUseCase: VersiculoIndicacaoUseCase(
             versiculoIndicacaoRepository: locator<VersiculoIndicacaoRepository>(),
+            usuarioLogado: () => acessoOffline.usuaId,
           ),
           versiculoReacaoUseCase: VersiculoReacaoUseCase(
             versiculoReacaoRepository: locator<VersiculoReacaoRepository>(),
+            usuarioLogado: () => acessoOffline.usuaId,
           ),
           versiculoIndicacaoUsuarioUseCase: VersiculoIndicacaoUsuarioUseCase(
             versiculoIndicacaoUsuarioRepository: locator<VersiculoIndicacaoUsuarioRepository>(),
@@ -78,6 +95,8 @@ class BibliaRouter {
           leituraOfflineUseCase: LeituraOfflineUseCase(
             leituraOfflineRepository: locator<LeituraOfflineRepository>(),
             sincronizacao: locator<LeituraSincronizacao>(),
+            sessaoAtiva: () => AuthSession.instance.isLogged,
+            aoMudarVersoes: acessoOffline.atualizarVersoes,
           ),
           // Abertura direta num versículo (ex.: a partir dos versículos de um renomado).
           destino: LeituraDestino.fromQuery(state.uri.queryParameters),
@@ -127,6 +146,7 @@ class BibliaRouter {
           renomado: extra is RenomadoModel ? extra : null,
           versiculoRenomadoUseCase: VersiculoRenomadoUseCase(
             versiculoRenomadoRepository: locator<VersiculoRenomadoRepository>(),
+            compartilhamento: const CompartilhamentoSistema(),
             bibliaLeituraUseCase: BibliaLeituraUseCase(
               bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
               versaoPreferencia: locator<AppConfig>(),
@@ -142,6 +162,7 @@ class BibliaRouter {
         viewModel: VersiculoIndicadoViewmodel(
           versiculoIndicadoUseCase: VersiculoIndicadoUseCase(
             versiculoIndicadoRepository: locator<VersiculoIndicadoRepository>(),
+            compartilhamento: const CompartilhamentoSistema(),
           ),
         ),
       ),
@@ -152,6 +173,32 @@ class BibliaRouter {
         viewModel: HistoricoLeituraViewmodel(
           historicoLeituraUseCase: HistoricoLeituraUseCase(
             historicoLeituraRepository: locator<HistoricoLeituraRepository>(),
+            bibliaLeituraUseCase: BibliaLeituraUseCase(
+              bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
+              versaoPreferencia: locator<AppConfig>(),
+            ),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: Routes.minhasAnotacoes,
+      builder: (context, state) => MinhasAnotacoesView(
+        viewModel: MinhasAnotacoesViewmodel(
+          minhasAnotacoesUseCase: MinhasAnotacoesUseCase(
+            anotacaoArmazenamento: locator<AnotacaoArmazenamento>(),
+            bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
+            sincronizacao: locator<MarcacaoSincronizacao>(),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: Routes.buscaBiblia,
+      builder: (context, state) => BuscaBibliaView(
+        viewModel: BuscaBibliaViewmodel(
+          buscaBibliaUseCase: BuscaBibliaUseCase(
+            buscaBibliaRepository: locator<BuscaBibliaRepository>(),
             bibliaLeituraUseCase: BibliaLeituraUseCase(
               bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
               versaoPreferencia: locator<AppConfig>(),

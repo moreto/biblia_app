@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,19 +73,13 @@ class _ConfiguracaoItemFormDialogState extends State<ConfiguracaoItemFormDialog>
       onSave: _confirmar,
       fields: [
         if (!isNovo) Text('${strings.translate('codigo')}: ${widget.item!.citeId}'),
-        DropdownButtonFormField<int>(
-          initialValue: _confId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: strings.translate('configuracao')),
-          items: widget.configuracoes
-              .where((configuracao) => configuracao.confId != null)
-              .map(
-                (configuracao) => DropdownMenuItem<int>(
-                  value: configuracao.confId,
-                  child: Text(configuracao.confNome, overflow: TextOverflow.ellipsis),
-                ),
-              )
-              .toList(growable: false),
+        CampoLista<int?>(
+          rotulo: strings.translate('configuracao'),
+          valor: _confId,
+          opcoes: [
+            for (final configuracao in widget.configuracoes)
+              if (configuracao.confId != null) OpcaoLista(configuracao.confId, configuracao.confNome),
+          ],
           onChanged: (value) {
             if (value != null) setState(() => _confId = value);
           },

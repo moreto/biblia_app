@@ -274,7 +274,7 @@ void main() {
       expect(find.text('consentimentoPoliticaPrivacidade'), findsOneWidget);
       expect(find.text('consentimentoDadosReligiosos'), findsOneWidget);
       expect(find.text('consentimentoPendente'), findsNWidgets(3));
-      expect(find.text('aceitarTodos'), findsOneWidget);
+      expect(find.byTooltip('aceitarTodos'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, 'aceitar').first);
       await tester.pumpAndSettle();
@@ -286,13 +286,13 @@ void main() {
 
     testWidgets('"aceitar todos" aceita os pendentes e some; aviso de em dia', (tester) async {
       await montar(tester, criar());
-      await tester.tap(find.text('aceitarTodos'));
+      await tester.tap(find.byTooltip('aceitarTodos'));
       await tester.pumpAndSettle();
 
       expect(repository.aceites, ['termosUso', 'politicaPrivacidade', 'dadosReligiosos']);
       expect(find.text('consentimentosEmDia'), findsOneWidget);
       expect(find.text('consentimentoPendente'), findsNothing);
-      expect(find.text('aceitarTodos'), findsNothing);
+      expect(find.byTooltip('aceitarTodos'), findsNothing);
     });
 
     testWidgets('revogar pede confirmação (com aviso de dados religiosos) e grava', (tester) async {

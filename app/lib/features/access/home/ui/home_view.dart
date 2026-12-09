@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../config/app_config.dart';
 import '../../../../../config/dialog_sheet.dart';
+import '../../../../../config/idioma_preferencia.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../routing/routes.dart';
 import '../../../dashboard/widgets/musica/ui/musica_view.dart';
@@ -16,7 +17,9 @@ import '../widgets/funcionalidade/ui/funcionalidade_view.dart';
 import '../widgets/funcionalidade/ui/funcionalidade_viewmodel.dart';
 import 'home_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
+import 'package:app/config/campo_lista.dart';
+import 'package:app/config/leitura_offline_atalho.dart';
+import 'package:app/config/tema_seletor.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class HomeView extends StatefulWidget {
@@ -65,13 +68,18 @@ class _HomeViewState extends State<HomeView> {
             onPressed: () => context.push(Routes.apresentacao),
             icon: const Icon(Icons.info_outline),
           ),
-          const OrientationButton(),
           const ThemeModeButton(),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Leitura offline: o usuário já entrou e baixou uma versão, então lê sem login (e sem conexão).
+          LeituraOfflineAtalho(
+            acessoOffline: widget.viewModel.acessoOffline,
+            padding: const EdgeInsets.only(bottom: 16),
+            sempreVisivel: true,
+          ),
           // Mesmos cards da dashboard, na mesma ordem, antes das funcionalidades.
           OracaoView(viewModel: widget.oracaoViewModel),
           const SizedBox(height: 16),
@@ -148,45 +156,18 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Widget _themeControl(BuildContext context) {
-    final strings = AppLocalizations.of(context);
-    return SegmentedButton<ThemeMode>(
-      expandedInsets: EdgeInsets.zero,
-      segments: [
-        ButtonSegment(
-          value: ThemeMode.system,
-          icon: Icon(Icons.brightness_auto_outlined),
-          label: Text(strings.translate('sistema')),
-        ),
-        ButtonSegment(
-          value: ThemeMode.light,
-          icon: Icon(Icons.light_mode_outlined),
-          label: Text(strings.translate('claro')),
-        ),
-        ButtonSegment(
-          value: ThemeMode.dark,
-          icon: Icon(Icons.dark_mode_outlined),
-          label: Text(strings.translate('escuro')),
-        ),
-      ],
-      selected: {context.watch<AppConfig>().mode},
-      onSelectionChanged: (selection) {
-        context.read<AppConfig>().setMode(selection.first);
-      },
-    );
+    return TemaSeletor(selecionado: context.watch<AppConfig>().tema, onEscolher: context.read<AppConfig>().setTema);
   }
 
   Widget _localeControl(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    return DropdownButtonFormField<Locale?>(
-      initialValue: context.watch<AppConfig>().locale,
-      decoration: InputDecoration(labelText: strings.translate('idioma')),
-      items: [
-        DropdownMenuItem(value: null, child: Text(strings.translate('sistema'))),
-        DropdownMenuItem(value: Locale('pt', 'BR'), child: Text('Português')),
-        DropdownMenuItem(value: Locale('es', 'ES'), child: Text('Español')),
-        DropdownMenuItem(value: Locale('en', 'US'), child: Text('English')),
+    return ListaOpcoes<Locale?>(
+      selecionado: context.watch<AppConfig>().locale,
+      opcoes: [
+        OpcaoLista(null, strings.translate('sistema')),
+        for (final idioma in kIdiomas) OpcaoLista(idioma.locale, idioma.nome),
       ],
-      onChanged: context.read<AppConfig>().setLocale,
+      onEscolher: context.read<AppConfig>().setLocale,
     );
   }
 }

@@ -16,6 +16,18 @@ class CompartilharTrechoSheet extends StatefulWidget {
   final String referencia;
   final void Function(String mensagem) onCompartilhar;
 
+  /// Abre o sheet "Compartilhar" (o mesmo da leitura) para o [texto] com a [referencia].
+  static Future<void> abrir(
+    BuildContext context, {
+    required String texto,
+    required String referencia,
+    required void Function(String mensagem) onCompartilhar,
+  }) => DialogSheet.show<void>(
+    context,
+    titulo: AppLocalizations.of(context).translate('compartilhar'),
+    conteudo: CompartilharTrechoSheet(texto: texto, referencia: referencia, onCompartilhar: onCompartilhar),
+  );
+
   @override
   State<CompartilharTrechoSheet> createState() => _CompartilharTrechoSheetState();
 }

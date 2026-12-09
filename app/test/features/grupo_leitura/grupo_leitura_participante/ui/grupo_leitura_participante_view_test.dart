@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/data/model/leitura/leitura_participante_model.dart';
 import 'package:app/data/model/usuario/usuario_resumo_model.dart';
 import 'package:app/features/grupo_leitura/grupo_leitura/use_case/grupo_leitura_usecase.dart';
@@ -5,7 +6,6 @@ import 'package:app/features/grupo_leitura/grupo_leitura_participante/ui/grupo_l
 import 'package:app/features/grupo_leitura/grupo_leitura_participante/ui/grupo_leitura_participante_viewmodel.dart';
 import 'package:app/features/grupo_leitura/grupo_leitura_participante/use_case/grupo_leitura_participante_usecase.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../grupo_leitura_fakes.dart';
@@ -126,7 +126,7 @@ void main() {
       repository = FakeGrupoLeituraParticipanteRepository({1: []});
       await pump(tester);
       expect(find.text('nenhumParticipante'), findsOneWidget);
-      expect(find.byType(DropdownButtonFormField<int>), findsOneWidget);
+      expect(find.byType(CampoLista<int?>), findsOneWidget);
     });
   });
 }

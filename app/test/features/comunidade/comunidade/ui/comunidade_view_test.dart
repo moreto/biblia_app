@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/data/model/comunidade/comunidade_contato_model.dart';
 import 'package:app/data/model/comunidade/comunidade_denominacao_model.dart';
@@ -318,7 +319,7 @@ void main() {
   }
 
   Future<void> escolher(WidgetTester tester, String rotulo, String opcao) async {
-    await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, rotulo));
+    await tester.tap(find.widgetWithText(CampoLista<int?>, rotulo));
     await tester.pumpAndSettle();
     await tester.tap(find.text(opcao).last);
     await tester.pumpAndSettle();
@@ -503,7 +504,7 @@ void main() {
       expect(find.widgetWithText(Tab, 'minhasComunidades'), findsOneWidget);
       expect(find.text('Paróquia Matriz'), findsOneWidget);
       expect(find.text('Paróquia · Católica'), findsOneWidget);
-      expect(find.text('novaComunidade'), findsOneWidget);
+      expect(find.byTooltip('novaComunidade'), findsOneWidget);
     });
 
     testWidgets('a aba "Endereços" carrega só ao ser aberta, na primeira comunidade, com "Novo endereço"', (
@@ -517,8 +518,8 @@ void main() {
 
       expect(enderecos.consultas, [_grupo.comuId], reason: '"Grupo de Oração" vem primeiro, por nome');
       expect(find.text('nenhumEnderecoCadastrado'), findsOneWidget);
-      expect(find.text('novoEndereco'), findsOneWidget);
-      expect(find.text('novaComunidade'), findsNothing);
+      expect(find.byTooltip('novoEndereco'), findsOneWidget);
+      expect(find.byTooltip('novaComunidade'), findsNothing);
     });
 
     testWidgets('"Endereços" no menu da comunidade abre a aba com ela selecionada', (tester) async {
@@ -540,7 +541,7 @@ void main() {
       await montar(tester, criar(_FakeComunidadeRepository([_matriz])), enderecos: enderecos);
       await abrirAba(tester, 'enderecos');
 
-      await tester.tap(find.text('novoEndereco'));
+      await tester.tap(find.byTooltip('novoEndereco'));
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'cep'), '01310100');
       await tester.enterText(find.widgetWithText(TextField, 'logradouro'), 'Avenida Paulista');
@@ -548,11 +549,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('municipioObrigatorio'), findsOneWidget, reason: 'falta o município');
 
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'estado'));
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'estado'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('SP · São Paulo').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'municipio'));
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'municipio'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('São Paulo').last);
       await tester.pumpAndSettle();
@@ -610,7 +611,7 @@ void main() {
 
       expect(contatos.consultas, [_grupo.comuId], reason: '"Grupo de Oração" vem primeiro, por nome');
       expect(find.text('nenhumContatoCadastrado'), findsOneWidget);
-      expect(find.text('novoContato'), findsOneWidget);
+      expect(find.byTooltip('novoContato'), findsOneWidget);
     });
 
     testWidgets('"Contatos" no menu da comunidade abre a aba com ela selecionada', (tester) async {
@@ -631,7 +632,7 @@ void main() {
       await montar(tester, criar(_FakeComunidadeRepository([_matriz])), contatos: contatos);
       await abrirAba(tester, 'contatos');
 
-      await tester.tap(find.text('novoContato'));
+      await tester.tap(find.byTooltip('novoContato'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('salvar')); // o formulário rola no sheet
       await tester.tap(find.text('salvar'));
@@ -687,7 +688,7 @@ void main() {
 
       expect(usuarios.consultas, [1]);
       expect(find.text('Ana Souza'), findsOneWidget);
-      expect(find.text('adicionarUsuario'), findsOneWidget, reason: 'botão inferior da aba');
+      expect(find.byTooltip('adicionarUsuario'), findsOneWidget, reason: 'botão inferior da aba');
     });
 
     testWidgets('remover usuário pede confirmação, remove e mostra SnackBar', (tester) async {
@@ -740,7 +741,7 @@ void main() {
       final repository = _FakeComunidadeRepository([_matriz]);
       await montar(tester, criar(repository));
 
-      await tester.tap(find.text('novaComunidade'));
+      await tester.tap(find.byTooltip('novaComunidade'));
       await tester.pumpAndSettle();
       expect(find.byType(DialogBottomSheetMainBody), findsOneWidget);
 

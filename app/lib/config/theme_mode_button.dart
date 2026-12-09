@@ -3,24 +3,37 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_config.dart';
+import 'campo_lista.dart';
+import 'leitura_preferencia.dart';
+import 'tema_seletor.dart';
 
-/// Botão para as `actions` das AppBars que alterna entre tema claro e escuro.
+/// Botão para as `actions` das AppBars que abre a listagem dos temas do app (sistema, claro, creme e escuro)
+/// num `DialogBottomSheet` ([escolherOpcao]).
 ///
-/// Considera o brilho efetivo da tela (inclusive quando o modo é `system`)
-/// e grava o modo oposto em [AppConfig]. O ícone e o tooltip indicam o modo
-/// que será aplicado ao tocar.
+/// O ícone mostra o tema atual, que fica marcado na listagem; a escolha é gravada em [AppConfig] e vale na hora.
 class ThemeModeButton extends StatelessWidget {
   const ThemeModeButton({super.key});
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Sem o provider acima (telas montadas isoladas, como nos testes), mostra o do sistema.
+    final atual = context.watch<AppConfig?>()?.tema ?? TemaApp.sistema;
 
     return IconButton(
-      tooltip: strings.translate(isDark ? 'claro' : 'escuro'),
-      icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-      onPressed: () => context.read<AppConfig>().setMode(isDark ? ThemeMode.light : ThemeMode.dark),
+      tooltip: strings.translate('tema'),
+      icon: Icon(atual.icone),
+      onPressed: () async {
+        final escolha = await escolherOpcao<TemaApp>(
+          context,
+          titulo: strings.translate('tema'),
+          opcoes: [
+            for (final tema in TemaApp.values) OpcaoLista(tema, strings.translate(tema.chave), icone: Icon(tema.icone)),
+          ],
+          selecionado: atual,
+        );
+        if (escolha != null && context.mounted) context.read<AppConfig>().setTema(escolha.valor);
+      },
     );
   }
 }

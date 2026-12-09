@@ -1,4 +1,6 @@
 import 'package:app/config/icons_map.dart';
+import 'package:app/config/leitura_preferencia.dart';
+import 'package:app/config/tema_preferencia.dart';
 import 'package:app/features/access/apresentacao/repository/apresentacao_repository.dart';
 import 'package:app/features/access/apresentacao/ui/apresentacao_view.dart';
 import 'package:app/features/access/apresentacao/ui/apresentacao_viewmodel.dart';
@@ -28,6 +30,15 @@ class _FakeApresentacaoRepository implements ApresentacaoRepository {
     if (erro) throw Exception('storage');
     marcada = true;
   }
+}
+
+/// Tema em memória.
+class _FakeTemaPreferencia implements TemaPreferencia {
+  @override
+  TemaApp tema = TemaApp.sistema;
+
+  @override
+  void setTema(TemaApp tema) => this.tema = tema;
 }
 
 class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -94,6 +105,22 @@ void main() {
       expect(logado.slides, ApresentacaoUseCase.recursos);
     });
 
+    test('o tema só é oferecido com a preferência; escolher grava o modo', () {
+      final semPreferencia = ApresentacaoUseCase(apresentacaoRepository: _FakeApresentacaoRepository());
+      expect(semPreferencia.mostrarTema, isFalse);
+      expect(semPreferencia.tema, TemaApp.sistema);
+
+      final preferencia = _FakeTemaPreferencia();
+      final useCase = ApresentacaoUseCase(
+        apresentacaoRepository: _FakeApresentacaoRepository(),
+        temaPreferencia: preferencia,
+      );
+      expect(useCase.mostrarTema, isTrue);
+      useCase.escolherTema(TemaApp.creme);
+      expect(preferencia.tema, TemaApp.creme);
+      expect(useCase.tema, TemaApp.creme);
+    });
+
     test('ícones das telas estão mapeados', () {
       for (final slide in [...ApresentacaoUseCase.recursos, ApresentacaoUseCase.conta]) {
         expect(IconsMap.mdiIcons[slide.icone], isNotNull, reason: slide.icone);
@@ -103,10 +130,16 @@ void main() {
 
   group('ApresentacaoView', () {
     late _FakeApresentacaoRepository repository;
+    late _FakeTemaPreferencia temaPreferencia;
 
     Future<void> montar(WidgetTester tester, {bool logado = false}) async {
       repository = _FakeApresentacaoRepository();
-      final useCase = ApresentacaoUseCase(apresentacaoRepository: repository, usuarioLogado: () => logado);
+      temaPreferencia = _FakeTemaPreferencia();
+      final useCase = ApresentacaoUseCase(
+        apresentacaoRepository: repository,
+        temaPreferencia: temaPreferencia,
+        usuarioLogado: () => logado,
+      );
       await useCase.carregar();
 
       final router = GoRouter(
@@ -148,6 +181,25 @@ void main() {
       await tester.tap(find.text('proximo'));
       await tester.pumpAndSettle();
       expect(find.text('apresentacaoLeitura'), findsOneWidget);
+    });
+
+    testWidgets('a primeira tela escolhe o tema; as outras não mostram a escolha', (tester) async {
+      await montar(tester);
+      expect(find.text('tema'), findsOneWidget);
+      expect(find.byType(SegmentedButton<TemaApp>), findsOneWidget);
+
+      for (final chave in ['sistema', 'claro', 'creme', 'escuro']) {
+        expect(find.text(chave), findsOneWidget);
+      }
+      await tester.tap(find.text('creme'));
+      await tester.pumpAndSettle();
+      expect(temaPreferencia.tema, TemaApp.creme);
+      final selecionado = tester.widget<SegmentedButton<TemaApp>>(find.byType(SegmentedButton<TemaApp>)).selected;
+      expect(selecionado, {TemaApp.creme});
+
+      await tester.tap(find.text('proximo'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SegmentedButton<TemaApp>), findsNothing);
     });
 
     testWidgets('pular grava a marcação e vai para a home', (tester) async {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:service/service.dart';
 
 import '../../../../../data/model/versiculo/versiculo_model.dart';
+import '../../../../biblia/biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
 import 'versiculo_viewmodel.dart';
 import 'widgets/versiculo_comentario_dialog.dart';
 
@@ -18,6 +19,8 @@ import 'widgets/versiculo_comentario_dialog.dart';
 ///   "desmarcar" grava direto (`/v1/versiculo-reacao`). O comentário gravado aparece no card, com [iconeComentario].
 ///   Erro ao gravar mostra um SnackBar. Sem reação ([VersiculoViewmodel.permiteLido] falso, na home antes do login)
 ///   o botão não aparece.
+/// - "Compartilhar" (com [VersiculoViewmodel.permiteCompartilhar]): o sheet da leitura, com a mensagem opcional, e o
+///   compartilhamento do sistema.
 /// - Erro sem versículo carregado: mensagem traduzida e "Tentar novamente". Erro em um novo sorteio
 ///   mantém o versículo atual e mostra um SnackBar.
 ///
@@ -176,10 +179,24 @@ class _VersiculoViewState extends State<VersiculoView> {
           ),
         ],
         Row(
-          // Sem a reação de leitura (home, antes do login) só "Outro versículo", à direita.
-          mainAxisAlignment: widget.viewModel.permiteLido ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+          // Sem a reação de leitura nem o compartilhamento, só "Outro versículo", à direita.
+          mainAxisAlignment: widget.viewModel.permiteLido || widget.viewModel.permiteCompartilhar
+              ? MainAxisAlignment.spaceBetween
+              : MainAxisAlignment.end,
           children: [
-            if (widget.viewModel.permiteLido) _botaoLido(strings, bloqueado: sorteando),
+            if (widget.viewModel.permiteLido || widget.viewModel.permiteCompartilhar)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.viewModel.permiteLido) _botaoLido(strings, bloqueado: sorteando),
+                  if (widget.viewModel.permiteCompartilhar)
+                    IconButton(
+                      tooltip: strings.translate('compartilhar'),
+                      onPressed: sorteando ? null : () => _compartilhar(versiculo),
+                      icon: const Icon(Icons.share_outlined),
+                    ),
+                ],
+              ),
             TextButton.icon(
               onPressed: sorteando ? null : command.execute,
               icon: sorteando
@@ -212,6 +229,14 @@ class _VersiculoViewState extends State<VersiculoView> {
           : _icone(VersiculoView.iconeLido, Icons.check_circle, color: Theme.of(context).colorScheme.primary),
     );
   }
+
+  /// Sheet da mensagem opcional (o mesmo da leitura) e, ao confirmar, o compartilhamento do sistema.
+  Future<void> _compartilhar(VersiculoModel versiculo) => CompartilharTrechoSheet.abrir(
+    context,
+    texto: versiculo.versTexto,
+    referencia: widget.viewModel.referencia(versiculo),
+    onCompartilhar: (mensagem) => widget.viewModel.compartilhar(versiculo, mensagem: mensagem),
+  );
 
   /// Ao marcar como lido pede o comentário (cancelar não grava); ao desmarcar grava direto.
   Future<void> _alternarLido() async {

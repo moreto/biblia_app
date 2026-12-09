@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import 'loggof_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class LoggofView extends StatelessWidget {
@@ -18,10 +17,7 @@ class LoggofView extends StatelessWidget {
     final strings = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.translate('encerrarSessao')),
-        actions: const [OrientationButton(), ThemeModeButton()],
-      ),
+      appBar: AppBar(title: Text(strings.translate('encerrarSessao')), actions: const [ThemeModeButton()]),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

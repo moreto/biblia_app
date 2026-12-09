@@ -25,6 +25,7 @@ class BibliaLeituraRepositoryOffline extends OfflineBase implements BibliaLeitur
     required super.conectividade,
     required super.sincronizacao,
     super.usuarioLogado,
+    super.apiDisponivel,
     super.agora,
   });
 
@@ -61,7 +62,7 @@ class BibliaLeituraRepositoryOffline extends OfflineBase implements BibliaLeitur
   @override
   Future<Result<List<CapituloLidoModel>>> lidos(int versaId) async {
     final usuaId = usuarioLogado();
-    if (usuaId == null) return api.lidos(versaId);
+    if (usuaId == null) return remoto(() => api.lidos(versaId));
 
     final chave = LeituraLocalStore.chaveLidos(usuaId, versaId);
     final result = await listaComCache(chave, () => api.lidos(versaId), CapituloLidoModel.fromJson, (l) => l.toJson());
@@ -141,7 +142,7 @@ class BibliaLeituraRepositoryOffline extends OfflineBase implements BibliaLeitur
         ? null
         : await local(() => store.versiculosDoCapitulo(versaId, livrId, capiNumero));
     if (usuaId == null || versiculos == null || versiculos.isEmpty) {
-      return api.marcarCapitulo(versaId, livrId, capiNumero, lido: lido);
+      return remoto(() => api.marcarCapitulo(versaId, livrId, capiNumero, lido: lido));
     }
 
     final gravou = await local(
@@ -154,7 +155,7 @@ class BibliaLeituraRepositoryOffline extends OfflineBase implements BibliaLeitur
           )
           .then((_) => true),
     );
-    if (gravou == null) return api.marcarCapitulo(versaId, livrId, capiNumero, lido: lido);
+    if (gravou == null) return remoto(() => api.marcarCapitulo(versaId, livrId, capiNumero, lido: lido));
 
     sincronizacao.agendar();
     return Result.ok(versiculos.length);
@@ -163,7 +164,7 @@ class BibliaLeituraRepositoryOffline extends OfflineBase implements BibliaLeitur
   @override
   Future<Result<List<VersiculoReacaoModel>>> reacoesCapitulo(int versaId, int livrId, int capiNumero) async {
     final usuaId = usuarioLogado();
-    if (usuaId == null) return api.reacoesCapitulo(versaId, livrId, capiNumero);
+    if (usuaId == null) return remoto(() => api.reacoesCapitulo(versaId, livrId, capiNumero));
 
     final inicio = agoraMs;
     final result = await remoto(() => api.reacoesCapitulo(versaId, livrId, capiNumero));

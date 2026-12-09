@@ -1,5 +1,6 @@
+import '../../biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
+
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
@@ -55,6 +56,14 @@ class VersiculoIndicadoView extends StatefulWidget {
 
 class _VersiculoIndicadoViewState extends State<VersiculoIndicadoView> {
   VersiculoIndicadoViewmodel get _vm => widget.viewModel;
+
+  /// Sheet da mensagem opcional (o mesmo da leitura) e, ao confirmar, o compartilhamento do sistema.
+  Future<void> _compartilhar(VersiculoIndicadoModel indicacao) => CompartilharTrechoSheet.abrir(
+    context,
+    texto: indicacao.versTexto,
+    referencia: _vm.referencia(indicacao),
+    onCompartilhar: (mensagem) => _vm.compartilhar(indicacao, mensagem: mensagem),
+  );
 
   @override
   void initState() {
@@ -138,7 +147,6 @@ class _VersiculoIndicadoViewState extends State<VersiculoIndicadoView> {
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: command.running ? null : command.execute,
@@ -285,14 +293,25 @@ class _VersiculoIndicadoViewState extends State<VersiculoIndicadoView> {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: strings.translate('abrirNaLeitura'),
-                onPressed: () => _abrirLeitura(indicacao),
-                icon: VersiculoIndicadoView.icone(
-                  VersiculoIndicadoView.iconeAbrirLeitura,
-                  Icons.menu_book,
-                  color: scheme.primary,
-                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: strings.translate('abrirNaLeitura'),
+                    onPressed: () => _abrirLeitura(indicacao),
+                    icon: VersiculoIndicadoView.icone(
+                      VersiculoIndicadoView.iconeAbrirLeitura,
+                      Icons.menu_book,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  if (_vm.permiteCompartilhar)
+                    IconButton(
+                      tooltip: strings.translate('compartilhar'),
+                      onPressed: () => _compartilhar(indicacao),
+                      icon: const Icon(Icons.share_outlined),
+                    ),
+                ],
               ),
             ],
           ),

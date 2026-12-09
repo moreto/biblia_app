@@ -2,6 +2,7 @@ import 'package:commons/commons.dart';
 import 'package:intl/intl.dart';
 import 'package:service/service.dart';
 
+import '../../../../config/compartilhamento.dart';
 import '../../../../data/model/biblia/versiculo_indicado_model.dart';
 import '../../biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import '../repository/versiculo_indicado_repository.dart';
@@ -12,13 +13,28 @@ import '../repository/versiculo_indicado_repository.dart';
 /// - quem indicou aparece como "Nome (@usuario)", só o nome ou só "@usuario" ([quemIndicou]);
 /// - a referência mostra a versão ([referencia], ex.: "Mateus 6:34 · BLIVRE");
 /// - tocar abre o versículo na leitura, na versão em que foi indicado ([destino]);
-/// - a data aparece como "dd/MM/yyyy HH:mm" ([data]).
+/// - a data aparece como "dd/MM/yyyy HH:mm" ([data]);
+/// - [compartilhar] manda o versículo com a referência (e a mensagem opcional antes), como na leitura.
 class VersiculoIndicadoUseCase {
-  VersiculoIndicadoUseCase({required this.versiculoIndicadoRepository}) {
+  VersiculoIndicadoUseCase({required this.versiculoIndicadoRepository, this.compartilhamento}) {
     Log.print(super.runtimeType);
   }
 
   final VersiculoIndicadoRepository versiculoIndicadoRepository;
+  final Compartilhamento? compartilhamento;
+
+  bool get compartilhamentoDisponivel => compartilhamento != null;
+
+  /// Abre o compartilhamento do sistema com o versículo; falha só vai para o log.
+  Future<void> compartilhar(VersiculoIndicadoModel indicacao, {String? mensagem}) async {
+    try {
+      await compartilhamento?.compartilhar(
+        BibliaLeituraUseCase.textoCompartilhado(indicacao.versTexto, referencia(indicacao), mensagem: mensagem),
+      );
+    } catch (e) {
+      Log.print('compartilhamento falhou: $e');
+    }
+  }
 
   Future<Result<List<VersiculoIndicadoModel>>> recebidas() async {
     final result = await versiculoIndicadoRepository.recebidas();

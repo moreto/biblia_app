@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/config/command.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
@@ -12,7 +13,6 @@ import 'configuracao_viewmodel.dart';
 import 'widgets/configuracao_form_dialog.dart';
 import 'widgets/configuracao_item_form_dialog.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class ConfiguracaoView extends StatefulWidget {
@@ -327,23 +327,14 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: DropdownButtonFormField<int>(
-            key: ValueKey(selectedConfId),
-            initialValue: selectedConfId,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: strings.translate('configuracao'),
-              border: const OutlineInputBorder(),
-            ),
-            items: configuracoes
-                .where((configuracao) => configuracao.confId != null)
-                .map(
-                  (configuracao) => DropdownMenuItem<int>(
-                    value: configuracao.confId,
-                    child: Text(configuracao.confNome, overflow: TextOverflow.ellipsis),
-                  ),
-                )
-                .toList(growable: false),
+          child: CampoLista<int?>(
+            rotulo: strings.translate('configuracao'),
+            valor: selectedConfId,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            opcoes: [
+              for (final configuracao in configuracoes)
+                if (configuracao.confId != null) OpcaoLista<int?>(configuracao.confId, configuracao.confNome),
+            ],
             onChanged: _saving ? null : widget.viewModel.selectConfiguracao,
           ),
         ),
@@ -370,7 +361,6 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: widget.viewModel.getConfiguracoesCommand.running || widget.viewModel.getItensCommand.running

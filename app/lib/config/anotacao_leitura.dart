@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:commons/commons.dart';
 import 'package:flutter/painting.dart' show Color;
 
+import 'marca_texto.dart' show CapituloVersao, capituloDaChave;
+
 /// Cores das tags. [cor] é o tom base: o chip usa ele bem claro no fundo e cheio na bolinha, o que funciona nos
 /// temas claro e escuro.
 ///
@@ -72,13 +74,16 @@ typedef AnotacaoTrecho = ({
 
 /// Onde ficam as anotações da leitura (por versão e capítulo, como o marca-texto) e as tags.
 ///
-/// Ficam no aparelho (não sincronizam entre aparelhos) e valem com ou sem login.
+/// Ficam no aparelho e valem com ou sem login; com login, a `MarcacaoSincronizacao` as envia à API.
 abstract interface class AnotacaoArmazenamento {
   /// Anotações do capítulo; lista vazia se não houver.
   Future<List<AnotacaoTrecho>> doCapitulo(int versaId, int livrId, int capiNumero);
 
   /// Substitui as anotações do capítulo (lista vazia apaga).
   Future<void> salvarCapitulo(int versaId, int livrId, int capiNumero, List<AnotacaoTrecho> anotacoes);
+
+  /// Capítulos com anotações no aparelho.
+  Future<List<CapituloVersao>> capitulos();
 
   /// Tags criadas pelo usuário.
   Future<List<TagLeitura>> tags();
@@ -105,6 +110,11 @@ class AnotacaoArmazenamentoLocal implements AnotacaoArmazenamento {
     if (anotacoes.isEmpty) return _storage.deleteSecureDataByKey(key);
     return _storage.writeSecureData(SecureStorageModel(key, codificar(anotacoes)));
   }
+
+  @override
+  Future<List<CapituloVersao>> capitulos() async => [
+    for (final chave in await _storage.readAllSecureData()) ?capituloDaChave(chave, kReadingNotes),
+  ];
 
   @override
   Future<List<TagLeitura>> tags() async => decodificarTags(await _storage.readSecureData(kReadingTags));

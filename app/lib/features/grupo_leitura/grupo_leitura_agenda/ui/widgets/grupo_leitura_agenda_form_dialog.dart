@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -155,21 +156,13 @@ class _GrupoLeituraAgendaFormDialogState extends State<GrupoLeituraAgendaFormDia
     required ValueChanged<int?> onChanged,
   }) {
     final strings = AppLocalizations.of(context);
-    return DropdownButtonFormField<int?>(
-      key: ValueKey('$rotulo-$valor-$habilitado'),
-      initialValue: valor,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: strings.translate(rotulo),
-        prefixIcon: GrupoLeituraView.icone(icone, fallback),
-      ),
-      items: [
-        DropdownMenuItem<int?>(value: null, child: Text(strings.translate('naoInformado'))),
-        for (final opcao in opcoes)
-          DropdownMenuItem<int?>(
-            value: opcao.chave,
-            child: Text(strings.translate(opcao.rotulo), overflow: TextOverflow.ellipsis),
-          ),
+    return CampoLista<int?>(
+      rotulo: strings.translate(rotulo),
+      valor: valor,
+      decoration: InputDecoration(prefixIcon: GrupoLeituraView.icone(icone, fallback)),
+      opcoes: [
+        OpcaoLista(null, strings.translate('naoInformado')),
+        for (final opcao in opcoes) OpcaoLista(opcao.chave, strings.translate(opcao.rotulo)),
       ],
       onChanged: habilitado ? onChanged : null,
     );

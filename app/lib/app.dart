@@ -4,6 +4,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'config/app_config.dart';
+import 'config/aviso_conexao.dart';
+import 'config/dependencies.dart';
+import 'data/local/conectividade.dart';
 import 'config/leitura_preferencia.dart';
 import 'config/providers.dart';
 import 'l10n/app_localizations.dart';
@@ -35,6 +38,9 @@ class MyApp extends StatelessWidget {
               GlobalCupertinoLocalizations.delegate,
             ],
             routerConfig: _appRouter,
+            // Aviso de "sem conexão" por cima de todas as telas.
+            builder: (context, child) =>
+                AvisoConexao(conectividade: locator<Conectividade>(), child: child ?? const SizedBox.shrink()),
           );
         },
       ),

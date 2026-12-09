@@ -1,4 +1,5 @@
 import 'package:app/config/icons_map.dart';
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -101,17 +102,12 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
       onSave: _confirmar,
       fields: [
         if (!isNovo) Text('${strings.translate('codigo')}: ${widget.menu!.menuId}'),
-        DropdownButtonFormField<int?>(
-          initialValue: _menuParentId,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: strings.translate('menuPai')),
-          items: [
-            DropdownMenuItem<int?>(value: null, child: Text(strings.translate('menuRaiz'))),
-            for (final pai in opcoes)
-              DropdownMenuItem<int?>(
-                value: pai.menuId,
-                child: Text(pai.menuNome, overflow: TextOverflow.ellipsis),
-              ),
+        CampoLista<int?>(
+          rotulo: strings.translate('menuPai'),
+          valor: _menuParentId,
+          opcoes: [
+            OpcaoLista(null, strings.translate('menuRaiz')),
+            for (final pai in opcoes) OpcaoLista(pai.menuId, pai.menuNome),
           ],
           onChanged: opcoes.isEmpty ? null : (value) => setState(() => _menuParentId = value),
         ),

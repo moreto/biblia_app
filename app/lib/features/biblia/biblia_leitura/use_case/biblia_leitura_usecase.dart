@@ -1,3 +1,6 @@
+import '../../../../config/texto_busca.dart';
+
+import 'package:flutter/foundation.dart';
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/brilho_tela.dart';
 import 'package:app/config/compartilhamento.dart';
@@ -79,11 +82,12 @@ class LeituraDestino {
 /// - toda marcação (capítulo ou versículo) devolve uma mensagem de confirmação ao usuário ([mensagemCapitulo] e
 ///   [mensagemVersiculo]); ao marcar o último versículo que faltava, a mensagem avisa que o capítulo foi concluído;
 /// - sem login ([logado] falso) a leitura é pública: só versões, livros, índice e capítulos; progresso, reações,
-///   marcações e indicações dependem do usuário e não são carregados;
+///   marcações e indicações dependem do usuário e não são carregados. Na leitura offline sem login
+///   (`AcessoOffline`), [logado] é verdadeiro (há o usuário guardado no aparelho), mas [comSessao] é falso;
 /// - as opções de leitura guardam o tamanho da fonte (entre [escalaFonteMinima] e [escalaFonteMaxima]) e o tema da leitura em
 ///   [leituraPreferencia]; o brilho muda só o do app, via [brilhoTela], e volta ao do sistema ao sair da leitura;
 /// - o toque longo numa palavra do versículo consulta o dicionário ([palavraEm] e [consultarPalavra]); o dicionário
-///   exige login, então sem login a consulta devolve `entreParaConsultarDicionario`;
+///   exige login (e a sessão: só existe na API), então sem eles a consulta devolve `entreParaConsultarDicionario`;
 /// - ao passar para o capítulo seguinte, o que ficou para trás é marcado, perguntado ou deixado conforme
 ///   [marcarAoPassar] ([acaoAoPassar]); só com login, só avançando e só se ele ainda não estiver completo;
 /// - o marca-texto pinta o trecho selecionado numa cor ([marcar]) ou apaga a marcação dele ([desmarcar]); a cor
@@ -113,7 +117,9 @@ class BibliaLeituraUseCase {
     this.compartilhamento,
     this.orientacaoTela,
     bool Function()? estaLogado,
-  }) : _estaLogado = estaLogado ?? (() => AuthSession.instance.isLogged) {
+    bool Function()? comSessao,
+  }) : _estaLogado = estaLogado ?? (() => AuthSession.instance.isLogged),
+       _comSessao = comSessao ?? estaLogado ?? (() => AuthSession.instance.isLogged) {
     Log.print(super.runtimeType);
   }
 
@@ -121,8 +127,13 @@ class BibliaLeituraUseCase {
 
   final bool Function() _estaLogado;
 
-  /// Há usuário logado: libera progresso, marcações e indicações.
+  final bool Function() _comSessao;
+
+  /// Há usuário logado (ou o da leitura offline sem login): libera progresso, marcações e indicações.
   bool get logado => _estaLogado();
+
+  /// Há sessão na API: libera o que só existe nela (dicionário).
+  bool get comSessao => _comSessao();
 
   /// Onde a versão escolhida é guardada; nulo não guarda (sempre abre na primeira).
   final VersaoPreferencia? versaoPreferencia;
@@ -627,10 +638,21 @@ class BibliaLeituraUseCase {
     return vozes.where((v) => v.nome == nome).firstOrNull ?? vozPadrao(vozes);
   }
 
-  /// Voz padrão (sem escolha do usuário): a última de português do Brasil em [vozes] (na ordem de [ordenarVozes]);
-  /// sem pt-BR, a primeira.
-  static VozNarracao? vozPadrao(List<VozNarracao> vozes) =>
-      vozes.where((v) => partesLocale(v.locale) == (idioma: 'pt', pais: 'BR')).lastOrNull ?? vozes.firstOrNull;
+  /// Voz padrão (sem escolha do usuário): a de português do Brasil de maior qualidade que fala sem internet (a
+  /// primeira em [vozes], na ordem de [ordenarVozes]); sem ela, a primeira pt-BR; sem pt-BR, a primeira.
+  ///
+  /// A online fica de fora porque, sem conexão, a leitura emudece ou volta para a voz básica do motor.
+  static VozNarracao? vozPadrao(List<VozNarracao> vozes) {
+    final brasil = vozes.where((v) => partesLocale(v.locale) == (idioma: 'pt', pais: 'BR'));
+    return brasil.where((v) => !v.online).firstOrNull ?? brasil.firstOrNull ?? vozes.firstOrNull;
+  }
+
+  /// Verdadeiro no iOS/iPadOS ([plataforma], por padrão a do aparelho) quando nenhuma das [vozes] (as de um idioma
+  /// e país) é de alta qualidade: lá as melhores (Melhorada/Premium) só aparecem depois de baixadas nos Ajustes, e a
+  /// tela de vozes explica como.
+  static bool sugerirBaixarVoz(List<VozNarracao> vozes, {TargetPlatform? plataforma}) =>
+      (plataforma ?? defaultTargetPlatform) == TargetPlatform.iOS &&
+      !vozes.any((v) => rotuloQualidade(v) == 'vozQualidadeAlta');
 
   /// Chave de tradução da qualidade da voz para o seletor.
   static String rotuloQualidade(VozNarracao voz) => switch (voz.qualidade?.toLowerCase()) {
@@ -721,7 +743,7 @@ class BibliaLeituraUseCase {
   /// Verbetes da [palavra] no dicionário (ou as semelhantes, se não existir). Exige login.
   Future<Result<DicionarioConsulta>> consultarPalavra(String palavra) async {
     final dicionario = dicionarioUseCase;
-    if (dicionario == null || !logado) {
+    if (dicionario == null || !logado || !comSessao) {
       return Result.error(HandledException(message: kEntreParaConsultarDicionario));
     }
     return dicionario.consultar(palavra.toLowerCase());
@@ -837,19 +859,7 @@ class BibliaLeituraUseCase {
   /// Versão padrão (sem escolha do usuário): a Bíblia Fácil, achada pelo nome (sem diferenciar maiúsculas nem
   /// acentos, ex.: "Bíblia Fácil"); se ela não vier da API, a primeira.
   static VersaoModel? versaoPadrao(List<VersaoModel> versoes) =>
-      versoes.where((v) => _semAcento(v.versaNome).contains('facil')).firstOrNull ?? versoes.firstOrNull;
-
-  static String _semAcento(String texto) {
-    const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-    const para = 'aaaaaeeeeiiiiooooouuuuc';
-    final minusculo = texto.toLowerCase();
-    return String.fromCharCodes(
-      minusculo.runes.map((c) {
-        final i = de.indexOf(String.fromCharCode(c));
-        return i < 0 ? c : para.codeUnitAt(i);
-      }),
-    );
-  }
+      versoes.where((v) => semAcento(v.versaNome).contains('facil')).firstOrNull ?? versoes.firstOrNull;
 
   /// Versão em que a leitura abre quando há [destino]: a versão do destino, se estiver entre as [versoes]; senão a
   /// de [versaoInicial].

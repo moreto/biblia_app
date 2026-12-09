@@ -25,6 +25,15 @@ class VersiculoViewmodel extends ChangeNotifier {
   /// O card mostra a reação de leitura (botão "lido" e comentário); falso sem [versiculoReacaoUseCase].
   bool get permiteLido => versiculoReacaoUseCase != null;
 
+  /// O card mostra "Compartilhar" (só com o compartilhamento do sistema).
+  bool get permiteCompartilhar => versiculoUseCase.compartilhamentoDisponivel;
+
+  /// Referência do versículo no sheet de compartilhar.
+  String referencia(VersiculoModel versiculo) => VersiculoUseCase.referencia(versiculo);
+
+  Future<void> compartilhar(VersiculoModel versiculo, {String? mensagem}) =>
+      versiculoUseCase.compartilhar(versiculo, mensagem: mensagem);
+
   late final Command0<VersiculoModel> aleatorioCommand = Command0(_aleatorio);
 
   /// Argumento: comentário digitado ao marcar como lido; ignorado ao desmarcar.

@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
 import 'package:flutter/material.dart';
@@ -102,20 +103,14 @@ class GrupoLeituraAtividadeView extends StatelessWidget {
     final selecionado = viewModel.item?.lageId;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: DropdownButtonFormField<int>(
-        key: ValueKey('item-$selecionado'),
-        initialValue: selecionado,
-        isExpanded: true,
+      child: CampoLista<int?>(
+        rotulo: strings.translate('itemAgenda'),
+        valor: selecionado,
         decoration: InputDecoration(
-          labelText: strings.translate('itemAgenda'),
           prefixIcon: GrupoLeituraView.icone(GrupoLeituraAgendaView.iconeData, Icons.event_outlined),
         ),
-        items: [
-          for (final item in viewModel.agenda)
-            DropdownMenuItem(
-              value: item.lageId,
-              child: Text(item.lageTitulo ?? '#${item.lageId}', overflow: TextOverflow.ellipsis),
-            ),
+        opcoes: [
+          for (final item in viewModel.agenda) OpcaoLista<int?>(item.lageId, item.lageTitulo ?? '#${item.lageId}'),
         ],
         onChanged: viewModel.ocupado
             ? null

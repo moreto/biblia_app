@@ -1,6 +1,6 @@
 # biblia_app
 
-App Flutter do projeto Bíblia: leitura da Bíblia com marcação de capítulos e versículos lidos e indicação de versículos (com comentário e usuários que recebem a indicação), dashboard com cards de oração, versículo e música, e telas administrativas (menu, configuração, log e notificação). Consome a API [`biblia_api`](../biblia_api) e traz textos e menus do banco: as traduções vêm de `/v1/traducao` e os menus de `/v1/menu`.
+App Flutter do projeto Bíblia, publicado como **Biblia Revelata** (nome exibido no aparelho: `android:label` no `AndroidManifest.xml`, `CFBundleDisplayName` no `Info.plist` e `title` do `MaterialApp`): leitura da Bíblia com marcação de capítulos e versículos lidos e indicação de versículos (com comentário e usuários que recebem a indicação), dashboard com cards de oração, versículo e música, e telas administrativas (menu, configuração, log e notificação). Consome a API [`biblia_api`](../biblia_api) e traz textos e menus do banco: as traduções vêm de `/v1/traducao` e os menus de `/v1/menu`.
 
 ## Estrutura
 
@@ -27,6 +27,8 @@ Outras pastas:
 3. Rode o app a partir de `app/`: `flutter run`.
 
 Em `app/`, `./update.sh` refaz tudo do zero. Ele apaga os `pubspec.lock` e o `Podfile.lock`, roda clean e pub get em todos os pacotes, instala o mason (`mason get`) e mostra o `dart fix --dry-run`.
+
+Em `app/`, `./build.sh` gera o APK release, pergunta se quer mudar a versão do `pubspec.yaml` (sem o número do build, soma 1 ao atual), renomeia para `biblia-revelata-<versão>.apk` e copia para a pasta `Biblia` do Google Drive.
 
 ## Validação
 

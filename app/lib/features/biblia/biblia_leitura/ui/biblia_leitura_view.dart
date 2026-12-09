@@ -1,3 +1,5 @@
+import 'package:app/config/campo_lista.dart';
+
 import 'dart:async';
 
 import 'package:app/config/anotacao_leitura.dart';
@@ -535,6 +537,14 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
   /// no badge e tocar sincroniza). Nulo quando está tudo enviado (ou o modo offline está desligado).
   Widget? _estadoConexao(AppLocalizations strings) {
     if (!_vm.offlineDisponivel) return null;
+    if (_vm.semSessao) {
+      return IconButton(
+        key: const ValueKey('leituraOfflineSemLogin'),
+        tooltip: strings.translate('leituraOfflineSemLogin'),
+        onPressed: _entrarParaSincronizar,
+        icon: const Icon(Icons.cloud_off_outlined),
+      );
+    }
     final pendentes = _vm.pendentesSincronizacao;
     if (_vm.online && pendentes == 0) return null;
 
@@ -558,6 +568,17 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
         child: BibliaLeituraView.icone(chave, fallback),
       ),
     );
+  }
+
+  /// Leitura offline sem login: explica que as marcações ficam no aparelho até entrar e oferece o login.
+  Future<void> _entrarParaSincronizar() async {
+    final strings = AppLocalizations.of(context);
+    final entrar = await LoginNecessarioSheet.perguntar(
+      context,
+      titulo: strings.translate('leituraOfflineSemLogin'),
+      mensagem: 'leituraOfflineSemLoginMensagem',
+    );
+    if (entrar && mounted) await _foraDaLeitura(Routes.login);
   }
 
   /// Download da versão atual para ler offline, abaixo da seleção da versão: botão para baixar, andamento ou aviso
@@ -591,7 +612,9 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
       conteudo = Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          onPressed: !_vm.online || _vm.baixarVersaoCommand.running ? null : _vm.baixarVersaoCommand.execute,
+          onPressed: !_vm.online || _vm.semSessao || _vm.baixarVersaoCommand.running
+              ? null
+              : _vm.baixarVersaoCommand.execute,
           icon: BibliaLeituraView.icone(BibliaLeituraView.iconeBaixarVersao, Icons.download_outlined, size: 18),
           label: Text(strings.translate('baixarVersaoOffline')),
         ),
@@ -637,20 +660,15 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: DropdownButtonFormField<int>(
-        key: ValueKey(_vm.versao?.versaId),
-        initialValue: _vm.versao?.versaId,
-        isExpanded: true,
+      child: CampoLista<int?>(
+        rotulo: strings.translate('versao'),
+        valor: _vm.versao?.versaId,
         decoration: InputDecoration(
-          labelText: strings.translate('versao'),
           prefixIcon: BibliaLeituraView.icone(BibliaLeituraView.iconeVersao, Icons.library_books_outlined),
         ),
-        items: [
+        opcoes: [
           for (final versao in _vm.versoes)
-            DropdownMenuItem(
-              value: versao.versaId,
-              child: Text('${versao.versaCodigo} · ${versao.versaNome}', overflow: TextOverflow.ellipsis),
-            ),
+            OpcaoLista<int?>(versao.versaId, '${versao.versaCodigo} · ${versao.versaNome}'),
         ],
         onChanged: _vm.versaoCommand.running
             ? null
@@ -1273,14 +1291,11 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
   }
 
   /// Sheet da mensagem opcional e, ao confirmar, o compartilhamento do sistema.
-  Future<void> _abrirCompartilhar(String texto, String referencia) => DialogSheet.show<void>(
+  Future<void> _abrirCompartilhar(String texto, String referencia) => CompartilharTrechoSheet.abrir(
     context,
-    titulo: AppLocalizations.of(context).translate('compartilhar'),
-    conteudo: CompartilharTrechoSheet(
-      texto: texto,
-      referencia: referencia,
-      onCompartilhar: (mensagem) => _vm.compartilharTrecho(texto, referencia, mensagem: mensagem),
-    ),
+    texto: texto,
+    referencia: referencia,
+    onCompartilhar: (mensagem) => _vm.compartilharTrecho(texto, referencia, mensagem: mensagem),
   );
 
   /// Sheet da anotação do trecho (nova ou a existente, para editar ou excluir o texto; as tags do trecho ficam).
@@ -1557,10 +1572,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     await DialogSheet.show<void>(
       context,
       titulo: AppLocalizations.of(context).translate('opcoesLeitura'),
-      conteudo: OpcoesLeituraSheet(
-        viewModel: _vm,
-        onConfiguracoes: _abrirConfiguracao,
-      ),
+      conteudo: OpcoesLeituraSheet(viewModel: _vm, onConfiguracoes: _abrirConfiguracao),
     );
   }
 

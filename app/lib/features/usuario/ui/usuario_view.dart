@@ -1,6 +1,5 @@
 import 'package:app/config/command.dart';
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
@@ -10,6 +9,7 @@ import 'package:service/service.dart';
 
 import '../../../data/model/usuario/usuario_detalhe_model.dart';
 import '../use_case/usuario_usecase.dart';
+import 'preferencias_aparelho_viewmodel.dart';
 import 'usuario_viewmodel.dart';
 import 'widgets/usuario_configuracao_tab.dart';
 import 'widgets/usuario_dados_tab.dart';
@@ -32,9 +32,12 @@ import 'widgets/usuario_senha_tab.dart';
 /// Ícones (em [IconsMap.mdiIcons]): os de [UsuarioAba], [UsuarioConfiguracaoOpcao] e [UsuarioConfiguracaoQuantidade]
 /// e as constantes `icone*` desta classe.
 class UsuarioView extends StatefulWidget {
-  const UsuarioView({super.key, required this.viewModel});
+  const UsuarioView({super.key, required this.viewModel, this.preferenciasAparelho});
 
   final UsuarioViewmodel viewModel;
+
+  /// Seção "Neste aparelho" da aba Configurações (tema, idioma e lembrete); sem ela, a seção não aparece.
+  final PreferenciasAparelhoViewmodel? preferenciasAparelho;
 
   /// Tela (também `func_icone` de /usuario).
   static const iconeTela = 'account-cog-outline';
@@ -235,7 +238,6 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: _vm.ocupado ? null : command.execute,
@@ -301,7 +303,7 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
       confirmacaoController: _confirmacaoController,
       onAlterar: _alterarSenha,
     ),
-    UsuarioAba.configuracoes => UsuarioConfiguracaoTab(viewModel: _vm),
+    UsuarioAba.configuracoes => UsuarioConfiguracaoTab(viewModel: _vm, preferencias: widget.preferenciasAparelho),
   };
 
   Widget _erroCarregamento(AppLocalizations strings) {

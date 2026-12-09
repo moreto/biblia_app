@@ -29,6 +29,13 @@ class VozNarracao {
   /// escolhê-la, o motor fala com a voz padrão, então ela fica fora da lista.
   final bool instalada;
 
+  /// Prefixos dos identificadores das vozes de efeito do iOS: as "Eloquence" (Eddy, Flo, Grandma, Grandpa, Reed,
+  /// Rocko, Sandy, Shelley, em vários idiomas) e as de brincadeira (Albert, Bad News, Bubbles, Zarvox...).
+  static const prefixosEfeito = ['com.apple.eloquence.', 'com.apple.speech.synthesis.voice.'];
+
+  /// Voz de efeito do iOS ([prefixosEfeito]): robótica demais para a leitura, fica fora da lista.
+  bool get efeito => prefixosEfeito.any((prefixo) => identificador?.startsWith(prefixo) ?? false);
+
   /// Voz a partir do mapa devolvido pelo `flutter_tts` (`getVoices`); nula se faltar nome ou idioma.
   static VozNarracao? fromMap(Map<dynamic, dynamic> mapa) {
     final nome = mapa['name']?.toString();
@@ -51,7 +58,7 @@ class VozNarracao {
 ///
 /// Abstração sobre o plugin `flutter_tts` para poder ser substituída nos testes.
 abstract interface class NarracaoVoz {
-  /// Vozes instaladas no aparelho (de todos os idiomas).
+  /// Vozes instaladas no aparelho (de todos os idiomas), sem as de efeito do iOS ([VozNarracao.efeito]).
   Future<List<VozNarracao>> vozes();
 
   /// Fala [texto] na [voz] (ou na padrão do [idioma], ex.: `pt-BR`) e na [velocidade] (0,5 = normal); o futuro
@@ -78,7 +85,7 @@ class NarracaoVozAparelho implements NarracaoVoz {
     return [
       for (final item in lista)
         if (item is Map)
-          if (VozNarracao.fromMap(item) case final voz? when voz.instalada) voz,
+          if (VozNarracao.fromMap(item) case final voz? when voz.instalada && !voz.efeito) voz,
     ];
   }
 
@@ -90,11 +97,9 @@ class NarracaoVozAparelho implements NarracaoVoz {
         // Sem categoria, o iOS usa a `soloAmbient`, que fica muda com o modo silencioso ligado (no iPad, pela
         // Central de Controle): a `playback` toca mesmo assim, como um app de áudio.
         await _tts.setSharedInstance(true);
-        await _tts.setIosAudioCategory(
-          IosTextToSpeechAudioCategory.playback,
-          [IosTextToSpeechAudioCategoryOptions.duckOthers],
-          IosTextToSpeechAudioMode.spokenAudio,
-        );
+        await _tts.setIosAudioCategory(IosTextToSpeechAudioCategory.playback, [
+          IosTextToSpeechAudioCategoryOptions.duckOthers,
+        ], IosTextToSpeechAudioMode.spokenAudio);
       }
       _preparado = true;
     }

@@ -56,6 +56,17 @@ void main() {
       expect(DashboardUseCase.contemMensagens(_menu(1)), isFalse);
     });
 
+    test('indiceDashboard: o item que leva a /dashboard; sem ele, o primeiro', () {
+      expect(DashboardUseCase.indiceDashboard([_menu(1, rota: '/a'), _menu(2, rota: Routes.dashboard)]), 1);
+      expect(
+        DashboardUseCase.indiceDashboard([
+          _menu(1, rota: '/a'),
+          _menu(2, children: [_menu(3)]),
+        ]),
+        0,
+      );
+    });
+
     test('rotuloBadge: sem badge com 0, número até 99 e "99+" acima', () {
       expect(DashboardUseCase.rotuloBadge(0), isNull);
       expect(DashboardUseCase.rotuloBadge(-1), isNull);

@@ -1,4 +1,5 @@
 import 'package:app/config/icons_map.dart';
+import 'package:app/config/tema_seletor.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,8 @@ import 'apresentacao_viewmodel.dart';
 /// Apresentação do app no primeiro acesso (rota [Routes.apresentacao]; também aberta pela home para rever).
 ///
 /// - Uma página por [ApresentacaoSlide], com ícone, título e texto; troca deslizando ou pelo botão "Próximo".
+/// - A primeira traz a escolha do tema (sistema, claro, creme ou escuro), que vale na hora para o resto da
+///   apresentação.
 /// - "Pular" (fora da última página) e os botões da última encerram a apresentação e vão para a home (que
 ///   redireciona para a dashboard quem está logado). "Criar conta" abre o cadastro por cima da home e só aparece
 ///   para quem não está logado.
@@ -47,7 +50,7 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
     if (criarConta) context.push(Routes.registro);
   }
 
-  Widget _slide(ApresentacaoSlide slide, AppLocalizations strings) {
+  Widget _slide(ApresentacaoSlide slide, AppLocalizations strings, {Widget? extra}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -78,10 +81,26 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
                 style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
+              if (extra != null) ...[const SizedBox(height: 32), extra],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// Escolha do tema, na primeira página.
+  Widget _tema(AppLocalizations strings) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Text(
+          strings.translate('tema'),
+          style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        TemaSeletor(selecionado: widget.viewModel.tema, onEscolher: widget.viewModel.escolherTema),
+      ],
     );
   }
 
@@ -167,7 +186,11 @@ class _ApresentacaoViewState extends State<ApresentacaoView> {
                     controller: _pageController,
                     itemCount: viewModel.slides.length,
                     onPageChanged: viewModel.paginaAlterada,
-                    itemBuilder: (context, index) => _slide(viewModel.slides[index], strings),
+                    itemBuilder: (context, index) => _slide(
+                      viewModel.slides[index],
+                      strings,
+                      extra: index == 0 && viewModel.mostrarTema ? _tema(strings) : null,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),

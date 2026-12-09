@@ -11,7 +11,6 @@ import '../../../../data/model/menu/menu_item_model.dart';
 import 'menu_viewmodel.dart';
 import 'widgets/menu_form_dialog.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class MenuView extends StatefulWidget {
@@ -328,7 +327,6 @@ class _MenuViewState extends State<MenuView> {
         elevation: 0,
         actions: [
           const ThemeModeButton(),
-          const OrientationButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: widget.viewModel.getMenusCommand.running ? null : widget.viewModel.getMenusCommand.execute,

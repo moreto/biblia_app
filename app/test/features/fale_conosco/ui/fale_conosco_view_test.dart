@@ -1,3 +1,4 @@
+import 'package:app/config/campo_lista.dart';
 import 'package:app/data/model/configuracao/configuracao_item_model.dart';
 import 'package:app/data/model/configuracao/configuracao_model.dart';
 import 'package:app/data/model/fale_conosco/fale_conosco_model.dart';
@@ -418,12 +419,12 @@ void main() {
       expect(find.text('respondido'), findsOneWidget);
       expect(find.text('erroTecnico'), findsOneWidget);
       expect(find.text('fechado'), findsOneWidget);
-      expect(find.text('novaMensagem'), findsOneWidget);
+      expect(find.byTooltip('novaMensagem'), findsOneWidget);
     });
 
     testWidgets('nova mensagem: valida, envia e avisa o protocolo', (tester) async {
       await montar(tester, criar());
-      await tester.tap(find.text('novaMensagem'));
+      await tester.tap(find.byTooltip('novaMensagem'));
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextField, 'Ana Souza'), findsOneWidget, reason: 'nome do usuário logado');
@@ -434,7 +435,7 @@ void main() {
       expect(find.text('informeCategoria'), findsOneWidget);
       expect(repository.enviados, isEmpty);
 
-      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.tap(find.byType(CampoLista<int?>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('duvida').last);
       await tester.pumpAndSettle();

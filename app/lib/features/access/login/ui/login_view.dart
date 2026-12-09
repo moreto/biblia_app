@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/command.dart';
 import '../../../../routing/routes.dart';
+import '../../../../config/leitura_offline_atalho.dart';
 import '../../registro/ui/registro_view.dart';
 import 'login_viewmodel.dart';
 
-import 'package:app/config/orientation_button.dart';
 import 'package:app/config/theme_mode_button.dart';
 
 class LoginView extends StatefulWidget {
@@ -22,9 +22,11 @@ class LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<LoginView> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'mmoreto@gmail.com');
-  final _senhaController = TextEditingController(text: '123');
+  final _emailController = TextEditingController();
+  final _senhaController = TextEditingController();
   final _codigoController = TextEditingController();
+  final _novaSenhaController = TextEditingController();
+  final _confirmacaoController = TextEditingController();
   bool _senhaVisivel = false;
 
   LoginViewmodel get _vm => widget.viewModel;
@@ -33,6 +35,14 @@ class _LoginViewState extends State<LoginView> {
   void initState() {
     super.initState();
     _addListeners(_vm);
+    _carregarEmailSalvo();
+  }
+
+  /// Preenche o e-mail lembrado, se o usuário ainda não digitou outro.
+  Future<void> _carregarEmailSalvo() async {
+    final email = await _vm.carregarEmailSalvo();
+    if (!mounted || email == null || _emailController.text.isNotEmpty) return;
+    _emailController.text = email;
   }
 
   @override
@@ -50,6 +60,8 @@ class _LoginViewState extends State<LoginView> {
     _emailController.dispose();
     _senhaController.dispose();
     _codigoController.dispose();
+    _novaSenhaController.dispose();
+    _confirmacaoController.dispose();
     super.dispose();
   }
 
@@ -57,12 +69,16 @@ class _LoginViewState extends State<LoginView> {
     vm.loginCommand.addListener(_onLoginResult);
     vm.otpVerifyCommand.addListener(_onOtpVerifyResult);
     vm.otpSendCommand.addListener(_onOtpSendResult);
+    vm.esqueciSenhaCommand.addListener(_onEsqueciSenhaResult);
+    vm.esqueciSenhaConfirmarCommand.addListener(_onEsqueciSenhaConfirmarResult);
   }
 
   void _removeListeners(LoginViewmodel vm) {
     vm.loginCommand.removeListener(_onLoginResult);
     vm.otpVerifyCommand.removeListener(_onOtpVerifyResult);
     vm.otpSendCommand.removeListener(_onOtpSendResult);
+    vm.esqueciSenhaCommand.removeListener(_onEsqueciSenhaResult);
+    vm.esqueciSenhaConfirmarCommand.removeListener(_onEsqueciSenhaConfirmarResult);
   }
 
   void _onLoginResult() => _handleLoginCommand(_vm.loginCommand);
@@ -85,6 +101,31 @@ class _LoginViewState extends State<LoginView> {
     } else if (command.completed) {
       command.clearResult();
       _codigoController.clear();
+    }
+  }
+
+  void _onEsqueciSenhaResult() {
+    final command = _vm.esqueciSenhaCommand;
+    if (command.error) {
+      _showError(command);
+    } else if (command.completed) {
+      command.clearResult();
+      _codigoController.clear();
+      _novaSenhaController.clear();
+      _confirmacaoController.clear();
+    }
+  }
+
+  /// Senha trocada: volta ao login por senha com o mesmo e-mail e avisa para entrar com a nova senha.
+  void _onEsqueciSenhaConfirmarResult() {
+    final command = _vm.esqueciSenhaConfirmarCommand;
+    if (command.error) {
+      _showError(command);
+    } else if (command.completed) {
+      command.clearResult();
+      _setMode(LoginMode.senha);
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate('senhaAlteradaFacaLogin'))));
     }
   }
 
@@ -127,9 +168,27 @@ class _LoginViewState extends State<LoginView> {
     _vm.otpVerifyCommand.execute((email: _emailController.text, otp: _codigoController.text));
   }
 
+  void _enviarCodigoTrocaSenha() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    _vm.esqueciSenhaCommand.execute(_emailController.text);
+  }
+
+  void _submitTrocaSenha() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    _vm.esqueciSenhaConfirmarCommand.execute((
+      email: _emailController.text,
+      codigo: _codigoController.text,
+      novaSenha: _novaSenhaController.text,
+      confirmacao: _confirmacaoController.text,
+    ));
+  }
+
   void _setMode(LoginMode mode) {
     _senhaController.clear();
     _codigoController.clear();
+    _novaSenhaController.clear();
+    _confirmacaoController.clear();
+    _senhaVisivel = false;
     _vm.setMode(mode);
   }
 
@@ -142,6 +201,10 @@ class _LoginViewState extends State<LoginView> {
   String? _validateSenha(String? value) => _translate(_vm.validateSenha(value));
 
   String? _validateCodigo(String? value) => _translate(_vm.validateCodigo(value));
+
+  String? _validateNovaSenha(String? value) => _translate(_vm.validateNovaSenha(value));
+
+  String? _validateConfirmacao(String? value) => _translate(_vm.validateConfirmacao(_novaSenhaController.text, value));
 
   // ---------- layout ----------
 
@@ -156,11 +219,7 @@ class _LoginViewState extends State<LoginView> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(
-            title: Text(strings.translate('login')),
-            elevation: 0,
-            actions: const [OrientationButton(), ThemeModeButton()],
-          ),
+          appBar: AppBar(title: Text(strings.translate('login')), elevation: 0, actions: const [ThemeModeButton()]),
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: Center(
@@ -174,17 +233,28 @@ class _LoginViewState extends State<LoginView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Já entrou e baixou uma versão: lê sem login (ex.: sem conexão para entrar).
+                          LeituraOfflineAtalho(
+                            acessoOffline: _vm.acessoOffline,
+                            padding: const EdgeInsets.only(bottom: 24),
+                          ),
                           Text(
-                            strings.translate(_vm.mode == LoginMode.senha ? 'efetueLogin' : 'loginPorOTP'),
+                            strings.translate(switch (_vm.mode) {
+                              LoginMode.senha => 'efetueLogin',
+                              LoginMode.codigo => 'loginPorOTP',
+                              LoginMode.esqueciSenha => 'trocarSenhaEsquecida',
+                            }),
                             style: Theme.of(context).textTheme.headlineSmall,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 32),
                           _emailField(strings),
+                          if (_vm.mode != LoginMode.esqueciSenha) _lembrarEmailCheck(strings),
                           const SizedBox(height: 16),
                           ...switch (_vm.mode) {
                             LoginMode.senha => _senhaSection(strings),
                             LoginMode.codigo => _codigoSection(strings),
+                            LoginMode.esqueciSenha => _esqueciSenhaSection(strings),
                           },
                         ],
                       ),
@@ -218,6 +288,17 @@ class _LoginViewState extends State<LoginView> {
     );
   }
 
+  Widget _lembrarEmailCheck(AppLocalizations strings) {
+    return CheckboxListTile(
+      value: _vm.lembrarEmail,
+      onChanged: _vm.running ? null : (value) => _vm.setLembrarEmail(value ?? false),
+      title: Text(strings.translate('lembrarEmail')),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+    );
+  }
+
   List<Widget> _senhaSection(AppLocalizations strings) {
     return [
       TextFormField(
@@ -231,20 +312,22 @@ class _LoginViewState extends State<LoginView> {
           labelText: strings.translate('senha'),
           hintText: strings.translate('informeSenha'),
           prefixIcon: const Icon(Icons.lock_outline),
-          suffixIcon: IconButton(
-            tooltip: strings.translate(_senhaVisivel ? 'ocultarSenha' : 'exibirSenha'),
-            icon: Icon(_senhaVisivel ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-            onPressed: () => setState(() => _senhaVisivel = !_senhaVisivel),
-          ),
+          suffixIcon: _senhaVisivelButton(strings),
         ),
         validator: _validateSenha,
       ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(
-          onPressed: _vm.running ? null : () => _setMode(LoginMode.codigo),
-          child: Text(strings.translate('esqueceuSenhaCodigo')),
-        ),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          TextButton(
+            onPressed: _vm.running ? null : () => _setMode(LoginMode.esqueciSenha),
+            child: Text(strings.translate('esqueciSenha')),
+          ),
+          TextButton(
+            onPressed: _vm.running ? null : () => _setMode(LoginMode.codigo),
+            child: Text(strings.translate('esqueceuSenhaCodigo')),
+          ),
+        ],
       ),
       const SizedBox(height: 16),
       FilledButton(onPressed: _vm.running ? null : _submitSenha, child: Text(strings.translate('login'))),
@@ -314,6 +397,90 @@ class _LoginViewState extends State<LoginView> {
       TextButton(onPressed: _vm.running ? null : _enviarCodigo, child: Text(strings.translate('reenviarCodigo'))),
       _voltarSenhaButton(strings),
     ];
+  }
+
+  /// "Esqueci a senha": 1) envia o código ao e-mail; 2) com o código, a nova senha e a confirmação, a API confere
+  /// se o código é o enviado e troca a senha. Depois volta ao login por senha.
+  List<Widget> _esqueciSenhaSection(AppLocalizations strings) {
+    if (!_vm.codigoEnviado) {
+      return [
+        Text(strings.translate('enviaremosCodigoTrocaSenha'), textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: _vm.running ? null : _enviarCodigoTrocaSenha,
+          child: Text(strings.translate('enviarCodigo')),
+        ),
+        const SizedBox(height: 8),
+        _voltarSenhaButton(strings),
+      ];
+    }
+
+    return [
+      Text(strings.translate('codigoTrocaSenhaEnviado'), textAlign: TextAlign.center),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _codigoController,
+        enabled: !_vm.running,
+        keyboardType: TextInputType.number,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        maxLength: 6,
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(
+          labelText: strings.translate('codigoTrocaSenha'),
+          hintText: strings.translate('digiteCodigoEnviado'),
+          prefixIcon: const Icon(Icons.pin_outlined),
+          counterText: '',
+        ),
+        validator: _validateCodigo,
+      ),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _novaSenhaController,
+        enabled: !_vm.running,
+        obscureText: !_senhaVisivel,
+        autofillHints: const [AutofillHints.newPassword],
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(
+          labelText: strings.translate('novaSenha'),
+          hintText: strings.translate('informeNovaSenha'),
+          helperText: strings.translate('senhaMinimo6'),
+          prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: _senhaVisivelButton(strings),
+        ),
+        validator: _validateNovaSenha,
+      ),
+      const SizedBox(height: 16),
+      TextFormField(
+        controller: _confirmacaoController,
+        enabled: !_vm.running,
+        obscureText: !_senhaVisivel,
+        autofillHints: const [AutofillHints.newPassword],
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => _submitTrocaSenha(),
+        decoration: InputDecoration(
+          labelText: strings.translate('confirmeNovaSenha'),
+          hintText: strings.translate('informeConfirmacaoSenha'),
+          prefixIcon: const Icon(Icons.lock_outline),
+        ),
+        validator: _validateConfirmacao,
+      ),
+      const SizedBox(height: 24),
+      FilledButton(onPressed: _vm.running ? null : _submitTrocaSenha, child: Text(strings.translate('alterarSenha'))),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: _vm.running ? null : _enviarCodigoTrocaSenha,
+        child: Text(strings.translate('reenviarCodigo')),
+      ),
+      _voltarSenhaButton(strings),
+    ];
+  }
+
+  Widget _senhaVisivelButton(AppLocalizations strings) {
+    return IconButton(
+      tooltip: strings.translate(_senhaVisivel ? 'ocultarSenha' : 'exibirSenha'),
+      icon: Icon(_senhaVisivel ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+      onPressed: () => setState(() => _senhaVisivel = !_senhaVisivel),
+    );
   }
 
   Widget _voltarSenhaButton(AppLocalizations strings) {
