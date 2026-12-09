@@ -10,6 +10,7 @@ import 'package:app/features/access/configuracao_app/repository/configuracao_app
 import 'package:app/features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
+import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
 
 Future<void> main() async {
@@ -30,9 +31,17 @@ Future<void> main() async {
   // rotas fora da área logada usam o x-access-token que vem daqui. Se falhar (ex.: sem rede), login/registro
   // tentam de novo antes de criptografar a senha. Offline nem tenta, para o app abrir na hora.
   final configuracaoApp = ConfiguracaoAppUseCase(configuracaoAppRepository: locator<ConfiguracaoAppRepository>());
-  if (conectividade.online) await configuracaoApp.carregar();
+  Future<void> carregarConfiguracao() async {
+    if (await configuracaoApp.carregar() case Error(:final error)) {
+      Log.print(error.toString(), name: kApp, title: 'Configuração do app não carregada');
+    }
+  }
+
+  // Se não carregar agora (offline, API fora do ar), a próxima chamada que precisar do access token carrega antes.
+  AppSession.instance.carregador = carregarConfiguracao;
+  if (conectividade.online) await carregarConfiguracao();
   // Abriu offline (ou a configuração falhou): carrega quando a conexão voltar (já carregada, não chama a API).
-  conectividade.mudancas.where((online) => online).listen((_) => unawaited(configuracaoApp.carregar()));
+  conectividade.mudancas.where((online) => online).listen((_) => unawaited(carregarConfiguracao()));
   // Leitura offline: envia as marcações pendentes quando a conexão volta e quando o app volta ao primeiro plano.
   final sincronizacao = locator<LeituraSincronizacao>();
   unawaited(sincronizacao.iniciar());

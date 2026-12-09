@@ -21,6 +21,20 @@ class AppSession {
   /// A configuração já foi lida da API.
   bool get isLoaded => _cryptKeyB64?.isNotEmpty ?? false;
 
+  /// Lê a configuração da API (registrado pelo app). Usado por [garantirCarregada].
+  Future<void> Function()? carregador;
+
+  Future<void>? _carregando;
+
+  /// Carrega a configuração pelo [carregador] se ainda não estiver em memória. Chamadas simultâneas esperam a
+  /// mesma leitura. Assim, uma chamada que precisa do access token não sai com o header vazio só porque a leitura
+  /// da abertura do app falhou ou não terminou (ex.: reload, API fora do ar).
+  Future<void> garantirCarregada() {
+    final carregar = carregador;
+    if (isLoaded || carregar == null) return Future.value();
+    return _carregando ??= carregar().whenComplete(() => _carregando = null);
+  }
+
   void setConfiguracao({String? cryptKey, required String cryptKeyB64, String? accessTokenId}) {
     if (cryptKeyB64.isEmpty) {
       throw ArgumentError('configuracaoAppInvalida');

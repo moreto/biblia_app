@@ -36,5 +36,33 @@ void main() {
       expect(() => AppSession.instance.setConfiguracao(cryptKeyB64: ''), throwsArgumentError);
       expect(AppSession.instance.isLoaded, isFalse);
     });
+
+    test('garantirCarregada lê uma vez, junta chamadas simultâneas e não lê de novo depois de carregada', () async {
+      var leituras = 0;
+      AppSession.instance.carregador = () async {
+        leituras++;
+        await Future<void>.delayed(Duration.zero);
+        AppSession.instance.setConfiguracao(cryptKeyB64: 'chave', accessTokenId: 'token');
+      };
+      addTearDown(() => AppSession.instance.carregador = null);
+
+      await Future.wait([AppSession.instance.garantirCarregada(), AppSession.instance.garantirCarregada()]);
+      await AppSession.instance.garantirCarregada();
+
+      expect(leituras, 1);
+      expect(AppSession.instance.accessTokenId, 'token');
+    });
+
+    test('garantirCarregada tenta de novo se a leitura anterior não carregou', () async {
+      var leituras = 0;
+      AppSession.instance.carregador = () async => leituras++;
+      addTearDown(() => AppSession.instance.carregador = null);
+
+      await AppSession.instance.garantirCarregada();
+      await AppSession.instance.garantirCarregada();
+
+      expect(leituras, 2);
+      expect(AppSession.instance.isLoaded, isFalse);
+    });
   });
 }

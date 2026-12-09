@@ -9,9 +9,8 @@ class DioProvider {
   final Dio _dio = Dio();
   final Set<CancelToken> _activeCancelTokens = {};
   final Map<String, dynamic> bytes = {};
-  // ignore: unused_field
   final ApiCore _apiCore;
-  final Map<String, String> _header;
+  Map<String, String> _header;
 
   final String _url;
 
@@ -34,6 +33,12 @@ class DioProvider {
   }) async {
     if (timeout <= 0) {
       throw ArgumentError.value(timeout, 'timeout', 'deveSerMaiorQueZero');
+    }
+
+    // O access token vem da configuração do app: se ela ainda não foi lida, lê antes e monta o header de novo.
+    if (_apiCore.headerType != HeaderType.minimal && !AppSession.instance.isLoaded) {
+      await AppSession.instance.garantirCarregada();
+      _header = Header.getHeader(_apiCore.headerType);
     }
 
     final stopWatch = Stopwatch()..start();
