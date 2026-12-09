@@ -62,8 +62,11 @@ Viewmodel → UseCase → Repository offline ─┬→ Repository da API → Dio
 - **Erros na sincronização.** Sem rede, 429 ou sessão vencida (`tokenInvalido`, 401/403): para e espera. 5xx: tenta até `LeituraSincronizacao.maxTentativas` vezes e descarta. Outros 4xx: descarta e volta ao estado da API (a tela recarrega o progresso).
 - **Indicação offline.** Recebe o id provisório `-versId` até sincronizar; os destinatários só podem ser escolhidos depois (`indicacaoAguardandoSincronizacao`), porque dependem do `vindId` e da busca de usuários.
 - **Download.** "Baixar para ler offline", abaixo da versão, busca a versão livro a livro (`GET /v1/biblia/livro/:versaId/:livrId`) e continua de onde parou se for interrompido.
-- **Logoff.** Apaga os dados do usuário já sincronizados (cache e marcações). As pendências ficam e são enviadas quando ele entrar de novo.
-- **Limite.** A sessão (`AuthSession`) só existe em memória: se o app for fechado, entrar de novo exige conexão. O modo offline cobre a perda de conexão com o app aberto (e as aberturas seguintes, depois de entrar).
+- **Logoff.** Não apaga nada: a leitura offline continua liberada em nome de quem saiu. Os dados já sincronizados de um usuário (cache e marcações) só saem do aparelho quando outro usuário entra; as pendências ficam e são enviadas quando ele entrar de novo.
+- **Sem login (`AcessoOffline`, [`config/acesso_offline.dart`](../../app/lib/config/acesso_offline.dart)).** A sessão (`AuthSession`) só existe em memória, então o aparelho guarda o último usuário que entrou (`kOfflineAccessUser`, gravado a cada login e mantido no logoff). Com ele e ao menos uma versão baixada, a leitura abre sem login: a home sempre mostra o cartão "Ler a Bíblia offline" (antes de liberar, ele explica como liberar e leva ao login), o login mostra o mesmo atalho quando já liberado e o `authRedirect` libera `kOfflineRoutes` (leitura, configurações de leitura, versão, voz, histórico e anotações). Sem sessão a API não é chamada (`apiDisponivel` nos repositories offline): tudo vem do aparelho, em nome do usuário guardado, e as marcações ficam pendentes até ele entrar; o login dispara as duas sincronizações. Baixar versão e o dicionário exigem a sessão. A AppBar da leitura mostra o estado "leitura offline" e oferece o login.
+- **Conexão (`Conectividade`).** Sem Wi-Fi nem dados móveis é offline na hora; com rede, `testarConexaoApi` faz um `GET` na raiz da API (5 s) e só conta como online se ela responder (Wi-Fi sem internet ou API fora do ar contam como offline). Offline, testa de novo a cada 30 s e ao voltar o app ao primeiro plano. O `main` testa antes do `runApp` e, offline, nem chama `GET /v1/configuracao-app`.
+- **Aviso.** `AvisoConexao` ([`config/aviso_conexao.dart`](../../app/lib/config/aviso_conexao.dart)), no `builder` do `MaterialApp`, mostra uma faixa no topo de todas as telas enquanto estiver offline; tocar testa a conexão de novo.
+- **Traduções.** `TraducaoRepositoryCache` guarda as traduções na tabela `cache`; offline (ou se a API falhar) usa as guardadas.
 
 ### Marca-texto, anotações e tags
 
@@ -81,6 +84,7 @@ Ficam no aparelho (secure storage, uma chave por capítulo e versão: `MarcaText
 O `redirect` do `GoRouter` chama `authRedirect` ([`routing/auth_guard.dart`](../../app/lib/routing/auth_guard.dart)):
 
 - Sem login, só `/home`, `/login` e `/registro` abrem; as demais rotas (e `/`, que não tem tela) vão para `/home`.
+- Sem login, com a leitura offline disponível (`AcessoOffline.disponivel`), também abrem as rotas de `kOfflineRoutes`.
 - Com login, `/`, `/home` e `/login` vão para `/dashboard`.
 
 ## Traduções

@@ -537,6 +537,14 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
   /// no badge e tocar sincroniza). Nulo quando está tudo enviado (ou o modo offline está desligado).
   Widget? _estadoConexao(AppLocalizations strings) {
     if (!_vm.offlineDisponivel) return null;
+    if (_vm.semSessao) {
+      return IconButton(
+        key: const ValueKey('leituraOfflineSemLogin'),
+        tooltip: strings.translate('leituraOfflineSemLogin'),
+        onPressed: _entrarParaSincronizar,
+        icon: const Icon(Icons.cloud_off_outlined),
+      );
+    }
     final pendentes = _vm.pendentesSincronizacao;
     if (_vm.online && pendentes == 0) return null;
 
@@ -560,6 +568,17 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
         child: BibliaLeituraView.icone(chave, fallback),
       ),
     );
+  }
+
+  /// Leitura offline sem login: explica que as marcações ficam no aparelho até entrar e oferece o login.
+  Future<void> _entrarParaSincronizar() async {
+    final strings = AppLocalizations.of(context);
+    final entrar = await LoginNecessarioSheet.perguntar(
+      context,
+      titulo: strings.translate('leituraOfflineSemLogin'),
+      mensagem: 'leituraOfflineSemLoginMensagem',
+    );
+    if (entrar && mounted) await _foraDaLeitura(Routes.login);
   }
 
   /// Download da versão atual para ler offline, abaixo da seleção da versão: botão para baixar, andamento ou aviso
@@ -593,7 +612,9 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
       conteudo = Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          onPressed: !_vm.online || _vm.baixarVersaoCommand.running ? null : _vm.baixarVersaoCommand.execute,
+          onPressed: !_vm.online || _vm.semSessao || _vm.baixarVersaoCommand.running
+              ? null
+              : _vm.baixarVersaoCommand.execute,
           icon: BibliaLeituraView.icone(BibliaLeituraView.iconeBaixarVersao, Icons.download_outlined, size: 18),
           label: Text(strings.translate('baixarVersaoOffline')),
         ),

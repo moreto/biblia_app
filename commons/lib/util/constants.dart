@@ -60,6 +60,10 @@ const String kReadingSyncTagsPending = 'readingSyncTagsPending';
 /// `usuaId` dono das marcações da leitura guardadas no aparelho (o último que sincronizou).
 const String kReadingSyncUser = 'readingSyncUser';
 
+/// `usuaId` do último usuário que entrou no aparelho: com uma versão baixada, libera a leitura offline sem login.
+/// Apagado no logoff.
+const String kOfflineAccessUser = 'offlineAccessUser';
+
 /// Hora do lembrete diário de leitura (`HH:mm`); ausente desliga o lembrete.
 const String kReadingReminder = 'readingReminder';
 

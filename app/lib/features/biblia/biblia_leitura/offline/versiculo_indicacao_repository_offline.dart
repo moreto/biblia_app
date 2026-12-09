@@ -25,6 +25,7 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
     required super.conectividade,
     required super.sincronizacao,
     super.usuarioLogado,
+    super.apiDisponivel,
     super.agora,
   });
 
@@ -41,7 +42,7 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
   Future<Result<List<VersiculoIndicacaoModel>>> indicacoes(int versId) async {
     final usuaId = usuarioLogado();
     final coordenada = usuaId == null ? null : await local(() => store.coordenada(versId));
-    if (usuaId == null || coordenada == null) return api.indicacoes(versId);
+    if (usuaId == null || coordenada == null) return remoto(() => api.indicacoes(versId));
 
     final chave = LeituraLocalStore.chaveIndicacoes(usuaId, versId);
     final inicio = agoraMs;
@@ -83,7 +84,7 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
   @override
   Future<Result<List<VersiculoIndicacaoModel>>> indicacoesCapitulo(int versaId, int livrId, int capiNumero) async {
     final usuaId = usuarioLogado();
-    if (usuaId == null) return api.indicacoesCapitulo(versaId, livrId, capiNumero);
+    if (usuaId == null) return remoto(() => api.indicacoesCapitulo(versaId, livrId, capiNumero));
 
     final inicio = agoraMs;
     final result = await remoto(() => api.indicacoesCapitulo(versaId, livrId, capiNumero));
@@ -128,12 +129,12 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
   ) async {
     final usuaId = usuarioLogado();
     final coordenada = usuaId == null ? null : await local(() => store.coordenada(indicacao.versId));
-    if (usuaId == null || coordenada == null) return direto();
+    if (usuaId == null || coordenada == null) return remoto(direto);
 
     final gravada = await local(
       () => store.gravarIndicacao(usuaId, indicacao.versId, coordenada, comentario: indicacao.vindComentario),
     );
-    if (gravada == null) return direto();
+    if (gravada == null) return remoto(direto);
 
     sincronizacao.agendar();
     return Result.ok(gravada.toModel(usuaId));
@@ -146,11 +147,11 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
         ? null
         : await local(() => vindId < 0 ? store.indicacao(usuaId, -vindId) : store.indicacaoPorVindId(usuaId, vindId));
     if (usuaId == null || atual == null) {
-      return vindId < 0 ? const Result.ok(null) : api.excluir(vindId);
+      return vindId < 0 ? const Result.ok(null) : remoto(() => api.excluir(vindId));
     }
 
     final gravada = await local(() => store.gravarIndicacao(usuaId, atual.versId, atual.coordenada, excluida: true));
-    if (gravada == null) return vindId < 0 ? const Result.ok(null) : api.excluir(vindId);
+    if (gravada == null) return vindId < 0 ? const Result.ok(null) : remoto(() => api.excluir(vindId));
 
     sincronizacao.agendar();
     return const Result.ok(null);

@@ -21,6 +21,7 @@ class VersiculoReacaoRepositoryOffline extends OfflineBase implements VersiculoR
     required super.conectividade,
     required super.sincronizacao,
     super.usuarioLogado,
+    super.apiDisponivel,
     super.agora,
   });
 
@@ -30,7 +31,7 @@ class VersiculoReacaoRepositoryOffline extends OfflineBase implements VersiculoR
   Future<Result<List<VersiculoReacaoModel>>> reacoes(int versId) async {
     final usuaId = usuarioLogado();
     final coordenada = usuaId == null ? null : await local(() => store.coordenada(versId));
-    if (usuaId == null || coordenada == null) return api.reacoes(versId);
+    if (usuaId == null || coordenada == null) return remoto(() => api.reacoes(versId));
 
     final inicio = agoraMs;
     final result = await remoto(() => api.reacoes(versId));
@@ -68,7 +69,7 @@ class VersiculoReacaoRepositoryOffline extends OfflineBase implements VersiculoR
   ) async {
     final usuaId = usuarioLogado();
     final coordenada = usuaId == null ? null : await local(() => store.coordenada(reacao.versId));
-    if (usuaId == null || coordenada == null) return direto();
+    if (usuaId == null || coordenada == null) return remoto(direto);
 
     final gravada = await local(() async {
       final atual = await store.reacao(usuaId, reacao.versId);
@@ -82,7 +83,7 @@ class VersiculoReacaoRepositoryOffline extends OfflineBase implements VersiculoR
         comentarioAlterado: comentarioAlterado,
       );
     });
-    if (gravada == null) return direto();
+    if (gravada == null) return remoto(direto);
 
     sincronizacao.agendar();
     return Result.ok(gravada.toModel(usuaId));

@@ -3,7 +3,6 @@ import '../../config/compartilhamento.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/dependencies.dart';
-import '../../data/local/leitura_local_store.dart';
 import '../../features/access/loggof/ui/loggof_view.dart';
 import '../../features/access/loggof/ui/loggof_viewmodel.dart';
 import '../../features/dashboard/repository/dashboard_repository.dart';
@@ -35,7 +34,9 @@ abstract final class CommonRouter {
     GoRoute(
       path: Routes.loggof,
       builder: (context, state) {
-        final viewModel = LoggofViewmodel(limparDadosLocais: locator<LeituraLocalStore>().limparUsuario);
+        // A leitura offline continua liberada depois de sair (texto, progresso e marcações ficam no aparelho); os
+        // dados dele só são apagados quando outro usuário entra no aparelho (AccessRouter).
+        final viewModel = LoggofViewmodel();
         return LoggofView(viewModel: viewModel);
       },
     ),

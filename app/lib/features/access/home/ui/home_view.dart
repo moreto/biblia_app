@@ -18,6 +18,7 @@ import '../widgets/funcionalidade/ui/funcionalidade_viewmodel.dart';
 import 'home_viewmodel.dart';
 
 import 'package:app/config/campo_lista.dart';
+import 'package:app/config/leitura_offline_atalho.dart';
 import 'package:app/config/tema_seletor.dart';
 import 'package:app/config/theme_mode_button.dart';
 
@@ -73,6 +74,12 @@ class _HomeViewState extends State<HomeView> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Leitura offline: o usuário já entrou e baixou uma versão, então lê sem login (e sem conexão).
+          LeituraOfflineAtalho(
+            acessoOffline: widget.viewModel.acessoOffline,
+            padding: const EdgeInsets.only(bottom: 16),
+            sempreVisivel: true,
+          ),
           // Mesmos cards da dashboard, na mesma ordem, antes das funcionalidades.
           OracaoView(viewModel: widget.oracaoViewModel),
           const SizedBox(height: 16),

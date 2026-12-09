@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/command.dart';
 import '../../../../routing/routes.dart';
+import '../../../../config/leitura_offline_atalho.dart';
 import '../../registro/ui/registro_view.dart';
 import 'login_viewmodel.dart';
 
@@ -232,6 +233,11 @@ class _LoginViewState extends State<LoginView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Já entrou e baixou uma versão: lê sem login (ex.: sem conexão para entrar).
+                          LeituraOfflineAtalho(
+                            acessoOffline: _vm.acessoOffline,
+                            padding: const EdgeInsets.only(bottom: 24),
+                          ),
                           Text(
                             strings.translate(switch (_vm.mode) {
                               LoginMode.senha => 'efetueLogin',

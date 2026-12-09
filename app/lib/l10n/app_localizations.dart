@@ -1,3 +1,4 @@
+import 'package:app/l10n/traducao_repository_cache.dart';
 import 'package:app/l10n/traducao_repository_impl.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +16,9 @@ class AppLocalizations {
   final List<TraducaoModel> _translations;
 
   static const supportedLocales = [Locale('pt', 'BR'), Locale('es', 'ES'), Locale('en', 'US')];
-  static final LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate(TraducaoRepositoryImpl());
+  static final LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate(
+    TraducaoRepositoryCache(api: TraducaoRepositoryImpl()),
+  );
 
   static AppLocalizations of(BuildContext context) => Localizations.of<AppLocalizations>(context, AppLocalizations)!;
 

@@ -9,8 +9,8 @@ import 'leitura_sincronizacao.dart';
 
 /// Base dos repositories offline da leitura: decoram o repository da API com o [LeituraLocalStore].
 ///
-/// - [remoto] só chama a API se o aparelho tem conexão; sem ela devolve [semConexao] na hora, sem esperar o
-///   timeout;
+/// - [remoto] só chama a API se o aparelho tem conexão e há sessão ([apiDisponivel]); senão devolve [semConexao]
+///   na hora, sem esperar o timeout (a leitura offline sem login, `AcessoOffline`, usa só o aparelho);
 /// - [listaComCache] guarda cada resposta da API e, se ela não responder, devolve a última guardada;
 /// - [local] protege as operações no banco local: se ele falhar, o repository segue só com a API.
 abstract class OfflineBase {
@@ -19,20 +19,25 @@ abstract class OfflineBase {
     required this.conectividade,
     required this.sincronizacao,
     int? Function()? usuarioLogado,
+    bool Function()? apiDisponivel,
     DateTime Function()? agora,
   }) : usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId),
+       apiDisponivel = apiDisponivel ?? (() => true),
        agora = agora ?? DateTime.now;
 
   final LeituraLocalStore store;
   final Conectividade conectividade;
   final LeituraSincronizacao sincronizacao;
   final int? Function() usuarioLogado;
+
+  /// A API pode ser chamada (há sessão). Falso na leitura offline sem login.
+  final bool Function() apiDisponivel;
   final DateTime Function() agora;
 
   int get agoraMs => agora().millisecondsSinceEpoch;
 
   Future<Result<T>> remoto<T>(Future<Result<T>> Function() chamada) async =>
-      conectividade.online ? chamada() : Result.error(semConexao());
+      conectividade.online && apiDisponivel() ? chamada() : Result.error(semConexao());
 
   /// Executa [operacao] no banco local; erro do banco devolve nulo (e é registrado no log).
   Future<T?> local<T>(Future<T> Function() operacao) async {

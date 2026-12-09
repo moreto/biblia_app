@@ -1,3 +1,4 @@
+import 'package:app/config/acesso_offline.dart';
 import 'package:app/config/app_config.dart';
 import 'package:app/config/leitura_preferencia.dart';
 import 'package:app/data/model/funcionalidade/funcionalidade_model.dart';
@@ -77,7 +78,7 @@ void main() {
 
   setUp(() => config = AppConfig());
 
-  Future<void> montar(WidgetTester tester) async {
+  Future<void> montar(WidgetTester tester, {AcessoOffline? acessoOffline}) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -87,7 +88,10 @@ void main() {
         GoRoute(
           path: Routes.home,
           builder: (_, _) => HomeView(
-            viewModel: HomeViewmodel(homeUseCase: HomeUseCase(homeRepository: _FakeHomeRepository())),
+            viewModel: HomeViewmodel(
+              homeUseCase: HomeUseCase(homeRepository: _FakeHomeRepository()),
+              acessoOffline: acessoOffline,
+            ),
             oracaoViewModel: OracaoViewmodel(oracaoUseCase: OracaoUseCase(oracaoRepository: _FakeOracaoRepository())),
             versiculoViewModel: VersiculoViewmodel(
               versiculoUseCase: VersiculoUseCase(versiculoRepository: _FakeVersiculoRepository()),
@@ -101,6 +105,10 @@ void main() {
         GoRoute(
           path: Routes.login,
           builder: (_, _) => const Scaffold(body: Text('tela login')),
+        ),
+        GoRoute(
+          path: Routes.bibliaLeitura,
+          builder: (_, _) => const Scaffold(body: Text('tela leitura')),
         ),
         GoRoute(
           path: Routes.apresentacao,
@@ -167,4 +175,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('tela apresentacao'), findsOneWidget);
   });
+
+  group('ler a Bíblia offline', () {
+    Future<AcessoOffline> acesso({required Set<int> versoes, int? usuario}) async {
+      final storage = _FakeStorage();
+      if (usuario != null) storage.dados[kOfflineAccessUser] = '$usuario';
+      final acesso = AcessoOffline(
+        versoesBaixadas: () async => versoes,
+        storage: storage,
+        logado: () => false,
+        usuarioDaSessao: () => null,
+      );
+      await acesso.carregar();
+      return acesso;
+    }
+
+    testWidgets('liberada (já entrou e baixou uma versão), o cartão abre a leitura', (tester) async {
+      final acessoOffline = await tester.runAsync(() => acesso(versoes: {1}, usuario: 7));
+      await montar(tester, acessoOffline: acessoOffline);
+
+      expect(find.byKey(const ValueKey('leituraOffline')), findsOneWidget);
+      expect(find.text('lerBibliaOfflineDescricao'), findsOneWidget);
+      await tester.tap(find.text('lerBibliaOffline'));
+      await tester.pumpAndSettle();
+      expect(find.text('tela leitura'), findsOneWidget);
+    });
+
+    testWidgets('ainda não liberada, o cartão aparece, explica como liberar e leva ao login', (tester) async {
+      final acessoOffline = await tester.runAsync(() => acesso(versoes: {}));
+      await montar(tester, acessoOffline: acessoOffline);
+
+      expect(find.text('lerBibliaOfflineComoLiberar'), findsOneWidget);
+      await tester.tap(find.text('lerBibliaOffline'));
+      await tester.pumpAndSettle();
+      expect(find.text('lerBibliaOfflineComoLiberarMensagem'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('continuarLogin')));
+      await tester.pumpAndSettle();
+      expect(find.text('tela login'), findsOneWidget);
+    });
+  });
+}
+
+class _FakeStorage implements BBSecureStorage {
+  final dados = <String, String>{};
+
+  @override
+  Future<void> writeSecureData(SecureStorageModel newItem) async => dados[newItem.key] = newItem.value;
+
+  @override
+  Future<String?> readSecureData(String key) async => dados[key];
+
+  @override
+  Future<void> deleteSecureDataByKey(String key) async => dados.remove(key);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

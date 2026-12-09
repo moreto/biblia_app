@@ -82,11 +82,12 @@ class LeituraDestino {
 /// - toda marcação (capítulo ou versículo) devolve uma mensagem de confirmação ao usuário ([mensagemCapitulo] e
 ///   [mensagemVersiculo]); ao marcar o último versículo que faltava, a mensagem avisa que o capítulo foi concluído;
 /// - sem login ([logado] falso) a leitura é pública: só versões, livros, índice e capítulos; progresso, reações,
-///   marcações e indicações dependem do usuário e não são carregados;
+///   marcações e indicações dependem do usuário e não são carregados. Na leitura offline sem login
+///   (`AcessoOffline`), [logado] é verdadeiro (há o usuário guardado no aparelho), mas [comSessao] é falso;
 /// - as opções de leitura guardam o tamanho da fonte (entre [escalaFonteMinima] e [escalaFonteMaxima]) e o tema da leitura em
 ///   [leituraPreferencia]; o brilho muda só o do app, via [brilhoTela], e volta ao do sistema ao sair da leitura;
 /// - o toque longo numa palavra do versículo consulta o dicionário ([palavraEm] e [consultarPalavra]); o dicionário
-///   exige login, então sem login a consulta devolve `entreParaConsultarDicionario`;
+///   exige login (e a sessão: só existe na API), então sem eles a consulta devolve `entreParaConsultarDicionario`;
 /// - ao passar para o capítulo seguinte, o que ficou para trás é marcado, perguntado ou deixado conforme
 ///   [marcarAoPassar] ([acaoAoPassar]); só com login, só avançando e só se ele ainda não estiver completo;
 /// - o marca-texto pinta o trecho selecionado numa cor ([marcar]) ou apaga a marcação dele ([desmarcar]); a cor
@@ -116,7 +117,9 @@ class BibliaLeituraUseCase {
     this.compartilhamento,
     this.orientacaoTela,
     bool Function()? estaLogado,
-  }) : _estaLogado = estaLogado ?? (() => AuthSession.instance.isLogged) {
+    bool Function()? comSessao,
+  }) : _estaLogado = estaLogado ?? (() => AuthSession.instance.isLogged),
+       _comSessao = comSessao ?? estaLogado ?? (() => AuthSession.instance.isLogged) {
     Log.print(super.runtimeType);
   }
 
@@ -124,8 +127,13 @@ class BibliaLeituraUseCase {
 
   final bool Function() _estaLogado;
 
-  /// Há usuário logado: libera progresso, marcações e indicações.
+  final bool Function() _comSessao;
+
+  /// Há usuário logado (ou o da leitura offline sem login): libera progresso, marcações e indicações.
   bool get logado => _estaLogado();
+
+  /// Há sessão na API: libera o que só existe nela (dicionário).
+  bool get comSessao => _comSessao();
 
   /// Onde a versão escolhida é guardada; nulo não guarda (sempre abre na primeira).
   final VersaoPreferencia? versaoPreferencia;
@@ -735,7 +743,7 @@ class BibliaLeituraUseCase {
   /// Verbetes da [palavra] no dicionário (ou as semelhantes, se não existir). Exige login.
   Future<Result<DicionarioConsulta>> consultarPalavra(String palavra) async {
     final dicionario = dicionarioUseCase;
-    if (dicionario == null || !logado) {
+    if (dicionario == null || !logado || !comSessao) {
       return Result.error(HandledException(message: kEntreParaConsultarDicionario));
     }
     return dicionario.consultar(palavra.toLowerCase());

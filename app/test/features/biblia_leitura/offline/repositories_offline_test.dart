@@ -7,6 +7,7 @@ import 'package:app/data/model/biblia/versiculo_indicacao_model.dart';
 import 'package:app/data/model/versiculo/versiculo_reacao_model.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/biblia_leitura_repository_offline.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/falha_api.dart';
+import 'package:app/features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/versiculo_indicacao_repository_offline.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/versiculo_reacao_repository_offline.dart';
 import 'package:commons/commons.dart';
@@ -178,6 +179,57 @@ void main() {
     test('erro de dados da API (não de rede) é devolvido', () async {
       amb.indicacaoApi.indicacoesCapituloResult = Result.error(HandledException(message: 'formatoIndicacaoInvalido'));
       expect(await indicacao.indicacoesCapitulo(versaId, 43, 3), isA<Error<List<VersiculoIndicacaoModel>>>());
+    });
+  });
+
+  group('leitura offline sem login (sem sessão na API)', () {
+    late BibliaLeituraRepositoryOffline semSessao;
+    late LeituraSincronizacao sincronizacaoSemSessao;
+
+    setUp(() {
+      // Como no app: a sincronização usa a sessão, que não existe na leitura offline sem login.
+      sincronizacaoSemSessao = LeituraSincronizacao(
+        store: amb.store,
+        conectividade: amb.conectividade,
+        bibliaRemoto: amb.bibliaApi,
+        reacaoRemoto: amb.reacaoApi,
+        indicacaoRemoto: amb.indicacaoApi,
+        usuarioLogado: () => null,
+      );
+      semSessao = BibliaLeituraRepositoryOffline(
+        api: amb.bibliaApi,
+        store: amb.store,
+        conectividade: amb.conectividade,
+        sincronizacao: sincronizacaoSemSessao,
+        usuarioLogado: () => usuaId,
+        apiDisponivel: () => false,
+      );
+    });
+    tearDown(() => sincronizacaoSemSessao.dispose());
+
+    test('com rede, não chama a API: lê o capítulo e as listas do aparelho', () async {
+      await biblia.versoes();
+      await biblia.capitulo(versaId, 43, 3);
+      amb.bibliaApi.chamadas.clear();
+
+      expect(valor(await semSessao.capitulo(versaId, 43, 3)), hasLength(3));
+      expect(valor(await semSessao.versoes()).single.versaCodigo, 'ARC');
+      expect(amb.bibliaApi.chamadas, isEmpty);
+    });
+
+    test('marcar o capítulo grava no aparelho, pendente para quando entrar', () async {
+      await biblia.capitulo(versaId, 43, 3);
+      amb.bibliaApi.chamadas.clear();
+
+      expect(valor(await semSessao.marcarCapitulo(versaId, 43, 3, lido: true)), 3);
+      expect(await amb.store.contarPendentes(usuaId), 3);
+      expect(amb.bibliaApi.chamadas, isEmpty);
+    });
+
+    test('capítulo nunca aberto devolve semConexao sem chamar a API', () async {
+      final result = await semSessao.capitulo(versaId, 43, 3);
+      expect((result as Error).error, isA<HttpServiceException>().having((e) => e.message, 'message', kSemConexao));
+      expect(amb.bibliaApi.chamadas, isEmpty);
     });
   });
 }

@@ -31,16 +31,23 @@ Future<UsuarioDispositivoModel> _dispositivoDoAparelho() async {
 /// "Lembrar e-mail": depois de um login com sucesso, o e-mail é gravado no aparelho ([kSavedLoginEmail]) se
 /// `lembrarEmail` for true e apagado se for false; login com erro não mexe no e-mail salvo. [emailSalvo] o lê ao
 /// abrir a tela.
+///
+/// Leitura offline: depois de um login com sucesso, [aoEntrar] recebe o `usuaId` (guarda o usuário para a leitura
+/// sem login e dispara a sincronização do que foi feito offline), sem o login esperar.
 class LoginUseCase {
   LoginUseCase({
     required this.loginRepository,
     required this.configuracaoAppUseCase,
     DispositivoAtual? dispositivo,
     BBSecureStorage? storage,
+    this.aoEntrar,
   }) : _dispositivo = dispositivo ?? _dispositivoDoAparelho,
        _storage = storage ?? BBSecureStorage();
 
   final BBSecureStorage _storage;
+
+  /// Chamado com o `usuaId` depois de cada login com sucesso; erros só vão para o log.
+  final Future<void> Function(int usuaId)? aoEntrar;
 
   /// Tamanhos das colunas de `public.usuario_dispositivo` (id, nome e sistema operacional).
   static const kDeviceIdMax = 90;
@@ -239,8 +246,14 @@ class LoginUseCase {
   /// Depois de um login com sucesso, dispara o registro do aparelho sem esperar e grava (ou apaga) o e-mail
   /// lembrado conforme [lembrarEmail]; null não mexe no e-mail salvo.
   Result<LoginModel> _logado(Result<LoginModel> result, {required String email, bool? lembrarEmail}) {
-    if (result is! Ok) return result;
+    if (result is! Ok<LoginModel>) return result;
     unawaited(registrarDispositivo());
+    final entrou = aoEntrar;
+    if (entrou != null) {
+      unawaited(
+        entrou(result.value.usuaId).catchError((Object e) => Log.print(e.toString(), name: kApp, title: 'Erro')),
+      );
+    }
     if (lembrarEmail != null) unawaited(this.lembrarEmail(email: email, lembrar: lembrarEmail));
     return result;
   }

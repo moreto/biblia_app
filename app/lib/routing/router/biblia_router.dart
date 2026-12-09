@@ -3,6 +3,9 @@ import 'package:app/features/biblia/biblia_leitura/versiculo_indicacao/use_case/
 import 'package:app/features/biblia/biblia_leitura/versiculo_indicacao/use_case/versiculo_indicacao_usuario_usecase.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:commons/commons.dart';
+
+import '../../config/acesso_offline.dart';
 import '../../config/anotacao_leitura.dart';
 import '../../config/app_config.dart';
 import '../../config/brilho_tela.dart';
@@ -60,6 +63,7 @@ class BibliaRouter {
     GoRoute(
       path: Routes.bibliaLeitura,
       builder: (context, state) {
+        final acessoOffline = locator<AcessoOffline>();
         final viewModel = BibliaLeituraViewmodel(
           bibliaLeituraUseCase: BibliaLeituraUseCase(
             bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
@@ -73,12 +77,17 @@ class BibliaRouter {
             anotacaoArmazenamento: locator<AnotacaoArmazenamento>(),
             compartilhamento: const CompartilhamentoSistema(),
             orientacaoTela: const OrientacaoTelaSistema(),
+            // Leitura offline sem login: o usuário guardado no aparelho libera progresso e marcações.
+            estaLogado: () => acessoOffline.usuaId != null,
+            comSessao: () => AuthSession.instance.isLogged,
           ),
           versiculoIndicacaoUseCase: VersiculoIndicacaoUseCase(
             versiculoIndicacaoRepository: locator<VersiculoIndicacaoRepository>(),
+            usuarioLogado: () => acessoOffline.usuaId,
           ),
           versiculoReacaoUseCase: VersiculoReacaoUseCase(
             versiculoReacaoRepository: locator<VersiculoReacaoRepository>(),
+            usuarioLogado: () => acessoOffline.usuaId,
           ),
           versiculoIndicacaoUsuarioUseCase: VersiculoIndicacaoUsuarioUseCase(
             versiculoIndicacaoUsuarioRepository: locator<VersiculoIndicacaoUsuarioRepository>(),
@@ -86,6 +95,8 @@ class BibliaRouter {
           leituraOfflineUseCase: LeituraOfflineUseCase(
             leituraOfflineRepository: locator<LeituraOfflineRepository>(),
             sincronizacao: locator<LeituraSincronizacao>(),
+            sessaoAtiva: () => AuthSession.instance.isLogged,
+            aoMudarVersoes: acessoOffline.atualizarVersoes,
           ),
           // Abertura direta num versículo (ex.: a partir dos versículos de um renomado).
           destino: LeituraDestino.fromQuery(state.uri.queryParameters),
