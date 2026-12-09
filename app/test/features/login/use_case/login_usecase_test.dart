@@ -95,13 +95,18 @@ const _aparelho = UsuarioDispositivoModel(
   udisSistemaOperacional: 'Android 15',
 );
 
-LoginUseCase _useCase(_FakeLoginRepository repo, {DispositivoAtual? dispositivo, _FakeStorage? storage}) =>
-    LoginUseCase(
-      loginRepository: repo,
-      configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: _FakeConfiguracaoAppRepository()),
-      dispositivo: dispositivo ?? () async => _aparelho,
-      storage: storage ?? _FakeStorage(),
-    );
+LoginUseCase _useCase(
+  _FakeLoginRepository repo, {
+  DispositivoAtual? dispositivo,
+  _FakeStorage? storage,
+  String? fuso = 'America/Sao_Paulo',
+}) => LoginUseCase(
+  loginRepository: repo,
+  configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: _FakeConfiguracaoAppRepository()),
+  dispositivo: dispositivo ?? () async => _aparelho,
+  lerFuso: () async => fuso,
+  storage: storage ?? _FakeStorage(),
+);
 
 String? _mensagem(Result<Object?> result) => switch (result) {
   Error(error: HandledException(message: final m)) => m,
@@ -397,9 +402,63 @@ void main() {
         'udisDeviceId': 'abc',
         'udisNome': 'Pixel',
         'udisSistemaOperacional': 'Android 15',
+        'udis_plataforma': 'android',
+        'udisVersaoApp': '1.2.0',
+        'udis_app_instalado_em': '2026-01-02T06:04:05.000Z',
+        'udisFuso': 'America/Sao_Paulo',
       });
       expect((model.udisId, model.usuaId, model.udloIp), (3, 7, null));
-      expect(model.toJson().keys, ['udisDeviceId', 'udisNome', 'udisSistemaOperacional', 'udloIp']);
+      expect((model.udisPlataforma, model.udisVersaoApp, model.udisFuso), ('android', '1.2.0', 'America/Sao_Paulo'));
+      expect(model.udisAppInstaladoEm, DateTime.utc(2026, 1, 2, 6, 4, 5));
+      expect(model.toJson().keys, [
+        'udisDeviceId',
+        'udisNome',
+        'udisSistemaOperacional',
+        'udisPlataforma',
+        'udisVersaoApp',
+        'udisBuildApp',
+        'udisLoja',
+        'udisAppInstaladoEm',
+        'udisAppAtualizadoEm',
+        'udisFuso',
+        'udloIp',
+      ]);
+    });
+
+    test('envia plataforma, app instalado e fuso; datas em UTC e opcionais vazios não vão', () async {
+      AuthSession.instance.setLoggedUser(token: 'tk', userId: 7);
+      final repo = _FakeLoginRepository(Result.ok(LoginModel(usuaId: 7, token: 'tk')));
+      final useCase = _useCase(
+        repo,
+        dispositivo: () async => UsuarioDispositivoModel(
+          udisDeviceId: 'abc',
+          udisNome: 'Pixel',
+          udisSistemaOperacional: 'Android 15',
+          udisPlataforma: 'android',
+          udisVersaoApp: ' 1.2.0 ',
+          udisBuildApp: '1' * 30,
+          udisLoja: '  ',
+          udisAppInstaladoEm: DateTime.utc(2026, 1, 2, 6, 4, 5),
+          udisAppAtualizadoEm: DateTime.utc(2026, 2, 3, 10),
+        ),
+      );
+
+      expect(await useCase.registrarDispositivo(), isA<Ok<void>>());
+      final json = repo.dispositivos.single.toJson();
+      expect(json['udisPlataforma'], 'android');
+      expect(json['udisVersaoApp'], '1.2.0');
+      expect((json['udisBuildApp'] as String).length, LoginUseCase.kBuildAppMax);
+      expect(json['udisLoja'], isNull);
+      expect(json['udisAppInstaladoEm'], '2026-01-02T06:04:05.000Z');
+      expect(json['udisAppAtualizadoEm'], '2026-02-03T10:00:00.000Z');
+      expect(json['udisFuso'], 'America/Sao_Paulo');
+    });
+
+    test('sem fuso informado pelo aparelho, o fuso não vai', () async {
+      AuthSession.instance.setLoggedUser(token: 'tk', userId: 7);
+      final repo = _FakeLoginRepository(Result.ok(LoginModel(usuaId: 7, token: 'tk')));
+      expect(await _useCase(repo, fuso: null).registrarDispositivo(), isA<Ok<void>>());
+      expect(repo.dispositivos.single.udisFuso, isNull);
     });
   });
 }

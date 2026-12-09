@@ -9,7 +9,8 @@ import '../../../../data/model/usuario/usuario_dispositivo_model.dart';
 import '../../configuracao_app/use_case/configuracao_app_usecase.dart';
 import '../repository/login_repository.dart';
 
-/// Lê o aparelho atual (id, nome e sistema operacional); lança se a plataforma não tiver essas informações.
+/// Lê o aparelho atual (id, nome, sistema operacional, plataforma e o app instalado); lança se a plataforma não tiver
+/// essas informações.
 typedef DispositivoAtual = Future<UsuarioDispositivoModel> Function();
 
 Future<UsuarioDispositivoModel> _dispositivoDoAparelho() async {
@@ -19,6 +20,12 @@ Future<UsuarioDispositivoModel> _dispositivoDoAparelho() async {
     udisDeviceId: info.deviceId,
     udisNome: info.name,
     udisSistemaOperacional: info.operatingSystem,
+    udisPlataforma: info.platform,
+    udisVersaoApp: info.appVersion,
+    udisBuildApp: info.appBuild,
+    udisLoja: info.appStore,
+    udisAppInstaladoEm: info.appInstalledAt,
+    udisAppAtualizadoEm: info.appUpdatedAt,
   );
 }
 
@@ -39,9 +46,11 @@ class LoginUseCase {
     required this.loginRepository,
     required this.configuracaoAppUseCase,
     DispositivoAtual? dispositivo,
+    Future<String?> Function()? lerFuso,
     BBSecureStorage? storage,
     this.aoEntrar,
   }) : _dispositivo = dispositivo ?? _dispositivoDoAparelho,
+       _lerFuso = lerFuso ?? DeviceInfo.fuso,
        _storage = storage ?? BBSecureStorage();
 
   final BBSecureStorage _storage;
@@ -49,10 +58,18 @@ class LoginUseCase {
   /// Chamado com o `usuaId` depois de cada login com sucesso; erros só vão para o log.
   final Future<void> Function(int usuaId)? aoEntrar;
 
-  /// Tamanhos das colunas de `public.usuario_dispositivo` (id, nome e sistema operacional).
+  /// Tamanhos das colunas de `public.usuario_dispositivo` (id, nome, sistema operacional, versão, build, loja e fuso).
   static const kDeviceIdMax = 90;
   static const kNomeDispositivoMax = 90;
   static const kSistemaOperacionalMax = 60;
+  static const kPlataformaMax = 10;
+  static const kVersaoAppMax = 20;
+  static const kBuildAppMax = 20;
+  static const kLojaMax = 60;
+  static const kFusoMax = 60;
+
+  /// Lê o fuso atual do aparelho (injetável nos testes).
+  final Future<String?> Function() _lerFuso;
 
   /// Tamanho mínimo da nova senha no "esqueci a senha" (o mesmo do cadastro).
   static const senhaMinimo = 6;
@@ -197,8 +214,9 @@ class LoginUseCase {
     return _logado(_saveSession(result), email: email, lembrarEmail: lembrarEmail);
   }
 
-  /// Registra o aparelho do usuário logado. Sem informações do aparelho (ex.: web/desktop) ou sem sessão, não
-  /// chama a API. Textos vão aparados e cortados no tamanho das colunas. Erros só vão para o log.
+  /// Registra o aparelho do usuário logado, com a plataforma, o app instalado (versão, build, loja, instalação e
+  /// atualização) e o fuso atual. Sem informações do aparelho (ex.: web/desktop) ou sem sessão, não chama a API.
+  /// Textos vão aparados e cortados no tamanho das colunas; opcionais vazios não vão. Erros só vão para o log.
   Future<Result<void>> registrarDispositivo() async {
     if (!AuthSession.instance.isLogged) return Result.error(HandledException(message: 'tokenInvalido'));
 
@@ -214,6 +232,13 @@ class LoginUseCase {
       udisDeviceId: _corta(aparelho.udisDeviceId, kDeviceIdMax),
       udisNome: _corta(aparelho.udisNome, kNomeDispositivoMax),
       udisSistemaOperacional: _corta(aparelho.udisSistemaOperacional, kSistemaOperacionalMax),
+      udisPlataforma: _cortaOpcional(aparelho.udisPlataforma, kPlataformaMax),
+      udisVersaoApp: _cortaOpcional(aparelho.udisVersaoApp, kVersaoAppMax),
+      udisBuildApp: _cortaOpcional(aparelho.udisBuildApp, kBuildAppMax),
+      udisLoja: _cortaOpcional(aparelho.udisLoja, kLojaMax),
+      udisAppInstaladoEm: aparelho.udisAppInstaladoEm,
+      udisAppAtualizadoEm: aparelho.udisAppAtualizadoEm,
+      udisFuso: _cortaOpcional(aparelho.udisFuso ?? await _lerFuso(), kFusoMax),
       udloIp: aparelho.udloIp,
     );
     if (dispositivo.udisDeviceId.isEmpty ||
@@ -256,6 +281,12 @@ class LoginUseCase {
     }
     if (lembrarEmail != null) unawaited(this.lembrarEmail(email: email, lembrar: lembrarEmail));
     return result;
+  }
+
+  /// Como [_corta], mas vazio (ou nulo) vira nulo e não vai no corpo.
+  static String? _cortaOpcional(String? valor, int maximo) {
+    final texto = _corta(valor ?? kVazio, maximo);
+    return texto.isEmpty ? null : texto;
   }
 
   static String _corta(String valor, int maximo) {
