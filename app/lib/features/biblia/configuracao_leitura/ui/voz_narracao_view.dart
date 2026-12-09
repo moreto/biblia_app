@@ -122,9 +122,27 @@ class _VozNarracaoViewState extends State<VozNarracaoView> {
                   ],
                 ),
               ),
+              if (BibliaLeituraUseCase.sugerirBaixarVoz(daqui)) _dicaBaixarVoz(strings),
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// No iOS, sem voz de alta qualidade: como baixar a Melhorada/Premium nos Ajustes do aparelho.
+  Widget _dicaBaixarVoz(AppLocalizations strings) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: const ValueKey('dicaBaixarVoz'),
+      margin: const EdgeInsets.only(top: 16),
+      elevation: 0,
+      color: scheme.secondaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        leading: Icon(Icons.tips_and_updates_outlined, color: scheme.onSecondaryContainer),
+        title: Text(strings.translate('vozMelhorTitulo'), style: TextStyle(color: scheme.onSecondaryContainer)),
+        subtitle: Text(strings.translate('vozMelhorIos'), style: TextStyle(color: scheme.onSecondaryContainer)),
       ),
     );
   }

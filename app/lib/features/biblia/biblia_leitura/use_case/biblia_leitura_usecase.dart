@@ -1,5 +1,6 @@
 import '../../../../config/texto_busca.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/brilho_tela.dart';
 import 'package:app/config/compartilhamento.dart';
@@ -629,10 +630,21 @@ class BibliaLeituraUseCase {
     return vozes.where((v) => v.nome == nome).firstOrNull ?? vozPadrao(vozes);
   }
 
-  /// Voz padrão (sem escolha do usuário): a última de português do Brasil em [vozes] (na ordem de [ordenarVozes]);
-  /// sem pt-BR, a primeira.
-  static VozNarracao? vozPadrao(List<VozNarracao> vozes) =>
-      vozes.where((v) => partesLocale(v.locale) == (idioma: 'pt', pais: 'BR')).lastOrNull ?? vozes.firstOrNull;
+  /// Voz padrão (sem escolha do usuário): a de português do Brasil de maior qualidade que fala sem internet (a
+  /// primeira em [vozes], na ordem de [ordenarVozes]); sem ela, a primeira pt-BR; sem pt-BR, a primeira.
+  ///
+  /// A online fica de fora porque, sem conexão, a leitura emudece ou volta para a voz básica do motor.
+  static VozNarracao? vozPadrao(List<VozNarracao> vozes) {
+    final brasil = vozes.where((v) => partesLocale(v.locale) == (idioma: 'pt', pais: 'BR'));
+    return brasil.where((v) => !v.online).firstOrNull ?? brasil.firstOrNull ?? vozes.firstOrNull;
+  }
+
+  /// Verdadeiro no iOS/iPadOS ([plataforma], por padrão a do aparelho) quando nenhuma das [vozes] (as de um idioma
+  /// e país) é de alta qualidade: lá as melhores (Melhorada/Premium) só aparecem depois de baixadas nos Ajustes, e a
+  /// tela de vozes explica como.
+  static bool sugerirBaixarVoz(List<VozNarracao> vozes, {TargetPlatform? plataforma}) =>
+      (plataforma ?? defaultTargetPlatform) == TargetPlatform.iOS &&
+      !vozes.any((v) => rotuloQualidade(v) == 'vozQualidadeAlta');
 
   /// Chave de tradução da qualidade da voz para o seletor.
   static String rotuloQualidade(VozNarracao voz) => switch (voz.qualidade?.toLowerCase()) {

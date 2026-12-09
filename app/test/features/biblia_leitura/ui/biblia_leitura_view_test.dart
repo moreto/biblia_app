@@ -1,3 +1,4 @@
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:app/config/campo_lista.dart';
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/brilho_tela.dart';
@@ -389,6 +390,16 @@ class _FakeDitado implements DitadoSistema {
 }
 
 /// Voz em memória: cada fala fica pendente até [terminarFala] (ou [parar]).
+/// `FlutterTts` que só devolve as [lista] vozes em `getVoices`.
+class _FakeFlutterTts extends Fake implements FlutterTts {
+  _FakeFlutterTts(this.lista);
+
+  final List<Map<String, String>> lista;
+
+  @override
+  Future<dynamic> get getVoices async => lista;
+}
+
 class _FakeNarracaoVoz implements NarracaoVoz {
   final falados = <String>[];
   Completer<void>? _fala;
@@ -676,10 +687,68 @@ void main() {
 
     final vozes = BibliaLeituraUseCase.ordenarVozes(_FakeNarracaoVoz.vozesAparelho);
 
-    test('voz padrão: a última de pt-BR; sem pt-BR, a primeira', () {
+    test('voz padrão: a pt-BR de maior qualidade que fala sem internet; sem pt-BR, a primeira', () {
       expect(BibliaLeituraUseCase.vozPadrao(vozes)?.nome, 'pt-br-comum');
       expect(BibliaLeituraUseCase.vozPadrao(vozes.where((v) => !v.locale.startsWith('pt-BR')).toList())?.nome, 'pt-pt');
       expect(BibliaLeituraUseCase.vozPadrao(const []), isNull);
+      // Só a online em pt-BR: ela mesma.
+      expect(
+        BibliaLeituraUseCase.vozPadrao(vozes.where((v) => v.nome != 'pt-br-comum').toList())?.nome,
+        'pt-br-neural',
+      );
+    });
+
+    test('voz padrão no iPad: a Luciana Melhorada, e não a última da lista em ordem alfabética', () {
+      final ipad = BibliaLeituraUseCase.ordenarVozes(const [
+        VozNarracao(
+          nome: 'Luciana',
+          locale: 'pt-BR',
+          qualidade: 'default',
+          identificador: 'com.apple.voice.compact.pt-BR.Luciana',
+        ),
+        VozNarracao(
+          nome: 'Luciana (Melhorada)',
+          locale: 'pt-BR',
+          qualidade: 'enhanced',
+          identificador: 'com.apple.voice.enhanced.pt-BR.Luciana',
+        ),
+        VozNarracao(
+          nome: 'Felipe',
+          locale: 'pt-BR',
+          qualidade: 'default',
+          identificador: 'com.apple.voice.compact.pt-BR.Felipe',
+        ),
+      ]);
+      expect(BibliaLeituraUseCase.vozPadrao(ipad)?.nome, 'Luciana (Melhorada)');
+    });
+
+    test('vozes de efeito do iOS (Eloquence e de brincadeira) ficam de fora', () async {
+      final tts = _FakeFlutterTts([
+        {
+          'name': 'Luciana',
+          'locale': 'pt-BR',
+          'quality': 'default',
+          'identifier': 'com.apple.voice.compact.pt-BR.Luciana',
+        },
+        {'name': 'Shelley', 'locale': 'pt-BR', 'quality': 'default', 'identifier': 'com.apple.eloquence.pt-BR.Shelley'},
+        {'name': 'Rocko', 'locale': 'pt-BR', 'quality': 'default', 'identifier': 'com.apple.eloquence.pt-BR.Rocko'},
+        {
+          'name': 'Zarvox',
+          'locale': 'en-US',
+          'quality': 'default',
+          'identifier': 'com.apple.speech.synthesis.voice.Zarvox',
+        },
+      ]);
+      final lista = await NarracaoVozAparelho(tts: tts).vozes();
+      expect(lista.map((v) => v.nome), ['Luciana']);
+    });
+
+    test('no iOS, sem voz de alta qualidade, sugere baixar uma melhor', () {
+      const comum = [VozNarracao(nome: 'Luciana', locale: 'pt-BR', qualidade: 'default')];
+      const melhorada = [VozNarracao(nome: 'Luciana (Melhorada)', locale: 'pt-BR', qualidade: 'enhanced')];
+      expect(BibliaLeituraUseCase.sugerirBaixarVoz(comum, plataforma: TargetPlatform.iOS), isTrue);
+      expect(BibliaLeituraUseCase.sugerirBaixarVoz(melhorada, plataforma: TargetPlatform.iOS), isFalse);
+      expect(BibliaLeituraUseCase.sugerirBaixarVoz(comum, plataforma: TargetPlatform.android), isFalse);
     });
 
     test('versão padrão: a Bíblia Fácil (pelo nome, sem acento nem maiúsculas); sem ela, a primeira', () {
