@@ -6,9 +6,13 @@ enum HeaderType { minimal, basicInfo, loggedUser, loggedArea }
 // const String kDesHost = 'http://10.0.2.2:3000/api';
 // const String kPrdHost = 'http://172.20.10.14:3000/api';
 
-// acesso externo
-const String kDesHost = 'http://mmoreto.duckdns.org:3000/api';
-const String kPrdHost = 'http://mmoreto.duckdns.org:3000/api';
+// Vercel (revelata-api, banco no Supabase)
+const String kDesHost = 'https://revelata-api.vercel.app/api';
+const String kPrdHost = 'https://revelata-api.vercel.app/api';
+
+// acesso externo (servidor de casa)
+// const String kDesHost = 'http://mmoreto.duckdns.org:3000/api';
+// const String kPrdHost = 'http://mmoreto.duckdns.org:3000/api';
 
 // interno / localhost
 // const String kDesHost = 'http://192.168.1.45:3000/api';
