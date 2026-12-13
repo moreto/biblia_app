@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>A Bíblia Revelata usa o Face ID para entrar na sua conta e desbloquear o app, se você ativar.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O microfone é usado para você falar a palavra que quer buscar no dicionário.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

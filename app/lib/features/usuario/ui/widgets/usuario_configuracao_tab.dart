@@ -8,6 +8,7 @@ import 'package:service/service.dart';
 import '../../../../config/idioma_preferencia.dart';
 import '../../../../config/lembrete_leitura.dart';
 import '../../../../config/tema_seletor.dart';
+import '../../../bloqueio/ui/bloqueio_viewmodel.dart';
 import '../preferencias_aparelho_viewmodel.dart';
 
 import '../../use_case/usuario_usecase.dart';
@@ -17,17 +18,19 @@ import '../usuario_viewmodel.dart';
 /// Aba "Configurações" da tela "Meus dados".
 ///
 /// No topo, com [preferencias], a seção "Neste aparelho": tema, idioma e lembrete diário de leitura (com o horário),
-/// que valem na hora e ficam só no aparelho ([PreferenciasAparelhoViewmodel]).
+/// que valem na hora e ficam só no aparelho ([PreferenciasAparelhoViewmodel]); com [biometria], também entrar e
+/// desbloquear o app com a biometria ([BiometriaViewmodel]).
 ///
 /// Depois, as configurações da conta (`usuario_configuracao`): avisos por e-mail
 /// ([UsuarioConfiguracaoOpcao.email]), leitura aberta e quantidade de registros guardados
 /// ([UsuarioConfiguracaoQuantidade]). As escolhas ficam no viewmodel até o "Salvar" do botão inferior; "Descartar
 /// alterações" volta para a configuração gravada. Sem configuração gravada, mostra os valores padrão com um aviso.
 class UsuarioConfiguracaoTab extends StatelessWidget {
-  const UsuarioConfiguracaoTab({super.key, required this.viewModel, this.preferencias});
+  const UsuarioConfiguracaoTab({super.key, required this.viewModel, this.preferencias, this.biometria});
 
   final UsuarioViewmodel viewModel;
   final PreferenciasAparelhoViewmodel? preferencias;
+  final BiometriaViewmodel? biometria;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +48,7 @@ class UsuarioConfiguracaoTab extends StatelessWidget {
         // A pílula de ações flutua sobre o conteúdo: a lista termina abaixo dela.
         padding: EdgeInsets.only(bottom: ViewBottomActions.margemInferior(context, 16)),
         children: [
-          if (preferencias case final preferencias?) _NesteAparelho(viewModel: preferencias),
+          if (preferencias case final preferencias?) _NesteAparelho(viewModel: preferencias, biometria: biometria),
           if (viewModel.configuracaoPadrao)
             Card(
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -177,11 +180,12 @@ class UsuarioConfiguracaoTab extends StatelessWidget {
   }
 }
 
-/// Seção "Neste aparelho": tema, idioma e lembrete diário de leitura.
+/// Seção "Neste aparelho": tema, idioma, lembrete diário de leitura e biometria.
 class _NesteAparelho extends StatefulWidget {
-  const _NesteAparelho({required this.viewModel});
+  const _NesteAparelho({required this.viewModel, this.biometria});
 
   final PreferenciasAparelhoViewmodel viewModel;
+  final BiometriaViewmodel? biometria;
 
   @override
   State<_NesteAparelho> createState() => _NesteAparelhoState();
@@ -194,12 +198,27 @@ class _NesteAparelhoState extends State<_NesteAparelho> {
   void initState() {
     super.initState();
     _vm.lembreteCommand.addListener(_onLembrete);
+    widget.biometria?.alternarCommand.addListener(_onBiometria);
   }
 
   @override
   void dispose() {
     _vm.lembreteCommand.removeListener(_onLembrete);
+    widget.biometria?.alternarCommand.removeListener(_onBiometria);
     super.dispose();
+  }
+
+  /// Biometria ligada ou desligada (ou erro; cancelar o pedido não é erro): avisa numa snackbar.
+  void _onBiometria() {
+    final biometria = widget.biometria;
+    final command = biometria?.alternarCommand;
+    if (!mounted || biometria == null || command == null || command.running || command.result == null) return;
+    final mensagem = command.error ? biometria.erro : (biometria.ativo ? 'biometriaAtivada' : 'biometriaDesativada');
+    command.clearResult();
+    if (mensagem == null) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(mensagem))));
   }
 
   void _onLembrete() {
@@ -286,6 +305,7 @@ class _NesteAparelhoState extends State<_NesteAparelho> {
                   value: lembrete != null,
                   onChanged: ocupado ? null : (ligado) => _lembrete(ligado: ligado),
                 ),
+                if (widget.biometria case final biometria?) _biometria(strings, biometria),
                 if (lembrete != null)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -306,4 +326,26 @@ class _NesteAparelhoState extends State<_NesteAparelho> {
       },
     );
   }
+
+  /// "Entrar com biometria": sem biometria nem senha de tela no aparelho, a opção fica desabilitada.
+  Widget _biometria(AppLocalizations strings, BiometriaViewmodel biometria) => ListenableBuilder(
+    listenable: Listenable.merge([biometria, biometria.alternarCommand]),
+    builder: (context, _) {
+      final habilitada = biometria.disponivel && !biometria.alternarCommand.running;
+      return SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: const Icon(Icons.fingerprint_rounded),
+        title: Text(strings.translate('biometriaTitulo')),
+        subtitle: Text(
+          strings.translate(
+            !biometria.carregada || biometria.disponivel ? 'biometriaDescricao' : 'biometriaIndisponivel',
+          ),
+        ),
+        value: biometria.ativo,
+        onChanged: habilitada
+            ? (ativar) => biometria.alternarCommand.execute((ativar, strings.translate('biometriaMotivo')))
+            : null,
+      );
+    },
+  );
 }

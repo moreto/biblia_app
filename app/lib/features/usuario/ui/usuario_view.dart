@@ -9,6 +9,7 @@ import 'package:service/service.dart';
 
 import '../../../data/model/usuario/usuario_detalhe_model.dart';
 import '../use_case/usuario_usecase.dart';
+import '../../bloqueio/ui/bloqueio_viewmodel.dart';
 import 'preferencias_aparelho_viewmodel.dart';
 import 'usuario_viewmodel.dart';
 import 'widgets/usuario_configuracao_tab.dart';
@@ -32,12 +33,15 @@ import 'widgets/usuario_senha_tab.dart';
 /// Ícones (em [IconsMap.mdiIcons]): os de [UsuarioAba], [UsuarioConfiguracaoOpcao] e [UsuarioConfiguracaoQuantidade]
 /// e as constantes `icone*` desta classe.
 class UsuarioView extends StatefulWidget {
-  const UsuarioView({super.key, required this.viewModel, this.preferenciasAparelho});
+  const UsuarioView({super.key, required this.viewModel, this.preferenciasAparelho, this.biometria});
 
   final UsuarioViewmodel viewModel;
 
   /// Seção "Neste aparelho" da aba Configurações (tema, idioma e lembrete); sem ela, a seção não aparece.
   final PreferenciasAparelhoViewmodel? preferenciasAparelho;
+
+  /// Entrar e desbloquear com a biometria, na seção "Neste aparelho"; sem ela, a opção não aparece.
+  final BiometriaViewmodel? biometria;
 
   /// Tela (também `func_icone` de /usuario).
   static const iconeTela = 'account-cog-outline';
@@ -132,6 +136,7 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
     }
     _vm.removeListener(_sincronizarCampos);
     _tabs.dispose();
+    widget.biometria?.dispose();
     for (final c in [
       _nomeController,
       _usuarioController,
@@ -305,7 +310,11 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
       confirmacaoController: _confirmacaoController,
       onAlterar: _alterarSenha,
     ),
-    UsuarioAba.configuracoes => UsuarioConfiguracaoTab(viewModel: _vm, preferencias: widget.preferenciasAparelho),
+    UsuarioAba.configuracoes => UsuarioConfiguracaoTab(
+      viewModel: _vm,
+      preferencias: widget.preferenciasAparelho,
+      biometria: widget.biometria,
+    ),
   };
 
   Widget _erroCarregamento(AppLocalizations strings) {

@@ -25,12 +25,16 @@ class LoginViewmodel extends ChangeNotifier {
   late final Command1<void, ({String email, String codigo, String novaSenha, String confirmacao})>
   esqueciSenhaConfirmarCommand = Command1(_esqueciSenhaConfirmar);
 
+  /// Entra na conta guardada para a biometria; recebe o motivo mostrado no pedido.
+  late final Command1<LoginModel, String> biometriaCommand = Command1(_entrarComBiometria);
+
   List<Command> get _commands => [
     loginCommand,
     otpSendCommand,
     otpVerifyCommand,
     esqueciSenhaCommand,
     esqueciSenhaConfirmarCommand,
+    biometriaCommand,
   ];
 
   LoginMode _mode = LoginMode.senha;
@@ -59,6 +63,24 @@ class LoginViewmodel extends ChangeNotifier {
     return email;
   }
 
+  // ---------- biometria ----------
+
+  /// A biometria está ativa neste aparelho: a tela mostra "Entrar com biometria".
+  bool get comBiometria => loginUseCase.comBiometria;
+
+  /// A conta que a biometria abre.
+  String? get emailDaBiometria => loginUseCase.emailDaBiometria;
+
+  /// Depois do login por senha ou código: vale oferecer a biometria?
+  Future<bool> biometriaAOferecer(String email) => loginUseCase.biometriaAOferecer(email);
+
+  /// "Agora não" na oferta.
+  Future<void> recusarBiometria() => loginUseCase.recusarBiometria();
+
+  /// "Usar biometria" na oferta: confirma com ela e ativa.
+  Future<Result<void>> ativarBiometria(String motivo, {String? email}) =>
+      loginUseCase.ativarBiometria(motivo, email: email);
+
   // ---------- validações (chaves de tradução) ----------
 
   String? validateEmail(String? email) => loginUseCase.validateEmail(email);
@@ -70,6 +92,12 @@ class LoginViewmodel extends ChangeNotifier {
 
   /// Chave de tradução do erro do último resultado de [command], ou null se não houve erro.
   String? errorMessage(Command command) => switch (command.result) {
+    Error(error: final error) => loginUseCase.errorMessage(error),
+    _ => null,
+  };
+
+  /// Chave de tradução do erro de um [result], ou null se não houve erro.
+  String? mensagemDoErro(Result result) => switch (result) {
     Error(error: final error) => loginUseCase.errorMessage(error),
     _ => null,
   };
@@ -94,6 +122,12 @@ class LoginViewmodel extends ChangeNotifier {
 
   Future<Result<LoginModel>> _login(({String email, String senha}) args) async {
     final result = await loginUseCase.login(email: args.email, senha: args.senha, lembrarEmail: _lembrarEmail);
+    _logError(result);
+    return result;
+  }
+
+  Future<Result<LoginModel>> _entrarComBiometria(String motivo) async {
+    final result = await loginUseCase.entrarComBiometria(motivo);
     _logError(result);
     return result;
   }

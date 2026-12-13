@@ -52,4 +52,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // tema AppCompat da LaunchTheme (o pedido da biometria do local_auth precisa dele)
+    implementation("androidx.appcompat:appcompat:1.7.1")
 }

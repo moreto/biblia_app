@@ -6,6 +6,7 @@ import 'package:service/service.dart';
 import '../../../../config/device_info.dart';
 import '../../../../data/model/login_model.dart';
 import '../../../../data/model/usuario/usuario_dispositivo_model.dart';
+import '../../../bloqueio/use_case/bloqueio_usecase.dart';
 import '../../configuracao_app/use_case/configuracao_app_usecase.dart';
 import '../repository/login_repository.dart';
 
@@ -41,6 +42,9 @@ Future<UsuarioDispositivoModel> _dispositivoDoAparelho() async {
 ///
 /// Leitura offline: depois de um login com sucesso, [aoEntrar] recebe o `usuaId` (guarda o usuário para a leitura
 /// sem login e dispara a sincronização do que foi feito offline), sem o login esperar.
+///
+/// Biometria ([bloqueioUseCase]): com ela ativa no aparelho, [entrarComBiometria] entra na conta guardada sem a
+/// senha; depois do login por senha ou código, [biometriaAOferecer] diz se vale oferecer ativá-la.
 class LoginUseCase {
   LoginUseCase({
     required this.loginRepository,
@@ -49,6 +53,7 @@ class LoginUseCase {
     Future<String?> Function()? lerFuso,
     BBSecureStorage? storage,
     this.aoEntrar,
+    this.bloqueioUseCase,
   }) : _dispositivo = dispositivo ?? _dispositivoDoAparelho,
        _lerFuso = lerFuso ?? DeviceInfo.fuso,
        _storage = storage ?? BBSecureStorage();
@@ -57,6 +62,9 @@ class LoginUseCase {
 
   /// Chamado com o `usuaId` depois de cada login com sucesso; erros só vão para o log.
   final Future<void> Function(int usuaId)? aoEntrar;
+
+  /// Entrar com a biometria (nulo nos testes que não usam).
+  final BloqueioUseCase? bloqueioUseCase;
 
   /// Tamanhos das colunas de `public.usuario_dispositivo` (id, nome, sistema operacional, versão, build, loja e fuso).
   static const kDeviceIdMax = 90;
@@ -141,6 +149,36 @@ class LoginUseCase {
 
     final result = await loginRepository.login(email: email.trim(), senha: senhaCriptografada);
     return _logado(_saveSession(result), email: email, lembrarEmail: lembrarEmail);
+  }
+
+  // ---------- biometria ----------
+
+  /// A biometria está ativa neste aparelho: o login mostra "Entrar com biometria".
+  bool get comBiometria => bloqueioUseCase?.ativo ?? false;
+
+  /// A conta que a biometria abre.
+  String? get emailDaBiometria => bloqueioUseCase?.emailDaBiometria;
+
+  /// Confirma a biometria e entra na conta guardada (grava a sessão como o login por senha), mostrando o [motivo].
+  Future<Result<LoginModel>> entrarComBiometria(String motivo) async {
+    final bloqueio = bloqueioUseCase;
+    if (bloqueio == null) return Result.error(HandledException(message: 'biometriaInativa'));
+    final result = await bloqueio.entrar(motivo);
+    return _logado(_saveSession(result), email: kVazio);
+  }
+
+  /// Logo depois do login por senha ou código com o [email]: vale oferecer a biometria? (também troca o token
+  /// guardado, se a biometria já estiver ativa para este usuário).
+  Future<bool> biometriaAOferecer(String email) async => await bloqueioUseCase?.aoEntrar(email: email) ?? false;
+
+  /// "Agora não" na oferta da biometria.
+  Future<void> recusarBiometria() async => bloqueioUseCase?.recusar();
+
+  /// "Usar biometria" na oferta: confirma com ela e ativa.
+  Future<Result<void>> ativarBiometria(String motivo, {String? email}) async {
+    final bloqueio = bloqueioUseCase;
+    if (bloqueio == null) return Result.error(HandledException(message: 'biometriaInativa'));
+    return bloqueio.ativar(motivo, email: email?.trim());
   }
 
   /// Primeiro passo do "esqueci a senha": pede à API o código de troca, enviado ao e-mail (vale 15 minutos e só o

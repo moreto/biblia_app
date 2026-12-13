@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../config/command.dart';
+import '../../../../config/dialog_sheet.dart';
+import '../../../bloqueio/ui/biometria_oferta.dart';
 import '../../../../routing/routes.dart';
 import '../../registro/ui/registro_view.dart';
 import 'login_viewmodel.dart';
@@ -70,6 +72,7 @@ class _LoginViewState extends State<LoginView> {
     vm.otpSendCommand.addListener(_onOtpSendResult);
     vm.esqueciSenhaCommand.addListener(_onEsqueciSenhaResult);
     vm.esqueciSenhaConfirmarCommand.addListener(_onEsqueciSenhaConfirmarResult);
+    vm.biometriaCommand.addListener(_onBiometriaResult);
   }
 
   void _removeListeners(LoginViewmodel vm) {
@@ -78,19 +81,57 @@ class _LoginViewState extends State<LoginView> {
     vm.otpSendCommand.removeListener(_onOtpSendResult);
     vm.esqueciSenhaCommand.removeListener(_onEsqueciSenhaResult);
     vm.esqueciSenhaConfirmarCommand.removeListener(_onEsqueciSenhaConfirmarResult);
+    vm.biometriaCommand.removeListener(_onBiometriaResult);
   }
 
-  void _onLoginResult() => _handleLoginCommand(_vm.loginCommand);
+  void _onLoginResult() => _handleLoginCommand(_vm.loginCommand, oferecerBiometria: true);
 
-  void _onOtpVerifyResult() => _handleLoginCommand(_vm.otpVerifyCommand);
+  void _onOtpVerifyResult() => _handleLoginCommand(_vm.otpVerifyCommand, oferecerBiometria: true);
 
-  void _handleLoginCommand(Command command) {
+  /// Entrou com a biometria: vai direto à dashboard. Cancelar o pedido da biometria não é erro.
+  void _onBiometriaResult() {
+    final command = _vm.biometriaCommand;
+    if (command.error && _vm.errorMessage(command) == 'biometriaCancelada') {
+      command.clearResult();
+      return;
+    }
+    _handleLoginCommand(command);
+  }
+
+  /// Login com sucesso: depois da senha ou do código, oferece a biometria (se valer) antes de ir à dashboard.
+  Future<void> _handleLoginCommand(Command command, {bool oferecerBiometria = false}) async {
     if (command.error) {
       _showError(command);
     } else if (command.completed) {
       command.clearResult();
-      context.go(Routes.dashboard);
+      if (oferecerBiometria) await _oferecerBiometria();
+      if (mounted) context.go(Routes.dashboard);
     }
+  }
+
+  /// Pergunta se a pessoa quer entrar com a biometria nas próximas vezes. "Usar biometria" pede a biometria e ativa;
+  /// "Agora não" não pergunta de novo; fechar sem responder pergunta no próximo login.
+  Future<void> _oferecerBiometria() async {
+    final email = _emailController.text;
+    if (!await _vm.biometriaAOferecer(email) || !mounted) return;
+    final strings = AppLocalizations.of(context);
+    final aceitou = await DialogSheet.show<bool>(
+      context,
+      titulo: strings.translate('biometriaOfertaTitulo'),
+      conteudo: const BiometriaOferta(),
+    );
+    if (aceitou == null || !mounted) return;
+    if (!aceitou) {
+      await _vm.recusarBiometria();
+      return;
+    }
+    final result = await _vm.ativarBiometria(strings.translate('biometriaMotivo'), email: email);
+    if (!mounted) return;
+    final erro = _vm.mensagemDoErro(result);
+    if (erro == 'biometriaCancelada') return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(strings.translate(erro ?? 'biometriaAtivada'))));
   }
 
   void _onOtpSendResult() {
@@ -239,6 +280,7 @@ class _LoginViewState extends State<LoginView> {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 32),
+                          if (_vm.comBiometria && _vm.mode != LoginMode.esqueciSenha) ..._biometriaSection(strings),
                           _emailField(strings),
                           if (_vm.mode != LoginMode.esqueciSenha) _lembrarEmailCheck(strings),
                           const SizedBox(height: 16),
@@ -259,6 +301,36 @@ class _LoginViewState extends State<LoginView> {
         if (_vm.running) const Loading(),
       ],
     );
+  }
+
+  /// Biometria ativa neste aparelho: "Entrar com biometria" (a conta guardada, sem a senha) e, abaixo, o login de
+  /// sempre.
+  List<Widget> _biometriaSection(AppLocalizations strings) {
+    final email = _vm.emailDaBiometria;
+    final textTheme = Theme.of(context).textTheme;
+    return [
+      FilledButton.tonalIcon(
+        onPressed: _vm.running ? null : () => _vm.biometriaCommand.execute(strings.translate('biometriaMotivo')),
+        icon: const Icon(Icons.fingerprint_rounded),
+        label: Text(strings.translate('entrarComBiometria')),
+      ),
+      if (email != null) ...[
+        const SizedBox(height: 4),
+        Text(email, style: textTheme.bodySmall, textAlign: TextAlign.center),
+      ],
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(strings.translate('ouEntreCom'), style: textTheme.bodySmall),
+          ),
+          const Expanded(child: Divider()),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
   }
 
   Widget _emailField(AppLocalizations strings) {

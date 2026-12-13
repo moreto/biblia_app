@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../config/app_config.dart';
 import '../../config/dependencies.dart';
 import '../../config/lembrete_leitura.dart';
+import '../../features/bloqueio/ui/bloqueio_viewmodel.dart';
+import '../../features/bloqueio/use_case/bloqueio_usecase.dart';
 import '../../features/usuario/ui/preferencias_aparelho_viewmodel.dart';
 import '../../features/usuario/use_case/preferencias_aparelho_usecase.dart';
 import '../../features/access/configuracao_app/repository/configuracao_app_repository.dart';
@@ -34,6 +36,7 @@ class UsuarioRouter {
             lembreteLeitura: locator<LembreteLeitura>(),
           ),
         ),
+        biometria: BiometriaViewmodel(bloqueioUseCase: locator<BloqueioUseCase>()),
       ),
     ),
   };

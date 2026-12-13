@@ -92,8 +92,12 @@ import '../features/dashboard/widgets/versiculo/repository/versiculo_repository.
 import '../features/dashboard/widgets/versiculo/repository/versiculo_repository_impl.dart';
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository.dart';
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository_impl.dart';
+import '../features/bloqueio/use_case/bloqueio_usecase.dart';
 import 'app_config.dart';
+import 'biometria.dart';
+import 'bloqueio.dart';
 import 'lembrete_leitura.dart';
+import 'usuario_session.dart';
 
 final GetIt locator = GetIt.instance;
 
@@ -103,6 +107,16 @@ const kSorteioPublico = 'sorteioPublico';
 void configDependencies() {
   locator.registerLazySingleton<AppConfig>(() => AppConfig());
   locator.registerLazySingleton<LembreteLeitura>(() => LembreteLeituraNotificacao());
+  // biometria: entrar sem a senha e desbloquear o app ao voltar do fundo (a preferência fica só neste aparelho)
+  locator.registerLazySingleton<Bloqueio>(() => Bloqueio());
+  locator.registerLazySingleton<Biometria>(() => BiometriaLocal());
+  locator.registerLazySingleton<BloqueioUseCase>(
+    () => BloqueioUseCase(
+      bloqueio: locator<Bloqueio>(),
+      biometria: locator<Biometria>(),
+      email: () => UsuarioSession.instance.usuarioDetalhe?.usuaEmail,
+    ),
+  );
   locator.registerLazySingleton<ConfiguracaoAppRepository>(() => ConfiguracaoAppRepositoryImpl());
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
   // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.
