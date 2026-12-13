@@ -9,39 +9,29 @@ import 'package:service/service.dart';
 
 import '../../../data/model/usuario/usuario_detalhe_model.dart';
 import '../use_case/usuario_usecase.dart';
-import '../../bloqueio/ui/bloqueio_viewmodel.dart';
-import 'preferencias_aparelho_viewmodel.dart';
 import 'usuario_viewmodel.dart';
 import 'widgets/usuario_configuracao_tab.dart';
 import 'widgets/usuario_dados_tab.dart';
-import 'widgets/usuario_senha_tab.dart';
 
 /// Tela "Meus dados" (`Routes.usuario`): o usuário vê e altera os dados do cadastro inicial, em abas ([UsuarioAba]):
 ///
 /// - "Dados cadastrais" ([UsuarioDadosTab]): cabeçalho com iniciais, nome, `@usuario` e situação da conta; e-mail
 ///   e identificador só leitura; nome completo e nome de usuário editáveis (`PUT /v1/usuario/usuario-detalhe`).
-/// - "Senha" ([UsuarioSenhaTab]): senha atual, nova e confirmação (`PUT /v1/acesso/senha`); os campos são limpos
-///   depois da troca.
 /// - "Configurações" ([UsuarioConfiguracaoTab]): avisos por e-mail, leitura aberta e quantidade de registros
 ///   guardados (`/v1/usuario-configuracao`); sem configuração gravada, mostra os valores padrão com um aviso.
 ///
-/// O botão inferior, ao lado de "Voltar", muda com a aba: "Salvar" (habilitado só com alteração), "Alterar senha" e
-/// "Salvar". Primeiro carregamento: progresso; se falhar, "Tentar novamente". Depois disso os dados são mantidos;
-/// erros de atualização e de gravação viram SnackBar, e gravações concluídas também (`dadosSalvos`, `senhaAlterada`,
+/// A troca de senha, o tema, o idioma, o lembrete e a biometria ficam na tela Configurações (`Routes.configuracoes`).
+///
+/// O botão inferior, ao lado de "Voltar", é o "Salvar" da aba (nos dados, habilitado só com alteração). Primeiro carregamento: progresso; se falhar, "Tentar novamente". Depois disso os dados são mantidos;
+/// erros de atualização e de gravação viram SnackBar, e gravações concluídas também (`dadosSalvos`,
 /// `configuracoesSalvas`).
 ///
 /// Ícones (em [IconsMap.mdiIcons]): os de [UsuarioAba], [UsuarioConfiguracaoOpcao] e [UsuarioConfiguracaoQuantidade]
 /// e as constantes `icone*` desta classe.
 class UsuarioView extends StatefulWidget {
-  const UsuarioView({super.key, required this.viewModel, this.preferenciasAparelho, this.biometria});
+  const UsuarioView({super.key, required this.viewModel});
 
   final UsuarioViewmodel viewModel;
-
-  /// Seção "Neste aparelho" da aba Configurações (tema, idioma e lembrete); sem ela, a seção não aparece.
-  final PreferenciasAparelhoViewmodel? preferenciasAparelho;
-
-  /// Entrar e desbloquear com a biometria, na seção "Neste aparelho"; sem ela, a opção não aparece.
-  final BiometriaViewmodel? biometria;
 
   /// Tela (também `func_icone` de /usuario).
   static const iconeTela = 'account-cog-outline';
@@ -52,13 +42,7 @@ class UsuarioView extends StatefulWidget {
   static const iconeSomenteLeitura = 'lock-outline';
   static const iconeAtivo = 'check-circle';
   static const iconeInativo = 'alert-circle-outline';
-  static const iconeSenha = 'lock-outline';
-  static const iconeNovaSenha = 'lock-plus-outline';
-  static const iconeConfirmacao = 'lock-check-outline';
-  static const iconeExibir = 'eye-outline';
-  static const iconeOcultar = 'eye-off-outline';
   static const iconeSalvar = 'content-save-outline';
-  static const iconeAlterarSenha = 'lock-reset';
   static const iconeDescartar = 'undo';
   static const iconeInformacao = 'information-outline';
   static const iconeAvisosEmail = 'email-fast-outline';
@@ -87,12 +71,8 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
 
   late final TabController _tabs = TabController(length: _vm.abas.length, vsync: this);
   final _dadosForm = GlobalKey<FormState>();
-  final _senhaForm = GlobalKey<FormState>();
   final _nomeController = TextEditingController();
   final _usuarioController = TextEditingController();
-  final _senhaAtualController = TextEditingController();
-  final _novaSenhaController = TextEditingController();
-  final _confirmacaoController = TextEditingController();
 
   /// Detalhe que está nos campos de nome e usuário; quando o viewmodel troca o detalhe, os campos são refeitos.
   UsuarioDetalheModel? _detalheNosCampos;
@@ -100,7 +80,6 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
   /// Comandos de gravação e a mensagem de sucesso de cada um.
   Map<Command, String> _gravacoes(UsuarioViewmodel vm) => {
     vm.salvarDadosCommand: UsuarioUseCase.kDadosSalvos,
-    vm.alterarSenhaCommand: UsuarioUseCase.kSenhaAlterada,
     vm.salvarConfiguracaoCommand: UsuarioUseCase.kConfiguracoesSalvas,
   };
 
@@ -136,14 +115,7 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
     }
     _vm.removeListener(_sincronizarCampos);
     _tabs.dispose();
-    widget.biometria?.dispose();
-    for (final c in [
-      _nomeController,
-      _usuarioController,
-      _senhaAtualController,
-      _novaSenhaController,
-      _confirmacaoController,
-    ]) {
+    for (final c in [_nomeController, _usuarioController]) {
       c.dispose();
     }
     super.dispose();
@@ -173,17 +145,9 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
         _mensagem(mensagem);
       } else if (command.completed) {
         command.clearResult();
-        if (command == _vm.alterarSenhaCommand) _limparSenha();
         _mensagem(sucesso);
       }
     }
-  }
-
-  void _limparSenha() {
-    _senhaAtualController.clear();
-    _novaSenhaController.clear();
-    _confirmacaoController.clear();
-    _senhaForm.currentState?.reset();
   }
 
   void _mensagem(String chave) {
@@ -196,16 +160,6 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
     FocusScope.of(context).unfocus();
     if (!(_dadosForm.currentState?.validate() ?? false)) return;
     _vm.salvarDadosCommand.execute((nome: _nomeController.text, usuario: _usuarioController.text));
-  }
-
-  void _alterarSenha() {
-    FocusScope.of(context).unfocus();
-    if (!(_senhaForm.currentState?.validate() ?? false)) return;
-    _vm.alterarSenhaCommand.execute((
-      senhaAtual: _senhaAtualController.text,
-      novaSenha: _novaSenhaController.text,
-      confirmacao: _confirmacaoController.text,
-    ));
   }
 
   @override
@@ -278,13 +232,6 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
       isEnabled: !_vm.ocupado && _vm.dadosAlterados(_nomeController.text, _usuarioController.text),
       onPressed: _salvarDados,
     ),
-    UsuarioAba.senha => ViewBottomAction(
-      text: strings.translate('alterarSenha'),
-      icon: IconsMap.mdiIcons[UsuarioView.iconeAlterarSenha] ?? Icons.lock_reset,
-      isVisible: carregado,
-      isEnabled: !_vm.ocupado,
-      onPressed: _alterarSenha,
-    ),
     UsuarioAba.configuracoes => ViewBottomAction(
       text: strings.translate('salvar'),
       icon: IconsMap.mdiIcons[UsuarioView.iconeSalvar] ?? Icons.save_outlined,
@@ -302,19 +249,7 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
       usuarioController: _usuarioController,
       onSalvar: _salvarDados,
     ),
-    UsuarioAba.senha => UsuarioSenhaTab(
-      viewModel: _vm,
-      formKey: _senhaForm,
-      senhaAtualController: _senhaAtualController,
-      novaSenhaController: _novaSenhaController,
-      confirmacaoController: _confirmacaoController,
-      onAlterar: _alterarSenha,
-    ),
-    UsuarioAba.configuracoes => UsuarioConfiguracaoTab(
-      viewModel: _vm,
-      preferencias: widget.preferenciasAparelho,
-      biometria: widget.biometria,
-    ),
+    UsuarioAba.configuracoes => UsuarioConfiguracaoTab(viewModel: _vm),
   };
 
   Widget _erroCarregamento(AppLocalizations strings) {

@@ -1,196 +1,42 @@
-import 'package:app/config/idioma_preferencia.dart';
-import 'package:app/config/leitura_preferencia.dart';
-import 'package:app/config/lembrete_leitura.dart';
-import 'package:app/config/tema_preferencia.dart';
 import 'package:app/config/usuario_session.dart';
-import 'package:app/data/model/configuracao/configuracao_app_model.dart';
 import 'package:app/data/model/usuario/usuario_configuracao_model.dart';
 import 'package:app/data/model/usuario/usuario_detalhe_model.dart';
-import 'package:app/features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import 'package:app/features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
-import 'package:app/features/usuario/repository/usuario_repository.dart';
-import 'package:app/features/usuario/ui/preferencias_aparelho_viewmodel.dart';
 import 'package:app/features/usuario/ui/usuario_view.dart';
 import 'package:app/features/usuario/ui/usuario_viewmodel.dart';
-import 'package:app/features/usuario/use_case/preferencias_aparelho_usecase.dart';
 import 'package:app/features/usuario/use_case/usuario_usecase.dart';
-import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';
 
-const _chaveTeste = '5oAaa+hIOTQzGUxHYn8o6mHfQqEi9PXb4kBGpCQ+fn0=';
-
-/// Usuário em memória, com as regras da API: nome de usuário de outro usuário dá 409; senha atual errada dá 401;
-/// sem configuração o GET dá 404 e o POST com configuração existente dá 409.
-class _FakeUsuarioRepository implements UsuarioRepository {
-  UsuarioDetalheModel usuario = const UsuarioDetalheModel(
-    usuaId: 7,
-    usuaUuid: '0b6f-uuid',
-    usuaEmail: 'maria@biblia.com',
-    usuaAtivo: true,
-    udetNome: 'Maria da Silva',
-    udetUsuario: 'maria',
-  );
-  UsuarioConfiguracaoModel? gravada;
-  final usuariosDeOutros = <String>{'joao'};
-  String senha = 'segredo';
-
-  final detalhesGravados = <UsuarioDetalheBodyModel>[];
-  final senhas = <({String atual, String nova})>[];
-  final inclusoes = <UsuarioConfiguracaoModel>[];
-  final alteracoes = <UsuarioConfiguracaoModel>[];
-  Exception? erroDetalhe;
-
-  /// Simula a configuração gravada em outro aparelho depois do carregamento.
-  UsuarioConfiguracaoModel? gravadaEmOutroAparelho;
-
-  @override
-  Future<Result<UsuarioDetalheModel>> detalhe() async {
-    final e = erroDetalhe;
-    return e == null ? Result.ok(usuario) : Result.error(e);
-  }
-
-  @override
-  Future<Result<UsuarioDetalheModel>> alterarDetalhe(UsuarioDetalheBodyModel body) async {
-    detalhesGravados.add(body);
-    if (usuariosDeOutros.contains(body.udetUsuario.toLowerCase())) {
-      return Result.error(HttpServiceException(message: 'nomeUsuarioDuplicado', code: 409));
-    }
-    usuario = UsuarioDetalheModel(
-      usuaId: usuario.usuaId,
-      usuaUuid: usuario.usuaUuid,
-      usuaEmail: usuario.usuaEmail,
-      usuaAtivo: usuario.usuaAtivo,
-      udetNome: body.udetNome,
-      udetUsuario: body.udetUsuario,
-    );
-    return Result.ok(usuario);
-  }
-
-  @override
-  Future<Result<void>> alterarSenha({required String senhaAtual, required String novaSenha}) async {
-    final atual = await Encrypt().decryptString(senhaAtual, _chaveTeste);
-    final nova = await Encrypt().decryptString(novaSenha, _chaveTeste);
-    senhas.add((atual: atual, nova: nova));
-    if (atual != senha) return Result.error(HttpServiceException(message: 'senhaAtualInvalida', code: 401));
-    senha = nova;
-    return const Result.ok(null);
-  }
-
-  @override
-  Future<Result<UsuarioConfiguracaoModel>> configuracao() async {
-    final atual = gravada ?? gravadaEmOutroAparelho;
-    if (atual == null) return Result.error(HttpServiceException(message: 'registroNaoEncontrado', code: 404));
-    return Result.ok(atual);
-  }
-
-  @override
-  Future<Result<UsuarioConfiguracaoModel>> incluirConfiguracao(UsuarioConfiguracaoModel configuracao) async {
-    inclusoes.add(configuracao);
-    if (gravada != null || gravadaEmOutroAparelho != null) {
-      return Result.error(HttpServiceException(message: 'usuarioConfiguracaoDuplicada', code: 409));
-    }
-    gravada = configuracao.copyWith(uconId: 1);
-    return Result.ok(gravada!);
-  }
-
-  @override
-  Future<Result<UsuarioConfiguracaoModel>> alterarConfiguracao(UsuarioConfiguracaoModel configuracao) async {
-    alteracoes.add(configuracao);
-    gravada = configuracao;
-    return Result.ok(configuracao);
-  }
-}
-
-class _FakeConfiguracaoAppRepository implements ConfiguracaoAppRepository {
-  @override
-  Future<Result<List<ConfiguracaoAppModel>>> listar() async =>
-      const Result.ok([ConfiguracaoAppModel(citeChave: kConfCryptKeyB64, citeValor: _chaveTeste)]);
-}
-
-class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
-  const _TestLocalizationsDelegate();
-
-  @override
-  bool isSupported(Locale locale) => true;
-
-  @override
-  Future<AppLocalizations> load(Locale locale) =>
-      SynchronousFuture(AppLocalizations(locale: locale, translations: const []));
-
-  @override
-  bool shouldReload(_TestLocalizationsDelegate old) => false;
-}
-
-/// Tema, idioma e lembrete em memória.
-class _FakePreferencias implements TemaPreferencia, IdiomaPreferencia, LembretePreferencia {
-  @override
-  TemaApp tema = TemaApp.sistema;
-
-  @override
-  Locale? locale;
-
-  @override
-  HorarioLembrete? lembrete;
-
-  @override
-  void setTema(TemaApp tema) => this.tema = tema;
-
-  @override
-  void setLocale(Locale? locale) => this.locale = locale;
-
-  @override
-  void setLembrete(HorarioLembrete? horario) => lembrete = horario;
-}
-
-class _FakeLembrete implements LembreteLeitura {
-  bool permitido = true;
-  final agendados = <(HorarioLembrete, String)>[];
-  int cancelados = 0;
-
-  @override
-  Future<bool> agendar(HorarioLembrete horario, {required String titulo, required String texto}) async {
-    if (!permitido) return false;
-    agendados.add((horario, titulo));
-    return true;
-  }
-
-  @override
-  Future<void> cancelar() async => cancelados++;
-}
+import '../usuario_fakes.dart';
 
 void main() {
-  late _FakeUsuarioRepository repository;
+  late FakeUsuarioRepository repository;
 
   setUp(() {
-    repository = _FakeUsuarioRepository();
+    repository = FakeUsuarioRepository();
     AppSession.instance.clear();
     UsuarioSession.instance.clear();
   });
 
   UsuarioUseCase criarUseCase() => UsuarioUseCase(
     usuarioRepository: repository,
-    configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: _FakeConfiguracaoAppRepository()),
+    configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: FakeConfiguracaoAppRepository()),
   );
 
   UsuarioViewmodel criar() => UsuarioViewmodel(usuarioUseCase: criarUseCase());
 
-  Future<void> montar(
-    WidgetTester tester,
-    UsuarioViewmodel viewModel, {
-    PreferenciasAparelhoViewmodel? preferencias,
-  }) async {
+  Future<void> montar(WidgetTester tester, UsuarioViewmodel viewModel) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
-        home: UsuarioView(viewModel: viewModel, preferenciasAparelho: preferencias),
+        localizationsDelegates: const [TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+        home: UsuarioView(viewModel: viewModel),
       ),
     );
     await tester.pumpAndSettle();
@@ -406,7 +252,7 @@ void main() {
 
       expect(find.text('meusDados'), findsOneWidget);
       expect(find.text('dadosCadastrais'), findsOneWidget);
-      expect(find.text('senha'), findsOneWidget);
+      expect(find.text('senha'), findsNothing);
       expect(find.text('configuracoes'), findsOneWidget);
       expect(find.text('MS'), findsOneWidget);
       expect(find.text('@maria'), findsOneWidget);
@@ -469,37 +315,6 @@ void main() {
       expect(find.text('nomeUsuarioDuplicado'), findsOneWidget);
     });
 
-    testWidgets('altera a senha, avisa e limpa os campos', (tester) async {
-      await montar(tester, criar());
-      await abrirAba(tester, 'senha');
-
-      final campos = find.byType(TextFormField);
-      await tester.enterText(campos.at(0), 'segredo');
-      await tester.enterText(campos.at(1), 'nova123');
-      await tester.enterText(campos.at(2), 'nova123');
-      await tester.tap(find.byTooltip('alterarSenha'));
-      await tester.pumpAndSettle();
-
-      expect(repository.senha, 'nova123');
-      expect(find.text('senhaAlterada'), findsOneWidget);
-      expect(find.text('segredo'), findsNothing);
-    });
-
-    testWidgets('confirmação diferente mostra o erro e não chama a API', (tester) async {
-      await montar(tester, criar());
-      await abrirAba(tester, 'senha');
-
-      final campos = find.byType(TextFormField);
-      await tester.enterText(campos.at(0), 'segredo');
-      await tester.enterText(campos.at(1), 'nova123');
-      await tester.enterText(campos.at(2), 'outra12');
-      await tester.tap(find.byTooltip('alterarSenha'));
-      await tester.pumpAndSettle();
-
-      expect(repository.senhas, isEmpty);
-      expect(find.text('senhasDiferentes'), findsOneWidget);
-    });
-
     testWidgets('configurações: aviso de padrão, troca uma opção e salva', (tester) async {
       await montar(tester, criar());
       await abrirAba(tester, 'configuracoes');
@@ -525,69 +340,6 @@ void main() {
       await tester.tap(find.text('tentarNovamente'));
       await tester.pumpAndSettle();
       expect(find.text('@maria'), findsOneWidget);
-    });
-
-    testWidgets('neste aparelho: troca tema e idioma e liga o lembrete', (tester) async {
-      final preferencias = _FakePreferencias();
-      final lembrete = _FakeLembrete();
-      await montar(
-        tester,
-        criar(),
-        preferencias: PreferenciasAparelhoViewmodel(
-          preferenciasAparelhoUseCase: PreferenciasAparelhoUseCase(
-            temaPreferencia: preferencias,
-            idiomaPreferencia: preferencias,
-            lembretePreferencia: preferencias,
-            lembreteLeitura: lembrete,
-          ),
-        ),
-      );
-      await abrirAba(tester, 'configuracoes');
-
-      expect(find.text('nesteAparelho'), findsOneWidget);
-      await tester.tap(find.text('creme'));
-      await tester.pumpAndSettle();
-      expect(preferencias.tema, TemaApp.creme);
-
-      await tester.tap(find.text('sistema').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('English').last);
-      await tester.pumpAndSettle();
-      expect(preferencias.locale, const Locale('en', 'US'));
-
-      await tester.tap(find.text('lembreteLeitura'));
-      await tester.pumpAndSettle();
-      expect(lembrete.agendados.single, ((hora: 7, minuto: 0), 'lembreteLeituraTitulo'));
-      expect(preferencias.lembrete, (hora: 7, minuto: 0));
-      expect(find.text('horario'), findsOneWidget);
-
-      await tester.tap(find.text('lembreteLeitura'));
-      await tester.pumpAndSettle();
-      expect(lembrete.cancelados, 1);
-      expect(preferencias.lembrete, isNull);
-    });
-
-    testWidgets('neste aparelho: sem permissão, o lembrete fica desligado e avisa', (tester) async {
-      final preferencias = _FakePreferencias();
-      final lembrete = _FakeLembrete()..permitido = false;
-      await montar(
-        tester,
-        criar(),
-        preferencias: PreferenciasAparelhoViewmodel(
-          preferenciasAparelhoUseCase: PreferenciasAparelhoUseCase(
-            temaPreferencia: preferencias,
-            idiomaPreferencia: preferencias,
-            lembretePreferencia: preferencias,
-            lembreteLeitura: lembrete,
-          ),
-        ),
-      );
-      await abrirAba(tester, 'configuracoes');
-      await tester.tap(find.text('lembreteLeitura'));
-      await tester.pumpAndSettle();
-
-      expect(preferencias.lembrete, isNull);
-      expect(find.text('permissaoNotificacaoNegada'), findsOneWidget);
     });
   });
 }

@@ -11,7 +11,6 @@ import '../repository/usuario_repository.dart';
 /// Abas da tela "Meus dados", na ordem em que aparecem: rótulo (chave de tradução) e ícone (em `IconsMap.mdiIcons`).
 enum UsuarioAba {
   dados(rotulo: 'dadosCadastrais', icone: 'card-account-details-outline'),
-  senha(rotulo: 'senha', icone: 'lock-reset'),
   configuracoes(rotulo: 'configuracoes', icone: 'cog-outline');
 
   const UsuarioAba({required this.rotulo, required this.icone});

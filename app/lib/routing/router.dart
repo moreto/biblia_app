@@ -16,6 +16,7 @@ import 'router/grupo_leitura_router.dart';
 import 'router/lgpd_router.dart';
 import 'router/mensagem_router.dart';
 import 'router/configuracao_router.dart';
+import 'router/configuracoes_router.dart';
 import 'router/log_router.dart';
 import 'router/menu_router.dart';
 import 'router/notificacao_router.dart';
@@ -49,6 +50,7 @@ GoRouter router() => GoRouter(
     ...LgpdRouter.routes,
     ...FaleConoscoRouter.routes,
     ...UsuarioRouter.routes,
+    ...ConfiguracoesRouter.routes,
     ...GrupoLeituraRouter.routes,
   ],
 );
