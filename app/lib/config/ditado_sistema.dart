@@ -19,7 +19,7 @@ abstract interface class DitadoSistema {
 class DitadoSistemaAparelho implements DitadoSistema {
   const DitadoSistemaAparelho();
 
-  static const _canal = MethodChannel('br.com.moreto.biblia.app/ditado');
+  static const _canal = MethodChannel('br.com.moreto.revelata.app/ditado');
 
   bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 

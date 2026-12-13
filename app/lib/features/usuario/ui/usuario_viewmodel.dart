@@ -10,14 +10,11 @@ import '../use_case/usuario_usecase.dart';
 typedef UsuarioDadosForm = ({String nome, String usuario});
 
 /// Dados do formulário da aba "Senha".
-typedef UsuarioSenhaForm = ({String senhaAtual, String novaSenha, String confirmacao});
-
 /// Estado da tela "Meus dados".
 ///
 /// - [carregarCommand] (executado ao criar) busca o detalhe e a configuração; uma atualização que falha mantém os
 ///   últimos valores. Recarregar descarta as alterações de configuração ainda não salvas.
 /// - [salvarDadosCommand] grava nome e nome de usuário e troca o [detalhe] pelo devolvido.
-/// - [alterarSenhaCommand] troca a senha (nada fica guardado no estado).
 /// - [configuracaoEditada] guarda as escolhas da aba "Configurações" até [salvarConfiguracaoCommand] gravá-las.
 class UsuarioViewmodel extends ChangeNotifier {
   UsuarioViewmodel({required this.usuarioUseCase}) {
@@ -28,7 +25,6 @@ class UsuarioViewmodel extends ChangeNotifier {
 
   late final Command0<UsuarioDados> carregarCommand = Command0(_carregar);
   late final Command1<UsuarioDetalheModel, UsuarioDadosForm> salvarDadosCommand = Command1(_salvarDados);
-  late final Command1<void, UsuarioSenhaForm> alterarSenhaCommand = Command1(_alterarSenha);
   late final Command0<UsuarioConfiguracaoModel> salvarConfiguracaoCommand = Command0(_salvarConfiguracao);
 
   List<UsuarioAba> get abas => UsuarioAba.values;
@@ -53,7 +49,7 @@ class UsuarioViewmodel extends ChangeNotifier {
 
   bool get configuracaoAlterada => UsuarioUseCase.configuracaoAlterada(_configuracao, _configuracaoEditada);
 
-  bool get gravando => salvarDadosCommand.running || alterarSenhaCommand.running || salvarConfiguracaoCommand.running;
+  bool get gravando => salvarDadosCommand.running || salvarConfiguracaoCommand.running;
 
   bool get ocupado => carregarCommand.running || gravando;
 
@@ -130,18 +126,6 @@ class UsuarioViewmodel extends ChangeNotifier {
     return result;
   }
 
-  Future<Result<void>> _alterarSenha(UsuarioSenhaForm form) async {
-    notifyListeners();
-    final result = await usuarioUseCase.alterarSenha(
-      senhaAtual: form.senhaAtual,
-      novaSenha: form.novaSenha,
-      confirmacao: form.confirmacao,
-    );
-    if (result case Error(error: final error)) Log.print(error.toString(), name: kApp, title: 'Erro');
-    notifyListeners();
-    return result;
-  }
-
   Future<Result<UsuarioConfiguracaoModel>> _salvarConfiguracao() async {
     final editada = _configuracaoEditada;
     if (editada == null) return Result.error(HandledException(message: kDefaultAppError));
@@ -162,7 +146,6 @@ class UsuarioViewmodel extends ChangeNotifier {
   void dispose() {
     carregarCommand.dispose();
     salvarDadosCommand.dispose();
-    alterarSenhaCommand.dispose();
     salvarConfiguracaoCommand.dispose();
     super.dispose();
   }

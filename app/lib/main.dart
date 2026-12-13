@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/app.dart';
 import 'package:app/config/acesso_offline.dart';
 import 'package:app/config/app_config.dart';
+import 'package:app/config/bloqueio.dart';
 import 'package:app/config/dependencies.dart';
 import 'package:app/data/local/conectividade.dart';
 import 'package:app/features/access/apresentacao/use_case/apresentacao_usecase.dart';
@@ -22,10 +23,12 @@ Future<void> main() async {
   // Antes do runApp: o roteador abre a apresentação no primeiro acesso ao dispositivo e, sem login, a leitura
   // offline (se o usuário já entrou e baixou uma versão). O teste de conexão roda junto.
   final conectividade = locator<Conectividade>();
+  // A biometria guardada no aparelho: a tela de login oferece "Entrar com biometria".
   await (
     locator<ApresentacaoUseCase>().carregar(),
     locator<AcessoOffline>().carregar(),
     conectividade.verificar(),
+    locator<Bloqueio>().carregar(),
   ).wait;
   // Chaves do app (criptografia e access token). Precisa terminar antes do runApp: as traduções e as demais
   // rotas fora da área logada usam o x-access-token que vem daqui. Se falhar (ex.: sem rede), login/registro

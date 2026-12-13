@@ -26,6 +26,7 @@ import '../../features/access/registro/repository/registro_repository.dart';
 import '../../features/access/registro/ui/registro_view.dart';
 import '../../features/access/registro/ui/registro_viewmodel.dart';
 import '../../features/access/registro/use_case/registro_usecase.dart';
+import '../../features/bloqueio/use_case/bloqueio_usecase.dart';
 import '../../features/dashboard/widgets/musica/repository/musica_repository.dart';
 import '../../features/dashboard/widgets/musica/ui/musica_viewmodel.dart';
 import '../../features/dashboard/widgets/musica/use_case/musica_usecase.dart';
@@ -110,6 +111,7 @@ abstract final class AccessRouter {
               configuracaoAppRepository: locator<ConfiguracaoAppRepository>(),
             ),
             aoEntrar: _aoEntrar,
+            bloqueioUseCase: locator<BloqueioUseCase>(),
           ),
         );
         return LoginView(viewModel: viewModel);

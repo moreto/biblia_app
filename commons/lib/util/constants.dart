@@ -38,6 +38,15 @@ const String kReadingTheme = 'readingTheme';
 
 /// E-mail lembrado na tela de login (check "Lembrar e-mail"); sem a chave, o check começa desmarcado.
 const String kSavedLoginEmail = 'savedLoginEmail';
+
+/// Chave do secure storage com o login guardado para entrar com a biometria (usuário, token e e-mail; nunca a senha).
+const String kBloqueioChave = 'loginBiometria';
+
+/// O usuário que respondeu "Agora não" à oferta da biometria depois do login (não pergunta de novo).
+const String kBloqueioRecusada = 'biometriaRecusada';
+
+/// Tempo fora do app sem pedir a biometria de novo (ex.: atender uma ligação, ver uma notificação).
+const Duration kBloqueioTolerancia = Duration(minutes: 1);
 const String kReadingBrightness = 'readingBrightness';
 const String kReadingHighlightColor = 'readingHighlightColor';
 

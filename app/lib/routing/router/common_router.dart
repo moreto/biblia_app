@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/dependencies.dart';
 import '../../features/access/loggof/ui/loggof_view.dart';
 import '../../features/access/loggof/ui/loggof_viewmodel.dart';
+import '../../features/bloqueio/use_case/bloqueio_usecase.dart';
 import '../../features/dashboard/repository/dashboard_repository.dart';
 import '../../features/dashboard/ui/dashboard_view.dart';
 import '../../features/dashboard/ui/dashboard_viewmodel.dart';
@@ -37,7 +38,7 @@ abstract final class CommonRouter {
       builder: (context, state) {
         // A leitura offline continua liberada depois de sair (texto, progresso e marcações ficam no aparelho); os
         // dados dele só são apagados quando outro usuário entra no aparelho (AccessRouter).
-        final viewModel = LoggofViewmodel();
+        final viewModel = LoggofViewmodel(aoSair: locator<BloqueioUseCase>().aoSairDaConta);
         return LoggofView(viewModel: viewModel);
       },
     ),
