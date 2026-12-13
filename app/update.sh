@@ -7,6 +7,7 @@
 #   4. Executa o build_runner e flutter_gen -> para gerar assets / classes
 #   5. Instala e configura o mason
 #   6. Executa o dart fix -> para aplicar correções automáticas
+#   7. Cria o android/key.properties (chave de upload do Google Play), se não existir
 
 #   1. Remove os pubspec.lock de todos os modulos
 rm -f pubspec.lock
@@ -70,3 +71,26 @@ echo " "
 #   6. Executa o dart fix -> para aplicar correções automáticas
 dart fix --dry-run
 echo "=> Execução finalizada..."
+
+echo " "
+echo " "
+#   6. Executa o dart fix -> para aplicar correções automáticas
+dart fix --dry-run
+echo "=> Execução finalizada..."
+
+echo " "
+echo " "
+#   7. Cria o android/key.properties (chave de upload do Google Play), se não existir. Fica fora do git; troque o
+#   <senha> pela senha do keystore.
+KEY_PROPERTIES="$(cd "$(dirname "$0")" && pwd)/android/key.properties"
+if [ -f "$KEY_PROPERTIES" ]; then
+  echo "=> android/key.properties já existe, mantido"
+else
+  cat > "$KEY_PROPERTIES" <<'EOF'
+storePassword=<senha>
+keyPassword=<senha>
+keyAlias=upload
+storeFile=/Users/mmoreto/revelata-upload.jks
+EOF
+  echo "=> android/key.properties criado: troque o <senha> pela senha do keystore"
+fi

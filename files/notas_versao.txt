@@ -1,0 +1,33 @@
+<pt-BR>
+Bem-vindo à Bíblia Revelata!
+• Leia a Bíblia mesmo sem internet e acompanhe seu progresso
+• Marca-texto, anotações com tags e busca na Bíblia
+• Oração e versículo do dia, músicas e grupos de leitura
+• Entrada com biometria (digital ou rosto)
+• Nova tela de Configurações: troca de senha, biometria e tema
+• Recuperação de senha pelo e-mail
+• Lembrete diário de leitura
+• Melhorias no ditado por voz e ajustes visuais
+</pt-BR>
+<en-US>
+Welcome to Biblia Revelata!
+• Read the Bible even offline and track your progress
+• Highlights, notes with tags and Bible search
+• Prayer and verse of the day, songs and reading groups
+• Sign in with biometrics (fingerprint or face)
+• New Settings screen: change password, biometrics and theme
+• Password recovery by email
+• Daily reading reminder
+• Voice dictation improvements and visual tweaks
+</en-US>
+<es-ES>
+¡Bienvenido a Biblia Revelata!
+• Lea la Biblia incluso sin internet y siga su progreso
+• Marcador, anotaciones con etiquetas y búsqueda en la Biblia
+• Oración y versículo del día, canciones y grupos de lectura
+• Ingreso con biometría (huella o rostro)
+• Nueva pantalla de Configuración: cambio de contraseña, biometría y tema
+• Recuperación de contraseña por correo
+• Recordatorio diario de lectura
+• Mejoras en el dictado por voz y ajustes visuales
+</es-ES>

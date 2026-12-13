@@ -1,11 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// dados da chave de upload (veja signingConfigs)
+val chaveUpload = rootProject.file("key.properties")
+val propriedadesChave = Properties().apply {
+    if (chaveUpload.exists()) chaveUpload.inputStream().use { load(it) }
+}
+// só assina com ela se o key.properties existir e apontar para um .jks que existe
+val temChaveUpload = propriedadesChave.getProperty("storeFile")?.let { file(it).exists() } ?: false
+
 android {
-    namespace = "br.com.moreto.biblia.app"
+    namespace = "br.com.moreto.revelata.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -17,8 +27,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "br.com.moreto.biblia.app"
+        applicationId = "br.com.moreto.revelata.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -31,11 +40,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // chave de upload do Google Play: android/key.properties (fora do git) com storePassword, keyPassword, keyAlias e
+    // storeFile (caminho do .jks, absoluto ou relativo a android/app). Sem o arquivo ou sem o .jks, o release é assinado
+    // com a chave de debug (só serve para `flutter run --release`; o Play recusa).
+    signingConfigs {
+        if (temChaveUpload) {
+            create("release") {
+                keyAlias = propriedadesChave.getProperty("keyAlias")
+                keyPassword = propriedadesChave.getProperty("keyPassword")
+                storeFile = file(propriedadesChave.getProperty("storeFile"))
+                storePassword = propriedadesChave.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig =
+                if (temChaveUpload) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }

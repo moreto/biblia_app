@@ -1,4 +1,4 @@
-package br.com.moreto.biblia.app
+package br.com.moreto.revelata.app
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -56,7 +56,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     companion object {
-        private const val CANAL_DITADO = "br.com.moreto.biblia.app/ditado"
+        private const val CANAL_DITADO = "br.com.moreto.revelata.app/ditado"
         private const val CODIGO_DITADO = 4801
     }
 }
