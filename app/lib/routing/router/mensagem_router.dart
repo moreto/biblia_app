@@ -9,6 +9,7 @@ import '../../features/mensagem/mensagem_lista/ui/mensagem_lista_view.dart';
 import '../../features/mensagem/mensagem_lista/ui/mensagem_lista_viewmodel.dart';
 import '../../features/mensagem/mensagem_lista/use_case/mensagem_lista_usecase.dart';
 import '../routes.dart';
+import 'moderacao_router.dart';
 
 class MensagemRouter {
   static Set<GoRoute> get routes => {
@@ -21,6 +22,7 @@ class MensagemRouter {
         envioViewModel: MensagemEnvioViewmodel(
           mensagemEnvioUseCase: MensagemEnvioUseCase(mensagemEnvioRepository: locator<MensagemEnvioRepository>()),
         ),
+        denunciaViewModel: ModeracaoRouter.denuncia(),
       ),
     ),
   };

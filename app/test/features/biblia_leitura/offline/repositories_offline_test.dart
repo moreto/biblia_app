@@ -184,6 +184,25 @@ void main() {
       expect((await amb.store.indicacao(usuaId, 100))!.pendente, isFalse);
     });
 
+    test('comentário recusado pela API (moderação) com conexão: devolve o erro e descarta a indicação', () async {
+      amb.indicacaoApi.gravarErro = HttpServiceException(message: 'textoNaoPermitido', code: 400);
+
+      final result = await indicacao.incluir(const VersiculoIndicacaoModel(versId: 100, vindComentario: 'feio'));
+
+      expect(
+        (result as Error).error,
+        isA<HttpServiceException>().having((e) => e.message, 'message', 'textoNaoPermitido'),
+      );
+      expect(await amb.store.indicacao(usuaId, 100), isNull);
+      expect(amb.sincronizacao.consumirRecusaIndicacao(100), isNull, reason: 'a recusa é lida uma vez só');
+
+      amb.indicacaoApi.gravarErro = null;
+      expect(
+        valor(await indicacao.incluir(const VersiculoIndicacaoModel(versId: 100, vindComentario: 'ok'))).vindId,
+        900,
+      );
+    });
+
     test('indicação feita offline: com a conexão de volta, consultar sincroniza e devolve o vindId', () async {
       amb.conectividade.online = false;
       expect(valor(await indicacao.incluir(const VersiculoIndicacaoModel(versId: 100))).vindId, -100);

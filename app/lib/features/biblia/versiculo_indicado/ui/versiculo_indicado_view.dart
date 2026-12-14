@@ -10,6 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:service/service.dart';
 
 import '../../../../data/model/biblia/versiculo_indicado_model.dart';
+import '../../../../data/model/moderacao/moderacao_model.dart';
+import '../../../moderacao/denuncia/ui/denuncia_sheet.dart';
+import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../../../routing/routes.dart';
 import 'versiculo_indicado_viewmodel.dart';
 
@@ -17,7 +20,8 @@ import 'versiculo_indicado_viewmodel.dart';
 /// indicaram ao usuário logado (`/v1/versiculo-indicacao-usuario/recebidas`), das mais recentes para as mais antigas.
 ///
 /// - Cada card mostra a referência com a versão, o texto do versículo, o comentário de quem indicou (se houver),
-///   quem indicou e quando. Tocar abre o versículo na leitura (`Routes.bibliaLeitura`), na versão indicada.
+///   quem indicou e quando. Tocar abre o versículo na leitura (`Routes.bibliaLeitura`), na versão indicada. Com
+///   comentário e [denunciaViewModel], o card tem a ação "Denunciar" ([DenunciaSheet]) do comentário.
 /// - Primeiro carregamento: progresso; se falhar, mensagem com "Tentar novamente". Depois disso a lista é mantida, a
 ///   atualização (AppBar ou puxar para baixo) mostra uma barra de progresso e o erro vira SnackBar.
 /// - Sem indicações: `nenhumaIndicacaoRecebida`.
@@ -25,9 +29,12 @@ import 'versiculo_indicado_viewmodel.dart';
 /// Ícones (em [IconsMap.mdiIcons]): [iconeIndicacao], [iconeAbrirLeitura], [iconeComentario], [iconeQuem],
 /// [iconeQuando] e [iconeAtualizar].
 class VersiculoIndicadoView extends StatefulWidget {
-  const VersiculoIndicadoView({super.key, required this.viewModel});
+  const VersiculoIndicadoView({super.key, required this.viewModel, this.denunciaViewModel});
 
   final VersiculoIndicadoViewmodel viewModel;
+
+  /// Denúncia do comentário de quem indicou; nula esconde a ação.
+  final DenunciaViewmodel? denunciaViewModel;
 
   /// Ícone da tela (menu) e da lista vazia (o mesmo da indicação na leitura).
   static const iconeIndicacao = 'thumb-up-outline';
@@ -312,6 +319,14 @@ class _VersiculoIndicadoViewState extends State<VersiculoIndicadoView> {
                       tooltip: strings.translate('compartilhar'),
                       onPressed: () => _compartilhar(indicacao),
                       icon: const Icon(Icons.share_outlined),
+                    ),
+                  if (comentario != null && widget.denunciaViewModel != null)
+                    DenunciaSheet.botao(
+                      context,
+                      viewModel: widget.denunciaViewModel!,
+                      tipo: ModeracaoTipo.indicacao,
+                      refId: indicacao.vindId,
+                      color: scheme.onSurfaceVariant,
                     ),
                 ],
               ),

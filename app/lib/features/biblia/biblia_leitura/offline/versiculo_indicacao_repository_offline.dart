@@ -147,7 +147,10 @@ class VersiculoIndicacaoRepositoryOffline extends OfflineBase implements Versicu
       return Result.ok(gravada.toModel(usuaId));
     }
     // Com conexão, envia já: a indicação volta com o `vindId` da API e os destinatários podem ser escolhidos.
+    // Se a API recusar (ex.: comentário barrado pela moderação), a alteração é descartada e o erro volta à tela.
+    sincronizacao.consumirRecusaIndicacao(indicacao.versId);
     await sincronizacao.sincronizar();
+    if (sincronizacao.consumirRecusaIndicacao(indicacao.versId) case final recusa?) return Result.error(recusa);
     final sincronizada = await local(() => store.indicacao(usuaId, indicacao.versId));
     return Result.ok((sincronizada == null || sincronizada.excluida ? gravada : sincronizada).toModel(usuaId));
   }

@@ -20,6 +20,7 @@ import '../../features/comunidade/comunidade_endereco/repository/comunidade_ende
 import '../../features/comunidade/comunidade_endereco/ui/comunidade_endereco_viewmodel.dart';
 import '../../features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
 import '../routes.dart';
+import 'moderacao_router.dart';
 
 class ComunidadeRouter {
   static Set<GoRoute> get routes => {
@@ -67,6 +68,7 @@ class ComunidadeRouter {
             comunidadeListaRepository: locator<ComunidadeListaRepository>(),
           ),
         ),
+        denunciaViewModel: ModeracaoRouter.denuncia(),
       ),
     ),
   };

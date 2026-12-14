@@ -198,6 +198,9 @@ class IconsMap {
     'message-lock-outline': MdiIcons.messageLockOutline,
     'lock-open-variant-outline': MdiIcons.lockOpenVariantOutline,
     'web-box': MdiIcons.webBox,
+    // Moderação (DenunciaSheet / ModeracaoFilaView / ModeracaoDetalheDialog): denunciar ('flag-outline'), tela e menu
+    // de /moderacao ('shield-check-outline'), autor ('account-outline') e atualizar ('refresh') já mapeados acima.
+    'filter-outline': MdiIcons.filterOutline,
     'file-lock': MdiIcons.fileLock,
     // Meus dados (UsuarioView.icone* e UsuarioAba); 'account-cog-outline' também é func_icone/menu_icone de /usuario.
     'account-cog-outline': MdiIcons.accountCogOutline,

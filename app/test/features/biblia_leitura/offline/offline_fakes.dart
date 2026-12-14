@@ -169,6 +169,9 @@ class FakeIndicacaoApi implements VersiculoIndicacaoRepository {
   Result<List<VersiculoIndicacaoModel>> indicacoesResult = const Result.ok([]);
   Result<List<VersiculoIndicacaoModel>> indicacoesCapituloResult = const Result.ok([]);
   Result<void> excluirResult = const Result.ok(null);
+
+  /// Erro devolvido por [incluir] e [alterar] (ex.: comentário recusado pela moderação); null grava.
+  Exception? gravarErro;
   var _proximoId = 900;
 
   @override
@@ -186,6 +189,7 @@ class FakeIndicacaoApi implements VersiculoIndicacaoRepository {
   @override
   Future<Result<VersiculoIndicacaoModel>> incluir(VersiculoIndicacaoModel i) async {
     chamadas.add('incluir:${i.versId}:${i.vindComentario}');
+    if (gravarErro case final e?) return Result.error(e);
     return Result.ok(
       VersiculoIndicacaoModel(vindId: _proximoId++, versId: i.versId, usuaId: usuaId, vindComentario: i.vindComentario),
     );
@@ -194,6 +198,7 @@ class FakeIndicacaoApi implements VersiculoIndicacaoRepository {
   @override
   Future<Result<VersiculoIndicacaoModel>> alterar(VersiculoIndicacaoModel i) async {
     chamadas.add('alterar:${i.vindId}:${i.vindComentario}');
+    if (gravarErro case final e?) return Result.error(e);
     return Result.ok(i);
   }
 

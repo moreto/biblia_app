@@ -6,6 +6,9 @@ import '../../../../../data/model/comunidade/comunidade_contato_model.dart';
 import '../../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../../data/model/comunidade/comunidade_local_model.dart';
+import '../../../../../data/model/moderacao/moderacao_model.dart';
+import '../../../../moderacao/denuncia/ui/denuncia_sheet.dart';
+import '../../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../../comunidade/ui/comunidade_view.dart';
 import '../comunidade_lista_viewmodel.dart';
 
@@ -18,13 +21,16 @@ import '../comunidade_lista_viewmodel.dart';
 /// - Seção que falhou mostra `naoFoiPossivelCarregar`; vazia, a mensagem própria (`nenhumEnderecoCadastrado`,
 ///   `nenhumContatoCadastrado`, `nenhumaLiderancaCadastrada`).
 ///
-/// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca] e o
-/// `ContatoCampo.icone` de cada contato.
+/// - Com [denunciaViewModel], a ação "Denunciar" ([DenunciaSheet]) ao lado de "Fechar" denuncia o nome da comunidade.
+///
+/// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca], o
+/// `ContatoCampo.icone` de cada contato e [DenunciaSheet.icone].
 class ComunidadeDetalheDialog extends StatefulWidget {
-  const ComunidadeDetalheDialog({super.key, required this.viewModel, required this.comunidade});
+  const ComunidadeDetalheDialog({super.key, required this.viewModel, required this.comunidade, this.denunciaViewModel});
 
   final ComunidadeListaViewmodel viewModel;
   final ComunidadeLocalModel comunidade;
+  final DenunciaViewmodel? denunciaViewModel;
 
   static const iconeMembros = 'account-multiple-outline';
   static const iconeEndereco = 'map-marker-outline';
@@ -35,10 +41,15 @@ class ComunidadeDetalheDialog extends StatefulWidget {
     BuildContext context, {
     required ComunidadeListaViewmodel viewModel,
     required ComunidadeLocalModel comunidade,
+    DenunciaViewmodel? denunciaViewModel,
   }) => DialogSheet.show<void>(
     context,
     cabecalho: _Cabecalho(viewModel: viewModel, comunidade: comunidade),
-    conteudo: ComunidadeDetalheDialog(viewModel: viewModel, comunidade: comunidade),
+    conteudo: ComunidadeDetalheDialog(
+      viewModel: viewModel,
+      comunidade: comunidade,
+      denunciaViewModel: denunciaViewModel,
+    ),
   );
 
   @override
@@ -131,6 +142,21 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
               item: (p) => _pessoa(context, p as ComunidadeHumanogramaModel),
             ),
             DialogSheet.acoes([
+              if (widget.denunciaViewModel != null)
+                TextButton.icon(
+                  key: const Key('denunciarComunidade'),
+                  onPressed: () => DenunciaSheet.denunciar(
+                    context,
+                    viewModel: widget.denunciaViewModel!,
+                    tipo: ModeracaoTipo.comunidade,
+                    refId: comunidade.comuId,
+                  ),
+                  icon: Icon(Icons.flag_outlined, color: Theme.of(context).colorScheme.error),
+                  label: Text(
+                    strings.translate('denunciar'),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                ),
               TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(strings.translate('fechar'))),
             ]),
           ],

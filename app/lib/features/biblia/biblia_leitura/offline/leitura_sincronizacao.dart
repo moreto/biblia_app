@@ -63,6 +63,10 @@ class LeituraSincronizacao extends ChangeNotifier {
   bool _repetir = false;
   bool _descartada = false;
 
+  /// Erro da API que recusou a indicação de cada versículo (ex.: `textoNaoPermitido` no comentário), até ser lido
+  /// por [consumirRecusaIndicacao].
+  final _indicacoesRecusadas = <int, Exception>{};
+
   /// O aparelho tem conexão.
   bool get online => _conectividade.online;
 
@@ -146,6 +150,10 @@ class LeituraSincronizacao extends ChangeNotifier {
     _descartada = false;
     return valor;
   }
+
+  /// Erro com que a API recusou a indicação de [versId] na última sincronização (a alteração já foi descartada);
+  /// null se não houve recusa. A leitura limpa o registro.
+  Exception? consumirRecusaIndicacao(int versId) => _indicacoesRecusadas.remove(versId);
 
   /// Trata o erro ao enviar uma alteração. Devolve false quando a sincronização deve parar (API inacessível ou
   /// sessão vencida); senão conta a tentativa ou descarta a alteração com [descartar].
@@ -316,11 +324,11 @@ class LeituraSincronizacao extends ChangeNotifier {
 
   /// Devolve false se a sincronização deve parar.
   Future<bool> _enviarIndicacao(int usuaId, IndicacaoLocal indicacao) async {
-    Future<bool> falhou(Exception error) => _tratarErro(
-      error,
-      () => _store.registrarFalhaIndicacao(usuaId, indicacao.versId),
-      () => _store.descartarIndicacao(usuaId, indicacao.versId, versao: indicacao.versao),
-    );
+    Future<bool> falhou(Exception error) =>
+        _tratarErro(error, () => _store.registrarFalhaIndicacao(usuaId, indicacao.versId), () async {
+          await _store.descartarIndicacao(usuaId, indicacao.versId, versao: indicacao.versao);
+          _indicacoesRecusadas[indicacao.versId] = error;
+        });
 
     var vindId = indicacao.vindId;
     if (vindId == null) {

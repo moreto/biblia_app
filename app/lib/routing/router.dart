@@ -12,6 +12,7 @@ import 'router/biblia_router.dart';
 import 'router/comunidade_router.dart';
 import 'router/dicionario_router.dart';
 import 'router/fale_conosco_router.dart';
+import 'router/moderacao_router.dart';
 import 'router/grupo_leitura_router.dart';
 import 'router/lgpd_router.dart';
 import 'router/mensagem_router.dart';
@@ -49,6 +50,7 @@ GoRouter router() => GoRouter(
     ...DicionarioRouter.routes,
     ...LgpdRouter.routes,
     ...FaleConoscoRouter.routes,
+    ...ModeracaoRouter.routes,
     ...UsuarioRouter.routes,
     ...ConfiguracoesRouter.routes,
     ...GrupoLeituraRouter.routes,

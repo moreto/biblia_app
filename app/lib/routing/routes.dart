@@ -66,6 +66,11 @@ abstract final class Routes {
   /// pelo perfil).
   static const faleConoscoAtendimento = '/fale-conosco-atendimento';
 
+  // moderação
+  /// Fila de moderação de textos (denúncias e filtro de termos; tela própria, não é aba). Só o perfil Administrador
+  /// usa: o menu é desse perfil e a API responde 403 `acessoNegado` aos demais.
+  static const moderacao = '/moderacao';
+
   // lgpd
   /// Aceite e revogação dos consentimentos do usuário (LGPD; tela própria, não é aba).
   static const usuarioConsentimento = '/usuario-consentimento';

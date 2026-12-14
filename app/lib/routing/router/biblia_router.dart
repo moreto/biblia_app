@@ -57,6 +57,7 @@ import '../../features/biblia/busca_biblia/ui/busca_biblia_view.dart';
 import '../../features/biblia/busca_biblia/ui/busca_biblia_viewmodel.dart';
 import '../../features/biblia/busca_biblia/use_case/busca_biblia_usecase.dart';
 import '../routes.dart';
+import 'moderacao_router.dart';
 
 class BibliaRouter {
   static Set<GoRoute> get routes => {
@@ -165,6 +166,7 @@ class BibliaRouter {
             compartilhamento: const CompartilhamentoSistema(),
           ),
         ),
+        denunciaViewModel: ModeracaoRouter.denuncia(),
       ),
     ),
     GoRoute(

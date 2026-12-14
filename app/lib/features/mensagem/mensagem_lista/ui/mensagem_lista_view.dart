@@ -11,6 +11,7 @@ import '../../../../data/model/mensagem/mensagem_recebida_model.dart';
 import '../../mensagem_envio/ui/mensagem_envio_view.dart';
 import '../../mensagem_envio/ui/mensagem_envio_viewmodel.dart';
 import '../use_case/mensagem_lista_usecase.dart';
+import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import 'mensagem_lista_viewmodel.dart';
 import 'widgets/mensagem_detalhe_dialog.dart';
 
@@ -33,12 +34,15 @@ enum _Acao { lida, arquivar }
 /// Ícones (em [IconsMap.mdiIcons]): [iconeNaoLida], [iconeLida], [iconeSistema], [iconeLer], [iconeArquivar],
 /// [iconeDesarquivar], [iconeAcoes], [iconeAtualizar] e o [MensagemFiltro.icone] de cada filtro.
 class MensagemListaView extends StatefulWidget {
-  const MensagemListaView({super.key, required this.viewModel, required this.envioViewModel});
+  const MensagemListaView({super.key, required this.viewModel, required this.envioViewModel, this.denunciaViewModel});
 
   final MensagemListaViewmodel viewModel;
 
   /// Envio de nova mensagem.
   final MensagemEnvioViewmodel envioViewModel;
+
+  /// Denúncia de mensagem de outro usuário (no detalhe); nula esconde a ação.
+  final DenunciaViewmodel? denunciaViewModel;
 
   static const iconeNaoLida = 'email-outline';
   static const iconeLida = 'email-open-outline';
@@ -137,7 +141,12 @@ class _MensagemListaViewState extends State<MensagemListaView> {
 
   void _abrir(MensagemRecebidaModel mensagem) {
     _vm.abrirCommand.execute(mensagem);
-    MensagemDetalheDialog.show(context, viewModel: _vm, musuId: mensagem.musuId);
+    MensagemDetalheDialog.show(
+      context,
+      viewModel: _vm,
+      musuId: mensagem.musuId,
+      denunciaViewModel: widget.denunciaViewModel,
+    );
   }
 
   @override

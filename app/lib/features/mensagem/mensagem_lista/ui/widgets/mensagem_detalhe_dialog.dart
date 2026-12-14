@@ -2,6 +2,9 @@ import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../../data/model/moderacao/moderacao_model.dart';
+import '../../../../moderacao/denuncia/ui/denuncia_sheet.dart';
+import '../../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../mensagem_lista_view.dart';
 import '../mensagem_lista_viewmodel.dart';
 
@@ -11,22 +14,30 @@ import '../mensagem_lista_viewmodel.dart';
 /// Acompanha a versão da lista ([musuId]): ao arquivar/desarquivar aqui ([MensagemListaViewmodel.arquivarCommand])
 /// o botão muda; arquivar também fecha. Aberta no `DialogBottomSheet` ([show]), com o título da mensagem no topo.
 ///
-/// Ícones: os de [MensagemListaView] ([MensagemListaView.iconeArquivar], [MensagemListaView.iconeDesarquivar]) e
-/// [iconeResposta].
+/// Mensagem de outro usuário (não de sistema) tem a ação "Denunciar" ([DenunciaSheet]) quando há
+/// [denunciaViewModel].
+///
+/// Ícones: os de [MensagemListaView] ([MensagemListaView.iconeArquivar], [MensagemListaView.iconeDesarquivar]),
+/// [iconeResposta] e [DenunciaSheet.icone].
 class MensagemDetalheDialog extends StatelessWidget {
-  const MensagemDetalheDialog({super.key, required this.viewModel, required this.musuId});
+  const MensagemDetalheDialog({super.key, required this.viewModel, required this.musuId, this.denunciaViewModel});
 
   final MensagemListaViewmodel viewModel;
   final int musuId;
+  final DenunciaViewmodel? denunciaViewModel;
 
   static const iconeResposta = 'message-reply-text-outline';
 
-  static Future<void> show(BuildContext context, {required MensagemListaViewmodel viewModel, required int musuId}) =>
-      DialogSheet.show<void>(
-        context,
-        titulo: viewModel.mensagem(musuId)?.mensTitulo,
-        conteudo: MensagemDetalheDialog(viewModel: viewModel, musuId: musuId),
-      );
+  static Future<void> show(
+    BuildContext context, {
+    required MensagemListaViewmodel viewModel,
+    required int musuId,
+    DenunciaViewmodel? denunciaViewModel,
+  }) => DialogSheet.show<void>(
+    context,
+    titulo: viewModel.mensagem(musuId)?.mensTitulo,
+    conteudo: MensagemDetalheDialog(viewModel: viewModel, musuId: musuId, denunciaViewModel: denunciaViewModel),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +92,21 @@ class MensagemDetalheDialog extends StatelessWidget {
                 ),
               ),
             ],
+            if (denunciaViewModel != null && !mensagem.sistema)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: const Key('denunciarMensagem'),
+                  onPressed: () => DenunciaSheet.denunciar(
+                    context,
+                    viewModel: denunciaViewModel!,
+                    tipo: ModeracaoTipo.mensagem,
+                    refId: mensagem.mensId,
+                  ),
+                  icon: Icon(Icons.flag_outlined, color: scheme.error),
+                  label: Text(strings.translate('denunciar'), style: TextStyle(color: scheme.error)),
+                ),
+              ),
             DialogSheet.acoes([
               TextButton.icon(
                 onPressed: viewModel.gravando

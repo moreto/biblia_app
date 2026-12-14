@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
+import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import 'comunidade_lista_viewmodel.dart';
 import 'widgets/comunidade_detalhe_dialog.dart';
 
@@ -24,9 +25,12 @@ import 'widgets/comunidade_detalhe_dialog.dart';
 /// Ícones (em [IconsMap.mdiIcons]): [iconeEncontrar], [iconeEndereco] e o ícone de cada tipo, além de
 /// `ComunidadeView.iconeAtualizar`.
 class ComunidadeListaView extends StatefulWidget {
-  const ComunidadeListaView({super.key, required this.viewModel});
+  const ComunidadeListaView({super.key, required this.viewModel, this.denunciaViewModel});
 
   final ComunidadeListaViewmodel viewModel;
+
+  /// Denúncia do nome da comunidade (no detalhe); nula esconde a ação.
+  final DenunciaViewmodel? denunciaViewModel;
 
   /// Ícone da tela (menu) e da mensagem inicial.
   static const iconeEncontrar = 'map-search-outline';
@@ -238,7 +242,12 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => ComunidadeDetalheDialog.show(context, viewModel: _vm, comunidade: comunidade),
+        onTap: () => ComunidadeDetalheDialog.show(
+          context,
+          viewModel: _vm,
+          comunidade: comunidade,
+          denunciaViewModel: widget.denunciaViewModel,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

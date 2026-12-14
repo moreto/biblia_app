@@ -10,11 +10,7 @@ import '../biblia_leitura_viewmodel.dart';
 /// onde ficam versão, fonte, brilho, setas, narração, tema, orientação e tags. As Configurações do app ficam só na
 /// engrenagem do índice.
 class OpcoesLeituraSheet extends StatelessWidget {
-  const OpcoesLeituraSheet({
-    super.key,
-    required this.viewModel,
-    required this.onConfiguracoes,
-  });
+  const OpcoesLeituraSheet({super.key, required this.viewModel, required this.onConfiguracoes});
 
   final BibliaLeituraViewmodel viewModel;
 

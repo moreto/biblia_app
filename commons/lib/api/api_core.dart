@@ -7,16 +7,16 @@ enum HeaderType { minimal, basicInfo, loggedUser, loggedArea }
 // const String kPrdHost = 'http://172.20.10.14:3000/api';
 
 // Vercel (revelata-api, banco no Supabase)
-const String kDesHost = 'https://revelata-api.vercel.app/api';
-const String kPrdHost = 'https://revelata-api.vercel.app/api';
+// const String kDesHost = 'https://revelata-api.vercel.app/api';
+// const String kPrdHost = 'https://revelata-api.vercel.app/api';
 
 // acesso externo (servidor de casa)
 // const String kDesHost = 'http://mmoreto.duckdns.org:3000/api';
 // const String kPrdHost = 'http://mmoreto.duckdns.org:3000/api';
 
 // interno / localhost
-// const String kDesHost = 'http://192.168.1.45:3000/api';
-// const String kPrdHost = 'http://192.168.1.45:3000/api';
+const String kDesHost = 'http://192.168.1.100:3000/api';
+const String kPrdHost = 'http://192.168.1.100:3000/api';
 
 enum ApiCore {
   // Pública (fora da área logada)
@@ -56,6 +56,9 @@ enum ApiCore {
   municipio('/v1/municipio', kDesHost, kPrdHost, HeaderType.loggedArea),
   configuracao('/v1/configuracao', kDesHost, kPrdHost, HeaderType.loggedArea),
   configuracaoItem('/v1/configuracao-item', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Moderação: qualquer usuário denuncia; a fila (GET/PUT) é só do perfil Administrador (403 acessoNegado).
+  denuncia('/v1/denuncia', kDesHost, kPrdHost, HeaderType.loggedArea),
+  moderacao('/v1/moderacao', kDesHost, kPrdHost, HeaderType.loggedArea),
   dicionarioBusca('/v1/dicionario/busca', kDesHost, kPrdHost, HeaderType.loggedArea),
   dicionarioPalavra('/v1/dicionario/palavra', kDesHost, kPrdHost, HeaderType.loggedArea),
   // Fale Conosco: o POST é público, mas com o token a API grava o usuário (e o chamado aparece em "meus").

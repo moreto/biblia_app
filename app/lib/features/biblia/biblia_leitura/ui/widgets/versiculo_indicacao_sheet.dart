@@ -201,16 +201,34 @@ class _VersiculoIndicacaoSheetState extends State<VersiculoIndicacaoSheet> {
                   ),
                 ],
               ),
+              // O erro fica logo abaixo dos botões, onde o usuário está olhando (a seção "Indicar para" pode
+              // empurrá-lo para fora da tela).
+              if (erro != null) _mensagemErro(erro, strings),
               const Divider(height: 32),
               ..._indicarPara(minha != null, gravando, strings),
-            ],
-            if (erro != null) ...[
-              const SizedBox(height: 8),
-              Text(strings.translate(erro), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
+            ] else if (erro != null)
+              _mensagemErro(erro, strings),
           ],
         );
       },
+    );
+  }
+
+  Widget _mensagemErro(String erro, AppLocalizations strings) {
+    final cores = Theme.of(context).colorScheme;
+    return Padding(
+      key: const Key('indicacaoErro'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, color: cores.error, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(strings.translate(erro), style: TextStyle(color: cores.error)),
+          ),
+        ],
+      ),
     );
   }
 
