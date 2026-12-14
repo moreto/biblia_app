@@ -1,6 +1,7 @@
 -- Traduções da moderação no app: folha "Denunciar" (DenunciaSheet, em mensagens recebidas, indicações recebidas e
 -- comunidades) e tela "Moderação" (rota /moderacao, fila do Administrador: ModeracaoFilaView e
--- ModeracaoDetalheDialog). As mensagens de erro da API estão em biblia_api/files/database/traducao_moderacao_api.sql.
+-- ModeracaoDetalheDialog), mais o ditado e a conferência da mensagem na folha "Compartilhar"
+-- (CompartilharTrechoSheet). As mensagens de erro da API estão em biblia_api/files/database/traducao_moderacao_api.sql.
 -- Idempotente: só insere chaves inexistentes. Chaves já existentes reutilizadas: voltar, ocultarAcoes, exibirAcoes,
 -- atualizar, tentarNovamente, cancelar, fechar, situacao, enviadoEm, origem, registroNaoEncontrado,
 -- respostaApiInvalida, acessoNegado.
@@ -59,6 +60,10 @@ FROM (VALUES
   ('manter', 'Manter', 'Mantener', 'Keep'),
   ('ocultar', 'Ocultar', 'Ocultar', 'Hide'),
   ('decididoEm', 'Decidido em', 'Decidido el', 'Decided on'),
-  ('moderacaoDecidida', 'Decisão registrada', 'Decisión registrada', 'Decision saved')
+  ('moderacaoDecidida', 'Decisão registrada', 'Decisión registrada', 'Decision saved'),
+  -- folha "Compartilhar"
+  ('faleMensagem', 'Fale a mensagem', 'Diga el mensaje', 'Say the message'),
+  ('mensagemCompartilharMuitoLonga', 'A mensagem pode ter até 500 caracteres',
+   'El mensaje puede tener hasta 500 caracteres', 'The message can have up to 500 characters')
 ) AS v (trad_chave, trad_pt_br, trad_es_es, trad_en_us)
 WHERE NOT EXISTS (SELECT 1 FROM public.traducao t WHERE t.trad_chave = v.trad_chave);

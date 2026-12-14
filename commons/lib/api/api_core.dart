@@ -59,6 +59,8 @@ enum ApiCore {
   // Moderação: qualquer usuário denuncia; a fila (GET/PUT) é só do perfil Administrador (403 acessoNegado).
   denuncia('/v1/denuncia', kDesHost, kPrdHost, HeaderType.loggedArea),
   moderacao('/v1/moderacao', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Confere sem gravar a mensagem de um compartilhamento; login opcional na API (o card também aparece sem login).
+  moderacaoTexto('/v1/moderacao/texto', kDesHost, kPrdHost, HeaderType.basicInfo),
   dicionarioBusca('/v1/dicionario/busca', kDesHost, kPrdHost, HeaderType.loggedArea),
   dicionarioPalavra('/v1/dicionario/palavra', kDesHost, kPrdHost, HeaderType.loggedArea),
   // Fale Conosco: o POST é público, mas com o token a API grava o usuário (e o chamado aparece em "meus").

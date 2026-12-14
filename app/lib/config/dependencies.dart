@@ -67,6 +67,8 @@ import '../features/fale_conosco_atendimento/repository/fale_conosco_atendimento
 import '../features/fale_conosco_atendimento/repository/fale_conosco_atendimento_repository_impl.dart';
 import '../features/moderacao/denuncia/repository/denuncia_repository.dart';
 import '../features/moderacao/denuncia/repository/denuncia_repository_impl.dart';
+import '../features/moderacao/compartilhamento/repository/moderacao_texto_repository.dart';
+import '../features/moderacao/compartilhamento/repository/moderacao_texto_repository_impl.dart';
 import '../features/moderacao/moderacao_fila/repository/moderacao_fila_repository.dart';
 import '../features/moderacao/moderacao_fila/repository/moderacao_fila_repository_impl.dart';
 import '../features/grupo_leitura/grupo_leitura/repository/grupo_leitura_repository.dart';
@@ -172,6 +174,7 @@ void configDependencies() {
   locator.registerLazySingleton<FaleConoscoRepository>(() => FaleConoscoRepositoryImpl());
   locator.registerLazySingleton<FaleConoscoAtendimentoRepository>(() => FaleConoscoAtendimentoRepositoryImpl());
   locator.registerLazySingleton<DenunciaRepository>(() => DenunciaRepositoryImpl());
+  locator.registerLazySingleton<ModeracaoTextoRepository>(() => ModeracaoTextoRepositoryImpl());
   locator.registerLazySingleton<ModeracaoFilaRepository>(() => ModeracaoFilaRepositoryImpl());
   locator.registerLazySingleton<UsuarioRepository>(() => UsuarioRepositoryImpl());
   locator.registerLazySingleton<GrupoLeituraRepository>(() => GrupoLeituraRepositoryImpl());
