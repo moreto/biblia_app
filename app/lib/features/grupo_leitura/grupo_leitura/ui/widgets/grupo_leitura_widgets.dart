@@ -1,7 +1,7 @@
 import 'package:app/config/campo_lista.dart';
 import 'package:app/config/command.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/leitura/leitura_model.dart';
 import '../grupo_leitura_view.dart';

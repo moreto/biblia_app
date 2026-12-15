@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:commons/commons.dart';
 import 'package:components/components.dart' show HighlightColor;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'idioma_preferencia.dart';
 import 'leitura_preferencia.dart';

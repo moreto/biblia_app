@@ -1,7 +1,7 @@
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../use_case/biblia_leitura_usecase.dart';
 import '../biblia_leitura_viewmodel.dart';

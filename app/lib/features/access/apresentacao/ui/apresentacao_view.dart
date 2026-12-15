@@ -1,7 +1,7 @@
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/tema_seletor.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../routing/routes.dart';

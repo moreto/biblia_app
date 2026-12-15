@@ -2,7 +2,7 @@ import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/narracao_voz.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../biblia_leitura/ui/biblia_leitura_viewmodel.dart';
 import '../../biblia_leitura/use_case/biblia_leitura_usecase.dart';

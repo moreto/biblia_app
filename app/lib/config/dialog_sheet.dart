@@ -1,5 +1,5 @@
 import 'package:components/components.dart' as componentes;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Abre telas e formulários no componente `DialogBottomSheet` (no lugar de `showDialog`/`AlertDialog`).
 ///

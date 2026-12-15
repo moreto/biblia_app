@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Badge de mensagens não lidas sobre o ícone de um menu (Material 3 [Badge]).
 /// Sem [rotulo] (nenhuma não lida), mostra só o [child].

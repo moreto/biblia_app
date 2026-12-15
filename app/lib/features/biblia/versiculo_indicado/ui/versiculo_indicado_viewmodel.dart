@@ -1,6 +1,6 @@
 import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/biblia/versiculo_indicado_model.dart';
 import '../../biblia_leitura/use_case/biblia_leitura_usecase.dart';

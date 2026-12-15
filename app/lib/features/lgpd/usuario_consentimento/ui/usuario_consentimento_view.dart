@@ -4,7 +4,7 @@ import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:service/service.dart';
 
 import '../../../../data/model/usuario/usuario_consentimento_model.dart';

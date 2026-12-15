@@ -2,7 +2,7 @@ import 'package:app/config/dialog_sheet.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:service/service.dart';
 
 import '../../../../data/model/moderacao/moderacao_model.dart';

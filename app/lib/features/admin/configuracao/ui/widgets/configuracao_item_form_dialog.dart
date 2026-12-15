@@ -1,6 +1,6 @@
 import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../data/model/configuracao/configuracao_item_model.dart';

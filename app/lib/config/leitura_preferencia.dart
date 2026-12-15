@@ -1,5 +1,5 @@
 import 'package:components/components.dart' show HighlightColor;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tema escolhido pelo usuário. [creme] é um tema claro com papel creme; os demais seguem o `ThemeMode`.
 enum TemaApp {

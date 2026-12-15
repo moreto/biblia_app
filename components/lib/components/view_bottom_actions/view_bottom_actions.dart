@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ViewBottomAction {
   const ViewBottomAction({required this.text, this.onPressed, this.icon, this.isVisible = true, this.isEnabled = true});

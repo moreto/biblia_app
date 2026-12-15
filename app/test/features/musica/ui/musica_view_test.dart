@@ -7,7 +7,7 @@ import 'package:app/features/dashboard/widgets/musica/use_case/musica_usecase.da
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';
 

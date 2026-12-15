@@ -6,7 +6,7 @@ import 'package:app/features/admin/menu/use_case/menu_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Guarda os itens "planos" e devolve a hierarquia como `GET /v1/menu` (só ativos, dois níveis).

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../grupo_leitura/ui/grupo_leitura_view.dart';
 import '../grupo_leitura_participante_viewmodel.dart';

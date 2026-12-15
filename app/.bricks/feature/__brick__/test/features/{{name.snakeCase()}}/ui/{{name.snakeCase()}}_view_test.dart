@@ -4,7 +4,7 @@ import 'package:app/features/{{name.snakeCase()}}/ui/{{name.snakeCase()}}_view.d
 import 'package:app/features/{{name.snakeCase()}}/ui/{{name.snakeCase()}}_viewmodel.dart';
 import 'package:app/features/{{name.snakeCase()}}/use_case/{{name.snakeCase()}}_usecase.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Fake{{name.pascalCase()}}Repository implements {{name.pascalCase()}}Repository {

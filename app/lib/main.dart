@@ -12,7 +12,7 @@ import 'package:app/features/access/configuracao_app/use_case/configuracao_app_u
 import 'package:app/features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

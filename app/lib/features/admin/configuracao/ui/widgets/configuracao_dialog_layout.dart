@@ -1,6 +1,6 @@
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Estrutura comum dos formulários de cadastro abertos no `DialogBottomSheet` ([show]): campos espaçados (evita
 /// que o rótulo flutuante sobreponha o campo anterior) e ações cancelar/salvar.

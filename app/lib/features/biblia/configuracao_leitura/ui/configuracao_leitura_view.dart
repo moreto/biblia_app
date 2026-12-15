@@ -4,7 +4,7 @@ import 'package:app/config/leitura_preferencia.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/routing/routes.dart';
 import 'package:components/components.dart' show HighlightColor, ReadingColors;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../biblia_leitura/ui/biblia_leitura_viewmodel.dart';

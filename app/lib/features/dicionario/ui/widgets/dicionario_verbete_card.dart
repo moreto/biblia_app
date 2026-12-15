@@ -1,5 +1,5 @@
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/dicionario/dicionario_verbete_model.dart';
 import '../../use_case/dicionario_usecase.dart';

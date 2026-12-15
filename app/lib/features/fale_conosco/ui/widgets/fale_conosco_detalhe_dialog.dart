@@ -1,6 +1,6 @@
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/fale_conosco/fale_conosco_model.dart';
 import '../fale_conosco_view.dart';

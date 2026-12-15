@@ -6,7 +6,7 @@ import 'package:app/features/access/home/widgets/funcionalidade/use_case/funcion
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Devolve, em ordem, as respostas configuradas (como chamadas sucessivas de `GET /v1/funcionalidade`).

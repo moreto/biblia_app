@@ -4,7 +4,7 @@ import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart'
     show DialogBottomSheetWarning, DialogWarning, DialogBottomSheetTypeButtons, DialogBottomSheetStatus;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/fale_conosco/fale_conosco_atendimento_model.dart';
 import '../../use_case/fale_conosco_atendimento_usecase.dart';

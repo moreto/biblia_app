@@ -2,7 +2,7 @@ import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/config/ditado_sistema.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Conteúdo do sheet da anotação de um trecho: o texto, digitado ou ditado (o microfone do campo abre o ditado do
 /// sistema, [DitadoSistema]; sem ele, o do teclado). As tags ficam no trecho, no sheet dele.

@@ -11,7 +11,7 @@ import 'package:app/features/usuario/ui/preferencias_aparelho_viewmodel.dart';
 import 'package:app/features/usuario/use_case/preferencias_aparelho_usecase.dart';
 import 'package:app/features/usuario/use_case/usuario_usecase.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../usuario/usuario_fakes.dart';

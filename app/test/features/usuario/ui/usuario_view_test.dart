@@ -6,7 +6,7 @@ import 'package:app/features/usuario/ui/usuario_view.dart';
 import 'package:app/features/usuario/ui/usuario_viewmodel.dart';
 import 'package:app/features/usuario/use_case/usuario_usecase.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';

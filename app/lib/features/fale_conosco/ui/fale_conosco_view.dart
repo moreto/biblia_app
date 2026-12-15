@@ -3,7 +3,7 @@ import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../data/model/fale_conosco/fale_conosco_model.dart';
 import 'fale_conosco_viewmodel.dart';

@@ -5,7 +5,7 @@ import 'package:app/config/icons_map.dart';
 import 'package:app/config/campo_lista.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/usuario/usuario_resumo_model.dart';
 import 'mensagem_envio_viewmodel.dart';

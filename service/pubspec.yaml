@@ -5,8 +5,8 @@ homepage:
 publish_to: 'none'
 
 environment:
-  sdk: ^3.13.3
-  flutter: ">=1.17.0"
+  sdk: ^3.14.3
+  flutter: ">=3.50.3"
 
 dependencies:
   flutter:

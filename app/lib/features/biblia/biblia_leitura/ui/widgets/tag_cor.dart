@@ -1,6 +1,6 @@
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Aparência das tags pela [CorTag]: bolinha cheia e fundo bem claro do mesmo tom.
 abstract final class TagCor {

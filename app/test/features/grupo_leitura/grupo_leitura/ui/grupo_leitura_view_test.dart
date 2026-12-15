@@ -10,7 +10,7 @@ import 'package:app/features/grupo_leitura/grupo_leitura_atividade/use_case/grup
 import 'package:app/features/grupo_leitura/grupo_leitura_participante/ui/grupo_leitura_participante_viewmodel.dart';
 import 'package:app/features/grupo_leitura/grupo_leitura_participante/use_case/grupo_leitura_participante_usecase.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';
 

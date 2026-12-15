@@ -1,6 +1,6 @@
 import 'package:app/routing/router/common_router.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../config/acesso_offline.dart';

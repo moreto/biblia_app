@@ -7,7 +7,7 @@ import 'package:app/config/marca_texto.dart';
 import 'package:app/config/narracao_voz.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart' show HighlightColor;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/biblia/capitulo_lido_model.dart';
 import '../../../../data/model/biblia/indice_capitulo_model.dart';

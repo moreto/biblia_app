@@ -1,6 +1,6 @@
 import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/usuario/usuario_consentimento_model.dart';
 import '../use_case/usuario_consentimento_usecase.dart';

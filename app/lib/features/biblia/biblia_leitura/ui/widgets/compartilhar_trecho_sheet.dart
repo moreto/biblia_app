@@ -3,7 +3,7 @@ import 'package:app/config/dialog_sheet.dart';
 import 'package:app/config/ditado_sistema.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../moderacao/compartilhamento/repository/moderacao_texto_repository.dart';
 import '../../../../moderacao/compartilhamento/use_case/mensagem_compartilhada_usecase.dart';

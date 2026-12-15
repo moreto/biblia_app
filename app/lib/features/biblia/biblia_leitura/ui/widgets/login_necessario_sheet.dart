@@ -1,6 +1,6 @@
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sheet de baixo para funcionalidades só de quem está logado: explica ([mensagem], chave de tradução) e oferece
 /// "Voltar" e "Continuar para o login".

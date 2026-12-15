@@ -1,6 +1,6 @@
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../dicionario/ui/widgets/dicionario_verbete_card.dart';
 import '../../../../dicionario/use_case/dicionario_usecase.dart';

@@ -1,6 +1,6 @@
 import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../config/anotacao_leitura.dart';
 import '../../biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';

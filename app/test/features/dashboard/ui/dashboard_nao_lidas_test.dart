@@ -5,7 +5,7 @@ import 'package:app/features/dashboard/ui/widgets/nao_lidas_badge.dart';
 import 'package:app/features/dashboard/use_case/dashboard_usecase.dart';
 import 'package:app/routing/routes.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Devolve os resultados de não lidas em ordem (o último se repete); o menu é sempre vazio.

@@ -1,6 +1,6 @@
 import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../data/model/fale_conosco/fale_conosco_atendimento_model.dart';
 import '../../fale_conosco/use_case/fale_conosco_usecase.dart';

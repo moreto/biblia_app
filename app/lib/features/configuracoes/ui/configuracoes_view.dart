@@ -1,6 +1,6 @@
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../bloqueio/ui/bloqueio_viewmodel.dart';
 import '../../usuario/ui/preferencias_aparelho_viewmodel.dart';
