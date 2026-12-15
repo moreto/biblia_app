@@ -254,6 +254,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('novo@biblia.com'), findsOneWidget);
+      // o aviso para procurar o código no spam
+      expect(find.byKey(const ValueKey('registroVerifiqueSpam')), findsOneWidget);
+      expect(find.text('verifiqueSpam'), findsOneWidget);
       await preencherAtivacao(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'ativarConta'));
       await tester.pumpAndSettle();

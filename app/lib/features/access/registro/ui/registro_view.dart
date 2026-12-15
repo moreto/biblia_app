@@ -283,6 +283,14 @@ class _RegistroViewState extends State<RegistroView> {
   List<Widget> _ativacaoSection(AppLocalizations strings) {
     return [
       Text('${strings.translate('codigoAtivacaoEnviado')}\n${_vm.emailCadastrado ?? ''}', textAlign: TextAlign.center),
+      const SizedBox(height: 8),
+      // O e-mail do código costuma cair no spam: o aviso fica junto do endereço.
+      Text(
+        strings.translate('verifiqueSpam'),
+        key: const ValueKey('registroVerifiqueSpam'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
       const SizedBox(height: 16),
       TextFormField(
         controller: _nomeController,
