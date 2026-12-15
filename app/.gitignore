@@ -80,3 +80,6 @@ mason-lock.json
 /ios/build/
 # Widget Preview related
 .widget_preview/
+
+# símbolos de depuração do build ofuscado (./build.sh --ofuscar)
+/simbolos/

@@ -2,21 +2,26 @@ import 'package:commons/commons.dart';
 
 enum HeaderType { minimal, basicInfo, loggedUser, loggedArea }
 
+/// A API publicada (Vercel, banco no Supabase).
+const String kVercelHost = 'https://revelata-api.vercel.app/api';
+
+/// Builds de release (os da loja): sempre a API publicada. O `app/build.sh` passa
+/// `--dart-define=API_HOST=<kVercelHost>`, confere esta linha antes do build e a URL dentro do APK/AAB depois.
+/// Não troque por um servidor local: para testar outro servidor use o [kDesHost] (debug).
+const String kPrdHost = String.fromEnvironment('API_HOST', defaultValue: kVercelHost);
+
+/// Builds de debug (`flutter run`): escolha uma das linhas abaixo. Não afeta o release.
+const String kDesHost = kVercelHost;
+
 // internet roteada do celular
 // const String kDesHost = 'http://10.0.2.2:3000/api';
-// const String kPrdHost = 'http://172.20.10.14:3000/api';
-
-// Vercel (revelata-api, banco no Supabase)
-// const String kDesHost = 'https://revelata-api.vercel.app/api';
-// const String kPrdHost = 'https://revelata-api.vercel.app/api';
+// const String kDesHost = 'http://172.20.10.14:3000/api';
 
 // acesso externo (servidor de casa)
 // const String kDesHost = 'http://mmoreto.duckdns.org:3000/api';
-// const String kPrdHost = 'http://mmoreto.duckdns.org:3000/api';
 
 // interno / localhost
-const String kDesHost = 'http://192.168.1.100:3000/api';
-const String kPrdHost = 'http://192.168.1.100:3000/api';
+// const String kDesHost = 'http://192.168.1.100:3000/api';
 
 enum ApiCore {
   // Pública (fora da área logada)
