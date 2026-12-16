@@ -106,6 +106,8 @@ class IconsMap {
     'cellphone': MdiIcons.cellphone,
     'chat-outline': MdiIcons.chatOutline,
     'web': MdiIcons.web,
+    // País do endereço da comunidade e do filtro de "Encontrar comunidades".
+    'earth': MdiIcons.earth,
     'camera-outline': MdiIcons.cameraOutline,
     'play-box-outline': MdiIcons.playBoxOutline,
     'send': MdiIcons.send,

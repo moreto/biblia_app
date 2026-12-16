@@ -8,6 +8,7 @@ import 'package:app/data/model/comunidade/comunidade_local_model.dart';
 import 'package:app/data/model/comunidade/comunidade_solicitacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_usuario_model.dart';
 import 'package:app/data/model/localidade/estado_model.dart';
+import 'package:app/data/model/localidade/pais_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
 import 'package:app/features/comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import 'package:app/features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
@@ -166,12 +167,32 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
     return const Result.ok(null);
   }
 
+  /// Brasil (preferido, no topo) e Portugal, como a API devolve.
+  static const paisesFake = [
+    PaisModel(paisId: 76, paisIso2: 'BR', paisNome: 'Brasil', paisSeq: 1),
+    PaisModel(paisId: 620, paisIso2: 'PT', paisNome: 'Portugal'),
+  ];
+
+  /// Países pedidos em [estados], na ordem.
+  final estadosDoPais = <int>[];
+  int chamadasPaises = 0;
+
   @override
-  Future<Result<List<EstadoModel>>> estados() async {
+  Future<Result<List<PaisModel>>> paises() async {
+    chamadasPaises++;
+    return const Result.ok(paisesFake);
+  }
+
+  @override
+  Future<Result<List<EstadoModel>>> estados(int paisId) async {
     chamadasEstados++;
-    return const Result.ok([
-      EstadoModel(estaId: 53, estaNome: 'Distrito Federal', estaSigla: 'DF'),
-      EstadoModel(estaId: 52, estaNome: 'Goiás', estaSigla: 'GO'),
+    estadosDoPais.add(paisId);
+    return Result.ok([
+      if (paisId == 76) ...const [
+        EstadoModel(estaId: 53, estaNome: 'Distrito Federal', estaSigla: 'DF', paisId: 76),
+        EstadoModel(estaId: 52, estaNome: 'Goiás', estaSigla: 'GO', paisId: 76),
+      ],
+      if (paisId == 620) const EstadoModel(estaId: 1000, estaNome: 'Lisboa', estaSigla: '11', paisId: 620),
     ]);
   }
 
@@ -323,13 +344,17 @@ void main() {
       expect(await useCase.comunidades(estaId: 53), isA<Error<List<ComunidadeLocalModel>>>());
     });
 
-    test('estados e municípios ficam em cache', () async {
+    test('países, estados (por país) e municípios ficam em cache', () async {
       final useCase = criarUseCase();
-      await useCase.estados();
-      await useCase.estados();
+      await useCase.paises();
+      await useCase.paises();
+      await useCase.estados(76);
+      await useCase.estados(76);
+      await useCase.estados(620);
       await useCase.municipios(53);
       await useCase.municipios(53);
-      expect(repository.chamadasEstados, 1);
+      expect(repository.chamadasPaises, 1);
+      expect(repository.estadosDoPais, [76, 620]);
       expect(repository.chamadasMunicipios, [53]);
     });
 
@@ -364,6 +389,43 @@ void main() {
   });
 
   group('ComunidadeListaViewmodel', () {
+    test(
+      'o país começa no primeiro da lista (Brasil); trocar o país carrega os estados dele e limpa o filtro',
+      () async {
+        final viewModel = criar();
+        await pumpEventQueue();
+        expect(viewModel.paises?.map((p) => p.paisNome), ['Brasil', 'Portugal']);
+        expect(viewModel.paisId, 76);
+        expect(repository.estadosDoPais, [76]);
+
+        await viewModel.selecionarEstado(53);
+        expect(viewModel.comunidades, isNotNull);
+
+        await viewModel.selecionarPais(620);
+        expect(viewModel.paisId, 620);
+        expect(viewModel.estados?.single.estaNome, 'Lisboa');
+        expect(viewModel.rotuloEstado(viewModel.estados!.single), 'Lisboa', reason: 'fora do Brasil, sem a sigla');
+        expect(
+          (viewModel.estaId, viewModel.muniId, viewModel.municipios, viewModel.comunidades),
+          (null, null, null, null),
+        );
+        expect(repository.chamadasPaises, 1, reason: 'os países só carregam uma vez');
+      },
+    );
+
+    test('linha do local de uma comunidade fora do Brasil traz o país', () {
+      const lisboa = ComunidadeLocalModel(
+        comuId: 9,
+        comuNome: 'Sé de Lisboa',
+        muniNome: 'Lisboa',
+        estaSigla: '11',
+        estaNome: 'Lisboa',
+        paisIso2: 'PT',
+        paisNome: 'Portugal',
+      );
+      expect(ComunidadeListaUseCase.linhaLocal(lisboa), 'Lisboa - Lisboa · Portugal', reason: 'estado pelo nome');
+    });
+
     test('carrega os estados ao criar; estado busca e carrega cidades; cidade filtra', () async {
       final viewModel = criar();
       await pumpEventQueue();

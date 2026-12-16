@@ -9,12 +9,19 @@ import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../../data/model/localidade/pais_model.dart';
 import 'comunidade_lista_repository.dart';
 
 class ComunidadeListaRepositoryImpl implements ComunidadeListaRepository {
   @override
-  Future<Result<List<EstadoModel>>> estados() =>
-      _lista(DioProvider.of(ApiCore.estado).request(verb: Verb.get), EstadoModel.fromJson);
+  Future<Result<List<PaisModel>>> paises() =>
+      _lista(DioProvider.of(ApiCore.pais).request(verb: Verb.get), PaisModel.fromJson);
+
+  @override
+  Future<Result<List<EstadoModel>>> estados(int paisId) => _lista(
+    DioProvider.of(ApiCore.estado).request(verb: Verb.get, queryParam: {'paisId': '$paisId'}),
+    EstadoModel.fromJson,
+  );
 
   @override
   Future<Result<List<MunicipioModel>>> municipios(int estaId) =>

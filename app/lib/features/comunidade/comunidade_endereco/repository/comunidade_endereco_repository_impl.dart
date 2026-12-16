@@ -4,6 +4,7 @@ import 'package:service/service.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../../data/model/localidade/pais_model.dart';
 import 'comunidade_endereco_repository.dart';
 
 class ComunidadeEnderecoRepositoryImpl implements ComunidadeEnderecoRepository {
@@ -12,7 +13,11 @@ class ComunidadeEnderecoRepositoryImpl implements ComunidadeEnderecoRepository {
       _lista(ApiCore.comunidadeEndereco, comuId, ComunidadeEnderecoModel.fromJson);
 
   @override
-  Future<Result<List<EstadoModel>>> estados() => _lista(ApiCore.estado, null, EstadoModel.fromJson);
+  Future<Result<List<PaisModel>>> paises() => _lista(ApiCore.pais, null, PaisModel.fromJson);
+
+  @override
+  Future<Result<List<EstadoModel>>> estados(int paisId) =>
+      _lista(ApiCore.estado, null, EstadoModel.fromJson, queryParam: {'paisId': '$paisId'});
 
   @override
   Future<Result<List<MunicipioModel>>> municipios(int estaId) =>
@@ -60,9 +65,14 @@ class ComunidadeEnderecoRepositoryImpl implements ComunidadeEnderecoRepository {
 
   /// GET que devolve uma lista de objetos, convertidos por [fromJson]. Item fora do formato devolve
   /// `formatoEnderecoInvalido`.
-  Future<Result<List<T>>> _lista<T>(ApiCore api, Object? pathParam, T Function(Map<String, dynamic>) fromJson) async {
+  Future<Result<List<T>>> _lista<T>(
+    ApiCore api,
+    Object? pathParam,
+    T Function(Map<String, dynamic>) fromJson, {
+    Object? queryParam,
+  }) async {
     try {
-      final response = await DioProvider.of(api).request(verb: Verb.get, pathParam: pathParam);
+      final response = await DioProvider.of(api).request(verb: Verb.get, pathParam: pathParam, queryParam: queryParam);
       switch (response) {
         case Ok(value: final value) when value is List:
           return Result.ok(

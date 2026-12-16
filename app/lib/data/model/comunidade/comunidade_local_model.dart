@@ -20,6 +20,10 @@ class ComunidadeLocalModel {
     this.muniNome,
     this.estaId,
     this.estaSigla,
+    this.estaNome,
+    this.paisId,
+    this.paisIso2,
+    this.paisNome,
   });
 
   final int comuId;
@@ -44,6 +48,14 @@ class ComunidadeLocalModel {
   final int? estaId;
   final String? estaSigla;
 
+  /// Nome do estado (fora do Brasil aparece no lugar da sigla, que é um código do GeoNames).
+  final String? estaNome;
+
+  /// País do endereço: id, código ISO alfa-2 e nome no idioma do app.
+  final int? paisId;
+  final String? paisIso2;
+  final String? paisNome;
+
   factory ComunidadeLocalModel.fromJson(Map<String, dynamic> json) => ComunidadeLocalModel(
     comuId: JsonReader.inteiro(json, 'comuId', 'comu_id'),
     comuNome: JsonReader.texto(json, 'comuNome', 'comu_nome'),
@@ -60,5 +72,9 @@ class ComunidadeLocalModel {
     muniNome: JsonReader.textoOpcional(json, 'muniNome', 'muni_nome'),
     estaId: JsonReader.inteiroOpcional(json, 'estaId', 'esta_id'),
     estaSigla: JsonReader.textoOpcional(json, 'estaSigla', 'esta_sigla'),
+    estaNome: JsonReader.textoOpcional(json, 'estaNome', 'esta_nome'),
+    paisId: JsonReader.inteiroOpcional(json, 'paisId', 'pais_id'),
+    paisIso2: JsonReader.textoOpcional(json, 'paisIso2', 'pais_iso2'),
+    paisNome: JsonReader.textoOpcional(json, 'paisNome', 'pais_nome'),
   );
 }

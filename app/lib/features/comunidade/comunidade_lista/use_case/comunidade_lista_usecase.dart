@@ -10,6 +10,7 @@ import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../../data/model/localidade/pais_model.dart';
 import '../../../dashboard/widgets/musica/use_case/musica_usecase.dart' show AbrirUrl;
 import '../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
@@ -51,6 +52,9 @@ enum ParticipacaoSituacao {
 /// Participação do usuário na comunidade; [csolId] é o pedido pendente (só em [ParticipacaoSituacao.pendente]).
 typedef Participacao = ({ParticipacaoSituacao situacao, int? csolId});
 
+/// Linhas de um endereço no detalhe da comunidade ([ComunidadeListaUseCase.linhasDoEndereco]).
+typedef EnderecoLinhas = ({String principal, String? local, String? cep, String rotuloCep});
+
 /// Pessoa da liderança na estrutura hierárquica ([ComunidadeListaUseCase.hierarquia]), com o que a ligação visual
 /// entre os cards precisa:
 /// - [nivel]: 0 é o topo;
@@ -66,13 +70,14 @@ typedef LiderancaNo = ({
   List<bool> linhas,
 });
 
-/// Regras da tela "Encontrar comunidades" (todas as comunidades, de qualquer usuário, por estado e cidade):
-/// - o estado é obrigatório para buscar (`selecioneEstado`, sem chamar a API); a cidade é opcional (sem ela, todas
-///   as cidades do estado); uma cidade de outro estado é ignorada;
+/// Regras da tela "Encontrar comunidades" (todas as comunidades, de qualquer usuário, por país, estado e cidade):
+/// - o país escolhe os estados ([estados]); o estado é obrigatório para buscar (`selecioneEstado`, sem chamar a
+///   API); a cidade é opcional (sem ela, todas as cidades do estado); uma cidade de outro estado é ignorada;
 /// - as comunidades vêm de `/v1/comunidade?estaId=&muniId=`, uma por comunidade, ordenadas pelo nome (sem
 ///   diferenciar maiúsculas); 404 `registroNaoEncontrado` vira lista vazia;
-/// - estados e municípios ficam em cache (municípios por estado);
-/// - textos do card: [descricao] (tipo · denominação), [linhaEndereco] e [linhaLocal];
+/// - países, estados e municípios ficam em cache (estados por país, municípios por estado);
+/// - textos do card: [descricao] (tipo · denominação), [linhaEndereco] e [linhaLocal] (com o país, se não for o
+///   Brasil);
 /// - detalhe ([detalhe]): endereços, contatos, liderança e quantidade de membros ativos, carregados juntos; um
 ///   contato é aberto fora do app por [abrir] (discador, WhatsApp, e-mail ou navegador);
 /// - pedido para entrar: [participacao] diz se o usuário criou, participa (vínculo ativo), tem pedido pendente, teve
@@ -99,14 +104,25 @@ class ComunidadeListaUseCase {
 
   final ComunidadeListaRepository comunidadeListaRepository;
 
-  List<EstadoModel>? _estados;
+  List<PaisModel>? _paises;
+  final Map<int, List<EstadoModel>> _estados = {};
   final Map<int, List<MunicipioModel>> _municipios = {};
 
-  Future<Result<List<EstadoModel>>> estados() async {
-    final cache = _estados;
+  /// Países, os preferidos primeiro (ordem da API).
+  Future<Result<List<PaisModel>>> paises() async {
+    final cache = _paises;
     if (cache != null) return Result.ok(cache);
-    final result = await comunidadeListaRepository.estados();
-    if (result case Ok(value: final value)) _estados = value;
+    final result = await comunidadeListaRepository.paises();
+    if (result case Ok(value: final value)) _paises = value;
+    return result;
+  }
+
+  /// Estados do país [paisId].
+  Future<Result<List<EstadoModel>>> estados(int paisId) async {
+    final cache = _estados[paisId];
+    if (cache != null) return Result.ok(cache);
+    final result = await comunidadeListaRepository.estados(paisId);
+    if (result case Ok(value: final value)) _estados[paisId] = value;
     return result;
   }
 
@@ -156,12 +172,18 @@ class ComunidadeListaUseCase {
     return complemento == null ? base : '$base - $complemento';
   }
 
-  /// "Bairro · Município - UF", só com o que houver; nula se nada.
-  static String? linhaLocal(ComunidadeLocalModel comunidade) {
-    final municipio = [?_texto(comunidade.muniNome), ?_texto(comunidade.estaSigla)].join(' - ');
-    final partes = [?_texto(comunidade.cendBairro), if (municipio.isNotEmpty) municipio];
-    return partes.isEmpty ? null : partes.join(' · ');
-  }
+  /// "Bairro · Município - UF", só com o que houver, e " · País" se não for do Brasil; nula se nada.
+  static String? linhaLocal(ComunidadeLocalModel comunidade) => ComunidadeEnderecoUseCase.local(
+    bairro: comunidade.cendBairro,
+    municipio: comunidade.muniNome,
+    estado: ComunidadeEnderecoUseCase.estadoExibicao(
+      comunidade.paisIso2,
+      sigla: comunidade.estaSigla,
+      nome: comunidade.estaNome,
+    ),
+    paisIso2: comunidade.paisIso2,
+    paisNome: comunidade.paisNome,
+  );
 
   /// Detalhe da comunidade [comuId]: as quatro consultas em paralelo; cada uma que falhar fica nula (404
   /// `registroNaoEncontrado` vira vazio).
@@ -421,11 +443,13 @@ class ComunidadeListaUseCase {
   Future<Result<void>> abrirMapa(ComunidadeEnderecoModel endereco) =>
       ComunidadeEnderecoUseCase.abrirUri(_abrirUrl, ComunidadeEnderecoUseCase.uriMapa(endereco));
 
-  /// Linhas de um endereço do detalhe: principal, local (bairro · cidade - UF) e CEP formatado.
-  static ({String principal, String? local, String cep}) linhasDoEndereco(ComunidadeEnderecoModel endereco) => (
+  /// Linhas de um endereço do detalhe: principal, local (bairro · cidade - UF, e o país fora do Brasil), CEP
+  /// formatado ou código postal (nulo se não houver) e a chave do rótulo dele (`cep` ou `codigoPostal`).
+  static EnderecoLinhas linhasDoEndereco(ComunidadeEnderecoModel endereco) => (
     principal: ComunidadeEnderecoUseCase.linhaPrincipal(endereco),
     local: ComunidadeEnderecoUseCase.linhaLocal(endereco),
-    cep: ComunidadeEnderecoUseCase.cepFormatado(endereco.cendCep),
+    cep: ComunidadeEnderecoUseCase.cepExibicao(endereco),
+    rotuloCep: ComunidadeEnderecoUseCase.rotuloCep(endereco.paisIso2),
   );
 
   /// Valor de uma consulta: a lista, vazia no 404, nula em outro erro (registrado no log).

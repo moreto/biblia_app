@@ -8,14 +8,17 @@ import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../../data/model/localidade/pais_model.dart';
 import '../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
 import '../use_case/comunidade_lista_usecase.dart';
 
-/// Estado da tela "Encontrar comunidades": filtro por estado e cidade e as comunidades encontradas.
+/// Estado da tela "Encontrar comunidades": filtro por país, estado e cidade e as comunidades encontradas.
 ///
-/// - Ao criar, [estadosCommand] carrega os estados (com [carregarEstados] falso, não: a tela "Comunidades que
-///   participo" usa este viewmodel só para o detalhe).
+/// - Ao criar, [estadosCommand] carrega os países (uma vez; o selecionado começa no primeiro da lista, os
+///   preferidos vêm no topo, ex.: Brasil) e os estados do país selecionado (com [carregarEstados] falso, não: a
+///   tela "Comunidades que participo" usa este viewmodel só para o detalhe).
+/// - [selecionarPais] guarda o país, limpa estado, cidade e comunidades e carrega os estados dele.
 /// - [selecionarEstado] guarda o estado, limpa a cidade, carrega os municípios dele e busca as comunidades;
 ///   [selecionarCidade] (nula = todas as cidades) busca de novo. Se o filtro mudar durante uma busca, ela é
 ///   refeita com o filtro novo (só o resultado do filtro atual é mostrado).
@@ -85,9 +88,26 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   ComunidadeDetalhe? get detalhe => _detalheCarregado;
   int? get detalheDe => _detalheDe;
 
+  List<PaisModel>? _paises;
+
+  /// Países do filtro; nula até carregar.
+  List<PaisModel>? get paises => _paises;
+
+  int? _paisId;
+
+  /// País selecionado; nulo até os países carregarem.
+  int? get paisId => _paisId;
+
+  /// O país selecionado é o Brasil (ou ainda não há país): os estados aparecem como "UF · Nome".
+  bool get paisBrasil =>
+      ComunidadeEnderecoUseCase.doBrasil(_paises?.where((p) => p.paisId == _paisId).firstOrNull?.paisIso2);
+
+  /// Rótulo do estado no filtro: "UF · Nome" no Brasil; só o nome nos demais países.
+  String rotuloEstado(EstadoModel estado) => ComunidadeEnderecoUseCase.rotuloEstado(estado, brasil: paisBrasil);
+
   List<EstadoModel>? _estados;
 
-  /// Estados do filtro; nula até carregar.
+  /// Estados do país selecionado; nula até carregar.
   List<EstadoModel>? get estados => _estados;
 
   List<MunicipioModel>? _municipios;
@@ -112,6 +132,19 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   List<ComunidadeLocalModel>? get comunidades => _comunidades;
 
   bool get ocupado => estadosCommand.running || buscarCommand.running || _carregandoMunicipios;
+
+  /// Seleciona o país: limpa estado, cidade e comunidades e carrega os estados dele.
+  Future<void> selecionarPais(int paisId) async {
+    if (paisId == _paisId) return;
+    _paisId = paisId;
+    _estados = null;
+    _estaId = null;
+    _muniId = null;
+    _municipios = null;
+    _comunidades = null;
+    notifyListeners();
+    await estadosCommand.execute();
+  }
 
   /// Seleciona o estado: limpa a cidade, carrega os municípios e busca as comunidades.
   Future<void> selecionarEstado(int estaId) async {
@@ -168,14 +201,34 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   /// Endereço numa linha, para copiar.
   String enderecoCompleto(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.enderecoCompleto(endereco);
 
-  ({String principal, String? local, String cep}) linhasDoEndereco(ComunidadeEnderecoModel endereco) =>
+  EnderecoLinhas linhasDoEndereco(ComunidadeEnderecoModel endereco) =>
       ComunidadeListaUseCase.linhasDoEndereco(endereco);
 
   String mensagemErro(Exception error) => ComunidadeListaUseCase.mensagemErro(error);
 
+  /// Carrega os países (se ainda não carregados; seleciona o primeiro) e os estados do país selecionado.
   Future<Result<void>> _carregarEstados() async {
     notifyListeners();
-    final result = await comunidadeListaUseCase.estados();
+    if (_paises == null) {
+      final paises = await comunidadeListaUseCase.paises();
+      switch (paises) {
+        case Ok(value: final value):
+          _paises = value;
+          _paisId ??= value.firstOrNull?.paisId;
+        case Error(error: final error):
+          Log.print(error.toString(), name: kApp, title: 'Erro');
+          notifyListeners();
+          return Result.error(error);
+      }
+    }
+    final paisId = _paisId;
+    if (paisId == null) {
+      _estados = const [];
+      notifyListeners();
+      return const Result.ok(null);
+    }
+    final result = await comunidadeListaUseCase.estados(paisId);
+    if (_paisId != paisId) return const Result.ok(null);
     if (result case Ok(value: final estados)) _estados = estados;
     if (result case Error(error: final error)) Log.print(error.toString(), name: kApp, title: 'Erro');
     notifyListeners();

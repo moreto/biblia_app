@@ -8,10 +8,14 @@ import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../../data/model/localidade/pais_model.dart';
 
 abstract class ComunidadeListaRepository {
-  /// Estados (`GET /v1/estado`).
-  Future<Result<List<EstadoModel>>> estados();
+  /// Países, com o nome no idioma do app e os preferidos primeiro (`GET /v1/pais`).
+  Future<Result<List<PaisModel>>> paises();
+
+  /// Estados do país (`GET /v1/estado?paisId=`).
+  Future<Result<List<EstadoModel>>> estados(int paisId);
 
   /// Municípios do estado (`GET /v1/municipio/:estaId`).
   Future<Result<List<MunicipioModel>>> municipios(int estaId);

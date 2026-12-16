@@ -3,6 +3,7 @@ import 'package:app/data/model/comunidade/comunidade_endereco_model.dart';
 import 'package:app/data/model/comunidade/comunidade_model.dart';
 import 'package:app/data/model/comunidade/comunidade_tipo_model.dart';
 import 'package:app/data/model/localidade/estado_model.dart';
+import 'package:app/data/model/localidade/pais_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
 import 'package:app/features/comunidade/comunidade_endereco/repository/comunidade_endereco_repository.dart';
 import 'package:app/features/comunidade/comunidade_endereco/ui/comunidade_endereco_view.dart';
@@ -78,12 +79,32 @@ class _FakeComunidadeEnderecoRepository implements ComunidadeEnderecoRepository 
     return erro != null ? Result.error(erro) : Result.ok(List.of(porComunidade[comuId] ?? const []));
   }
 
+  /// Brasil (preferido, no topo) e Portugal, como a API devolve.
+  static const paisesFake = [
+    PaisModel(paisId: 76, paisIso2: 'BR', paisNome: 'Brasil', paisSeq: 1),
+    PaisModel(paisId: 620, paisIso2: 'PT', paisNome: 'Portugal'),
+  ];
+
+  /// Países pedidos em [estados], na ordem.
+  final estadosDoPais = <int>[];
+  int chamadasPaises = 0;
+
   @override
-  Future<Result<List<EstadoModel>>> estados() async {
+  Future<Result<List<PaisModel>>> paises() async {
+    chamadasPaises++;
+    return const Result.ok(paisesFake);
+  }
+
+  @override
+  Future<Result<List<EstadoModel>>> estados(int paisId) async {
     chamadasEstados++;
-    return const Result.ok([
-      EstadoModel(estaId: 35, estaNome: 'São Paulo', estaSigla: 'SP'),
-      EstadoModel(estaId: 33, estaNome: 'Rio de Janeiro', estaSigla: 'RJ'),
+    estadosDoPais.add(paisId);
+    return Result.ok([
+      if (paisId == 76) ...const [
+        EstadoModel(estaId: 35, estaNome: 'São Paulo', estaSigla: 'SP', paisId: 76),
+        EstadoModel(estaId: 33, estaNome: 'Rio de Janeiro', estaSigla: 'RJ', paisId: 76),
+      ],
+      if (paisId == 620) const EstadoModel(estaId: 1000, estaNome: 'Lisboa', estaSigla: '11', paisId: 620),
     ]);
   }
 
@@ -93,6 +114,7 @@ class _FakeComunidadeEnderecoRepository implements ComunidadeEnderecoRepository 
     return Result.ok([
       if (estaId == 35) const MunicipioModel(muniId: 3550308, muniNome: 'São Paulo', estaId: 35),
       if (estaId == 33) const MunicipioModel(muniId: 3304557, muniNome: 'Rio de Janeiro', estaId: 33),
+      if (estaId == 1000) const MunicipioModel(muniId: 10000000, muniNome: 'Sintra', estaId: 1000),
     ]);
   }
 
@@ -264,15 +286,19 @@ void main() {
       expect((await criarUseCase().enderecos(2) as Error).error, same(erro));
     });
 
-    test('estados e municípios ficam em cache', () async {
+    test('países, estados (por país) e municípios ficam em cache', () async {
       final useCase = criarUseCase();
-      await useCase.estados();
-      await useCase.estados();
+      await useCase.paises();
+      await useCase.paises();
+      await useCase.estados(76);
+      await useCase.estados(76);
+      await useCase.estados(620);
       await useCase.municipios(35);
       await useCase.municipios(35);
       await useCase.municipios(33);
 
-      expect(repository.chamadasEstados, 1);
+      expect(repository.chamadasPaises, 1);
+      expect(repository.estadosDoPais, [76, 620]);
       expect(repository.chamadasMunicipios, [35, 33]);
     });
 
@@ -290,6 +316,72 @@ void main() {
       expect(useCase.validar(endereco(cep: '0100100')), 'cepInvalido');
       expect(useCase.validar(endereco(logradouro: '  ')), 'logradouroObrigatorio');
       expect(useCase.validar(endereco(muniId: 0)), 'municipioObrigatorio');
+    });
+
+    test(
+      'validar e salvar: fora do Brasil, código postal opcional (letras, dígitos, espaço e hífen, até 12)',
+      () async {
+        final useCase = criarUseCase();
+        ComunidadeEnderecoModel endereco(String cep, {String? pais = 'PT'}) => ComunidadeEnderecoModel(
+          comuId: 1,
+          cendCep: cep,
+          cendLogradouro: 'Rua',
+          muniId: 10000000,
+          paisId: 620,
+          paisIso2: pais,
+        );
+
+        expect(useCase.validar(endereco('')), isNull, reason: 'opcional');
+        expect(useCase.validar(endereco('1100-148')), isNull);
+        expect(useCase.validar(endereco('sw1a 1aa', pais: 'GB')), isNull);
+        expect(useCase.validar(endereco('1100#148')), 'codigoPostalInvalido');
+        expect(useCase.validar(endereco('1' * 13)), 'codigoPostalInvalido');
+        expect(useCase.validar(endereco('', pais: 'BR')), 'cepInvalido', reason: 'no Brasil o CEP é obrigatório');
+        expect(useCase.validar(endereco('', pais: null)), 'cepInvalido', reason: 'sem país, a regra do Brasil');
+
+        await useCase.salvar(endereco(' sw1a 1aa ', pais: 'GB'));
+        final gravado = repository.gravados.single.$2;
+        expect((gravado.cendCep, gravado.paisIso2), ('SW1A 1AA', 'GB'), reason: 'maiúsculas, sem só dígitos');
+      },
+    );
+
+    test('fora do Brasil: país na linha do local, código postal sem formatar e o país no mapa', () {
+      const lisboa = ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: '1100-148',
+        cendLogradouro: 'Rua Augusta',
+        cendNumero: '10',
+        muniId: 10000000,
+        muniNome: 'Sintra',
+        estaSigla: '11',
+        estaNome: 'Lisboa',
+        paisIso2: 'PT',
+        paisNome: 'Portugal',
+      );
+      expect(ComunidadeEnderecoUseCase.linhaLocal(lisboa), 'Sintra - Lisboa · Portugal', reason: 'estado pelo nome');
+      expect(ComunidadeEnderecoUseCase.cepExibicao(lisboa), '1100-148');
+      expect(ComunidadeEnderecoUseCase.rotuloCep('PT'), 'codigoPostal');
+      expect(ComunidadeEnderecoUseCase.rotuloCep('BR'), 'cep');
+      const estado = EstadoModel(estaId: 1000, estaNome: 'Lisboa', estaSigla: '11', paisId: 620);
+      expect(ComunidadeEnderecoUseCase.rotuloEstado(estado, brasil: false), 'Lisboa');
+      const estadoSp = EstadoModel(estaId: 35, estaNome: 'São Paulo', estaSigla: 'SP', paisId: 76);
+      expect(ComunidadeEnderecoUseCase.rotuloEstado(estadoSp, brasil: true), 'SP · São Paulo');
+      expect(
+        ComunidadeEnderecoUseCase.uriMapa(lisboa)!.queryParameters['query'],
+        'Rua Augusta, 10, Sintra - Lisboa, Portugal, 1100-148',
+      );
+      const semCodigo = ComunidadeEnderecoModel(comuId: 1, cendCep: '', cendLogradouro: 'R', muniId: 1, paisIso2: 'PT');
+      expect(ComunidadeEnderecoUseCase.cepExibicao(semCodigo), isNull);
+      // no Brasil, o nome do país no idioma do app vai para o mapa
+      const sp = ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: '',
+        cendLogradouro: 'R',
+        muniId: 1,
+        paisIso2: 'BR',
+        paisNome: 'Brazil',
+      );
+      expect(ComunidadeEnderecoUseCase.uriMapa(sp)!.queryParameters['query'], 'R, Brazil');
     });
 
     test('validar: número só com dígitos (até 9) e tamanhos das colunas', () {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../../data/model/localidade/pais_model.dart';
 import '../../comunidade/ui/comunidade_selecao.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
 import '../use_case/comunidade_endereco_usecase.dart';
@@ -85,7 +86,9 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
   /// Tamanhos máximos dos campos do formulário.
   EnderecoLimites get limites => ComunidadeEnderecoUseCase.limites;
 
-  Future<Result<List<EstadoModel>>> estados() => comunidadeEnderecoUseCase.estados();
+  Future<Result<List<PaisModel>>> paises() => comunidadeEnderecoUseCase.paises();
+
+  Future<Result<List<EstadoModel>>> estados(int paisId) => comunidadeEnderecoUseCase.estados(paisId);
 
   Future<Result<List<MunicipioModel>>> municipios(int estaId) => comunidadeEnderecoUseCase.municipios(estaId);
 
@@ -96,7 +99,11 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
   /// O endereço pode ser aberto no mapa ([mapaCommand]).
   bool temMapa(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.uriMapa(endereco) != null;
 
-  String cep(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.cepFormatado(endereco.cendCep);
+  /// CEP (Brasil) ou código postal para o card; nulo se não houver.
+  String? cep(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.cepExibicao(endereco);
+
+  /// Chave de tradução do rótulo do CEP do endereço (`cep` ou `codigoPostal`).
+  String rotuloCep(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.rotuloCep(endereco.paisIso2);
 
   Future<Result<void>> _carregar() async {
     notifyListeners();

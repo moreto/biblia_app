@@ -391,6 +391,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       context,
       comuId: comuId,
       comunidadeNome: comunidade?.comuNome ?? '',
+      paises: _enderecoVm.paises,
       estados: _enderecoVm.estados,
       municipios: _enderecoVm.municipios,
       validar: _enderecoVm.validar,

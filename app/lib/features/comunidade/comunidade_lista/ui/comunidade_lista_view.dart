@@ -7,15 +7,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
+import '../../comunidade_endereco/ui/comunidade_endereco_view.dart';
 import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import 'comunidade_lista_viewmodel.dart';
 import 'widgets/comunidade_card.dart';
 import 'widgets/comunidade_detalhe_dialog.dart';
 
 /// Tela "Encontrar comunidades" (`Routes.comunidadeLista`): todas as comunidades, de qualquer usuário, filtradas por
-/// estado e cidade (`/v1/comunidade?estaId=&muniId=`). Tela própria, não é aba de "Comunidades".
+/// país, estado e cidade (`/v1/comunidade?estaId=&muniId=`). Tela própria, não é aba de "Comunidades".
 ///
-/// - Topo: estado (obrigatório) e cidade ("Todas as cidades" ou uma do estado); trocar o filtro busca de novo.
+/// - Topo: país (começa no primeiro da lista, os preferidos vêm no topo; trocar carrega os estados dele), estado
+///   (obrigatório) e cidade ("Todas as cidades" ou uma do estado); trocar o estado ou a cidade busca de novo.
 /// - Cada comunidade mostra o ícone do tipo (`ctip_icone`; sem ele, o padrão), o nome, tipo · denominação, o
 ///   endereço e bairro · cidade - UF. Tocar abre o detalhe ([ComunidadeDetalheDialog]): membros ativos, endereços,
 ///   contatos e liderança.
@@ -119,7 +121,7 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
     );
   }
 
-  /// Estado e cidade, lado a lado (empilhados em telas estreitas).
+  /// País, estado e cidade, lado a lado (empilhados em telas estreitas).
   Widget _filtro(BuildContext context, AppLocalizations strings) {
     final estados = _vm.estados;
     if (estados == null && _vm.estadosCommand.error) {
@@ -134,10 +136,22 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
       );
     }
 
+    final paises = _vm.paises;
+    final pais = CampoLista<int?>(
+      rotulo: strings.translate('pais'),
+      valor: _vm.paisId,
+      decoration: InputDecoration(
+        prefixIcon: ComunidadeEnderecoView.icone(ComunidadeEnderecoView.iconePais, Icons.public),
+      ),
+      opcoes: [for (final p in paises ?? const []) OpcaoLista<int?>(p.paisId, p.paisNome)],
+      onChanged: paises == null || _vm.estadosCommand.running
+          ? null
+          : (paisId) => paisId == null ? null : _vm.selecionarPais(paisId),
+    );
     final estado = CampoLista<int?>(
       rotulo: strings.translate('estado'),
       valor: _vm.estaId,
-      opcoes: [for (final e in estados ?? const []) OpcaoLista<int?>(e.estaId, '${e.estaSigla} · ${e.estaNome}')],
+      opcoes: [for (final e in estados ?? const []) OpcaoLista<int?>(e.estaId, _vm.rotuloEstado(e))],
       onChanged: estados == null ? null : (estaId) => estaId == null ? null : _vm.selecionarEstado(estaId),
     );
     final municipios = _vm.municipios;
@@ -155,9 +169,11 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: LayoutBuilder(
         builder: (context, constraints) => constraints.maxWidth < 520
-            ? Column(children: [estado, const SizedBox(height: 12), cidade])
+            ? Column(children: [pais, const SizedBox(height: 12), estado, const SizedBox(height: 12), cidade])
             : Row(
                 children: [
+                  Expanded(child: pais),
+                  const SizedBox(width: 12),
                   Expanded(child: estado),
                   const SizedBox(width: 12),
                   Expanded(child: cidade),

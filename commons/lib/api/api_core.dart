@@ -62,6 +62,7 @@ enum ApiCore {
   comunidadeUsuario('/v1/comunidade/usuario', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuarioVinculo('/v1/comunidade-usuario', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeSolicitacao('/v1/comunidade-solicitacao', kDesHost, kPrdHost, HeaderType.loggedArea),
+  pais('/v1/pais', kDesHost, kPrdHost, HeaderType.loggedArea),
   estado('/v1/estado', kDesHost, kPrdHost, HeaderType.loggedArea),
   municipio('/v1/municipio', kDesHost, kPrdHost, HeaderType.loggedArea),
   configuracao('/v1/configuracao', kDesHost, kPrdHost, HeaderType.loggedArea),

@@ -8,6 +8,7 @@ import 'package:app/data/model/comunidade/comunidade_solicitacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_usuario_model.dart';
 import 'package:app/data/model/usuario/usuario_resumo_model.dart';
 import 'package:app/data/model/localidade/estado_model.dart';
+import 'package:app/data/model/localidade/pais_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
 import 'package:app/data/model/comunidade/comunidade_endereco_model.dart';
 import 'package:app/features/comunidade/comunidade_contato/repository/comunidade_contato_repository.dart';
@@ -148,13 +149,29 @@ class _FakeComunidadeEnderecoRepository implements ComunidadeEnderecoRepository 
     return Result.ok(List.of(porComunidade[comuId] ?? const []));
   }
 
-  @override
-  Future<Result<List<EstadoModel>>> estados() async =>
-      const Result.ok([EstadoModel(estaId: 35, estaNome: 'São Paulo', estaSigla: 'SP')]);
+  /// Países pedidos em [estados], na ordem.
+  final estadosDoPais = <int>[];
 
   @override
-  Future<Result<List<MunicipioModel>>> municipios(int estaId) async =>
-      const Result.ok([MunicipioModel(muniId: 3550308, muniNome: 'São Paulo', estaId: 35)]);
+  Future<Result<List<PaisModel>>> paises() async => const Result.ok([
+    PaisModel(paisId: 76, paisIso2: 'BR', paisNome: 'Brasil', paisSeq: 1),
+    PaisModel(paisId: 620, paisIso2: 'PT', paisNome: 'Portugal'),
+  ]);
+
+  @override
+  Future<Result<List<EstadoModel>>> estados(int paisId) async {
+    estadosDoPais.add(paisId);
+    return Result.ok([
+      if (paisId == 76) const EstadoModel(estaId: 35, estaNome: 'São Paulo', estaSigla: 'SP', paisId: 76),
+      if (paisId == 620) const EstadoModel(estaId: 1000, estaNome: 'Lisboa', estaSigla: '11', paisId: 620),
+    ]);
+  }
+
+  @override
+  Future<Result<List<MunicipioModel>>> municipios(int estaId) async => Result.ok([
+    if (estaId == 35) const MunicipioModel(muniId: 3550308, muniNome: 'São Paulo', estaId: 35),
+    if (estaId == 1000) const MunicipioModel(muniId: 10000000, muniNome: 'Sintra', estaId: 1000),
+  ]);
 
   @override
   Future<Result<ComunidadeEnderecoModel>> incluir(ComunidadeEnderecoModel endereco) async {
@@ -717,6 +734,53 @@ void main() {
       expect(enderecos.gravados.single.muniId, 3550308);
       expect(find.text('Avenida Paulista'), findsOneWidget);
       expect(find.widgetWithText(SnackBar, 'registroSalvo'), findsOneWidget);
+    });
+
+    testWidgets('"Novo endereço": o país vem antes do estado; fora do Brasil, código postal opcional', (tester) async {
+      final enderecos = _FakeComunidadeEnderecoRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), enderecos: enderecos);
+      await abrirAba(tester, 'enderecos');
+
+      await tester.tap(find.byTooltip('novoEndereco'));
+      await tester.pumpAndSettle();
+      // começa no primeiro país da lista (o preferido: Brasil), com o CEP
+      expect(find.widgetWithText(CampoLista<int?>, 'Brasil'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'cep'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.widgetWithText(CampoLista<int?>, 'pais')).dy,
+        lessThan(tester.getTopLeft(find.widgetWithText(CampoLista<int?>, 'estado')).dy),
+      );
+
+      await tester.enterText(find.widgetWithText(TextField, 'cep'), '01310100');
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'pais'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Portugal').last);
+      await tester.pumpAndSettle();
+      expect(enderecos.estadosDoPais.last, 620, reason: 'os estados do país escolhido');
+      expect(find.widgetWithText(TextField, 'cep'), findsNothing);
+      final codigo = find.widgetWithText(TextField, 'codigoPostal');
+      expect(tester.widget<TextField>(codigo).controller!.text, isEmpty, reason: 'o CEP do Brasil não vale');
+
+      await tester.enterText(find.widgetWithText(TextField, 'logradouro'), 'Rua Augusta');
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'estado'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('11 · Lisboa'),
+        findsNothing,
+        reason: 'fora do Brasil, o estado pelo nome (a sigla é do GeoNames)',
+      );
+      await tester.tap(find.text('Lisboa').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'municipio'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sintra').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('salvar'));
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+
+      final gravado = enderecos.gravados.single;
+      expect((gravado.muniId, gravado.cendCep, gravado.paisIso2), (10000000, '', 'PT'), reason: 'sem código postal');
     });
 
     testWidgets('excluir endereço pelo menu do card pede confirmação e remove', (tester) async {

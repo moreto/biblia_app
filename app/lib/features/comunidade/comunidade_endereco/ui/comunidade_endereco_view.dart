@@ -33,6 +33,9 @@ class ComunidadeEnderecoView extends StatelessWidget {
   static const iconeEndereco = 'map-marker-outline';
   static const iconeMapa = 'map-search-outline';
 
+  /// Ícone do campo país (formulário de endereço e filtro de "Encontrar comunidades").
+  static const iconePais = 'earth';
+
   /// Ícone de [IconsMap.mdiIcons] pela chave; usa [fallback] se a chave não estiver mapeada.
   static Widget icone(String chave, IconData fallback, {Color? color, double? size}) =>
       ComunidadeView.icone(chave, fallback, color: color, size: size);
@@ -161,8 +164,10 @@ class ComunidadeEnderecoView extends StatelessWidget {
                   children: [
                     Text(viewModel.linhaPrincipal(endereco), style: textTheme.titleMedium),
                     if (local != null) ...[const SizedBox(height: 4), Text(local, style: secundario)],
-                    const SizedBox(height: 2),
-                    Text('${strings.translate('cep')} ${viewModel.cep(endereco)}', style: secundario),
+                    if (viewModel.cep(endereco) case final cep?) ...[
+                      const SizedBox(height: 2),
+                      Text('${strings.translate(viewModel.rotuloCep(endereco))} $cep', style: secundario),
+                    ],
                   ],
                 ),
               ),

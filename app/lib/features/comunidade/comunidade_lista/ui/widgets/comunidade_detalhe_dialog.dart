@@ -455,7 +455,8 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
                         : TextStyle(color: scheme.primary, decoration: TextDecoration.underline),
                   ),
                   if (linhas.local != null) Text(linhas.local!, style: secundario),
-                  Text('${strings.translate('cep')} ${linhas.cep}', style: secundario),
+                  if (linhas.cep case final cep?)
+                    Text('${strings.translate(linhas.rotuloCep)} $cep', style: secundario),
                 ],
               ),
             ),
