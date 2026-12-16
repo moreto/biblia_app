@@ -17,7 +17,7 @@ enum _Acao { editar, enderecos, contatos, lideranca, usuarios, excluir }
 /// - Tocar no card edita ([onEditar]); o menu do card tem editar, endereços ([onEnderecos], abre a aba "Endereços"
 ///   com a comunidade selecionada), contatos ([onContatos], idem na aba "Contatos"), liderança ([onLideranca],
 ///   idem na aba "Liderança"),
-///   usuários ([onUsuarios], abre a aba "Usuários" com ela selecionada) e excluir ([onExcluir]).
+///   usuários ([onUsuarios], abre a aba "Participantes" com ela selecionada) e excluir ([onExcluir]).
 class MinhasComunidadesTab extends StatelessWidget {
   const MinhasComunidadesTab({
     super.key,
@@ -214,7 +214,7 @@ class MinhasComunidadesTab extends StatelessWidget {
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: ComunidadeView.icone(ComunidadeView.iconeUsuarios, Icons.people_outline),
-                      title: Text(strings.translate('usuarios')),
+                      title: Text(strings.translate('participantes')),
                     ),
                   ),
                   PopupMenuItem(

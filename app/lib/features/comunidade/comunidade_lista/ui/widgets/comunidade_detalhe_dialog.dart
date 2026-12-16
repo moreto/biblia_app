@@ -15,6 +15,7 @@ import '../../../comunidade/ui/comunidade_view.dart';
 import '../../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
+import 'ligacao_hierarquia.dart';
 import 'mensagem_lideranca_sheet.dart';
 import 'solicitar_entrada_sheet.dart';
 
@@ -22,7 +23,8 @@ import 'solicitar_entrada_sheet.dart';
 ///
 /// - Topo (já conhecido pela lista): ícone do tipo, nome, tipo e denominação.
 /// - Seções carregadas ao abrir (`detalheCommand`, em paralelo): membros ativos (só a quantidade), endereços (todos,
-///   com CEP), contatos (cada campo preenchido) e liderança (humanograma: cargo e nome).
+///   com CEP), contatos (cada campo preenchido) e liderança (humanograma: cargo e nome, na estrutura hierárquica:
+///   cada pessoa abaixo do superior, recuada por nível).
 /// - Tudo que tem ação fica clicável e mostra o botão dela:
 ///   - endereço: tocar ou o botão de mapa abre o mapa (`mapaCommand`);
 ///   - contato: o valor aparece como link; tocar ou o botão da ação ([ContatoAcao]: ligar, WhatsApp, enviar e-mail ou
@@ -32,11 +34,13 @@ import 'solicitar_entrada_sheet.dart';
 /// - Seção que falhou mostra `naoFoiPossivelCarregar`; vazia, a mensagem própria (`nenhumEnderecoCadastrado`,
 ///   `nenhumContatoCadastrado`, `nenhumaLiderancaCadastrada`).
 /// - Liderança: cada pessoa (menos o próprio usuário) tem o botão "Enviar mensagem" ([MensagemLiderancaSheet]); a
-///   API manda por e-mail e nas mensagens do app (`mensagemLiderancaCommand`). Envio e erro em SnackBar.
+///   API grava a mensagem e avisa por e-mail (`mensagemLiderancaCommand`). O erro (inclusive da moderação) aparece no
+///   próprio sheet, que continua aberto para corrigir; enviada, a confirmação também aparece no sheet.
 ///
 /// - Participação (logo abaixo dos membros, `participacaoCommand`): quem criou ou participa vê a situação; com pedido
 ///   pendente, "Desistir do pedido"; senão "Pedir para entrar" ([SolicitarEntradaSheet], mensagem opcional; o criador
-///   aprova). Pedido e desistência mostram SnackBar.
+///   aprova). O erro do pedido (inclusive da moderação) aparece no próprio sheet, que continua aberto; pedido enviado
+///   e desistência mostram SnackBar.
 /// - Com [denunciaViewModel], a ação "Denunciar" ([DenunciaSheet]) ao lado de "Fechar" denuncia o nome da comunidade.
 ///
 /// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca], o
@@ -85,9 +89,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     super.initState();
     _vm.acessarCommand.addListener(_onAcessar);
     _vm.mapaCommand.addListener(_onAcessar);
-    _vm.solicitarCommand.addListener(_onPedido);
     _vm.cancelarCommand.addListener(_onPedido);
-    _vm.mensagemLiderancaCommand.addListener(_onPedido);
     // Depois do primeiro frame: o comando notifica a tela da lista, que está em build quando o dialog abre.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -100,9 +102,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   void dispose() {
     _vm.acessarCommand.removeListener(_onAcessar);
     _vm.mapaCommand.removeListener(_onAcessar);
-    _vm.solicitarCommand.removeListener(_onPedido);
     _vm.cancelarCommand.removeListener(_onPedido);
-    _vm.mensagemLiderancaCommand.removeListener(_onPedido);
     super.dispose();
   }
 
@@ -122,14 +122,11 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     }
   }
 
-  /// Pedido para entrar, desistência ou mensagem à liderança: sucesso e erro em SnackBar.
+  /// Desistência do pedido: sucesso e erro em SnackBar. (Pedido e mensagem à liderança mostram o erro no próprio
+  /// sheet, que só fecha se der certo: ver [_executarNoSheet].)
   void _onPedido() {
     if (!mounted) return;
-    for (final (Command command, sucesso) in [
-      (_vm.solicitarCommand, 'solicitacaoEnviada'),
-      (_vm.cancelarCommand, 'solicitacaoCancelada'),
-      (_vm.mensagemLiderancaCommand, 'mensagemLiderancaEnviada'),
-    ]) {
+    for (final (Command command, sucesso) in [(_vm.cancelarCommand, 'solicitacaoCancelada')]) {
       if (command.error) {
         final mensagem = ComunidadeView.mensagemErro(command.result);
         command.clearResult();
@@ -171,21 +168,35 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   /// Tamanho dos ícones dos botões de ação (ligar, WhatsApp, e-mail, link, mapa e copiar).
   static const kIconeAcao = 18.0;
 
+  /// Executa [command] com [argumento] a partir de um sheet aberto e devolve a chave do erro (nula se deu certo),
+  /// para o sheet mostrar no campo, sem fechar. O resultado é consumido aqui (não vira SnackBar).
+  static Future<String?> _executarNoSheet<A>(Command1<void, A> command, A argumento) async {
+    await command.execute(argumento);
+    final erro = command.error ? ComunidadeView.mensagemErro(command.result) : null;
+    command.clearResult();
+    return erro;
+  }
+
   Future<void> _pedirParaEntrar() async {
-    final mensagem = await SolicitarEntradaSheet.show(context, viewModel: _vm, comuNome: widget.comunidade.comuNome);
-    if (mensagem == null || !mounted) return;
-    _vm.solicitarCommand.execute((widget.comunidade.comuId, mensagem));
+    final comuId = widget.comunidade.comuId;
+    final enviado = await SolicitarEntradaSheet.show(
+      context,
+      viewModel: _vm,
+      comuNome: widget.comunidade.comuNome,
+      enviar: (mensagem) => _executarNoSheet(_vm.solicitarCommand, (comuId, mensagem)),
+    );
+    if (enviado == true && mounted) _snack('solicitacaoEnviada');
   }
 
   Future<void> _enviarMensagem(ComunidadeHumanogramaModel pessoa) async {
-    final texto = await MensagemLiderancaSheet.show(
+    // A confirmação aparece no próprio sheet (um SnackBar ficaria atrás deste detalhe).
+    await MensagemLiderancaSheet.show(
       context,
       viewModel: _vm,
       pessoa: pessoa,
       comuNome: widget.comunidade.comuNome,
+      enviar: (texto) => _executarNoSheet(_vm.mensagemLiderancaCommand, (pessoa, texto)),
     );
-    if (texto == null || !mounted) return;
-    _vm.mensagemLiderancaCommand.execute((pessoa, texto));
   }
 
   /// Situação do usuário na comunidade e a ação possível (pedir, pedir de novo ou desistir).
@@ -314,9 +325,9 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
               titulo: 'lideranca',
               icone: ComunidadeDetalheDialog.iconeLideranca,
               fallback: Icons.account_tree_outlined,
-              itens: detalhe.lideranca,
+              itens: detalhe.lideranca == null ? null : ComunidadeListaUseCase.hierarquia(detalhe.lideranca!),
               vazio: 'nenhumaLiderancaCadastrada',
-              item: (p) => _pessoa(context, p as ComunidadeHumanogramaModel),
+              item: (n) => _pessoa(context, n as LiderancaNo),
             ),
             DialogSheet.acoes([
               if (widget.denunciaViewModel != null)
@@ -520,38 +531,51 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     );
   }
 
-  Widget _pessoa(BuildContext context, ComunidadeHumanogramaModel pessoa) {
+  /// Recuo por nível da estrutura hierárquica da liderança (as linhas de ligação ficam no recuo).
+  static const kRecuoNivel = 20.0;
+
+  /// Pessoa da liderança: "Cargo: Nome", ligada ao superior ([LigacaoHierarquia]) e com o botão "Enviar mensagem"
+  /// (menos para o próprio usuário).
+  Widget _pessoa(BuildContext context, LiderancaNo no) {
+    final pessoa = no.pessoa;
     final cargo = pessoa.chcaCargo?.trim();
     final textTheme = Theme.of(context).textTheme;
     final strings = AppLocalizations.of(context);
     final podeEnviar = _vm.podeEnviarMensagem(pessoa);
-    return Padding(
-      padding: EdgeInsets.only(left: 28, top: podeEnviar ? 0 : 4, bottom: podeEnviar ? 0 : 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  if (cargo != null && cargo.isNotEmpty)
-                    TextSpan(
-                      text: '$cargo: ',
-                      style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  TextSpan(text: pessoa.nome),
-                ],
+    final margem = podeEnviar ? 0.0 : 6.0;
+    return LigacaoHierarquia(
+      no: no,
+      inicio: 28,
+      recuo: kRecuoNivel,
+      margemInferior: margem,
+      child: Padding(
+        padding: EdgeInsets.only(top: margem, bottom: margem),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    if (cargo != null && cargo.isNotEmpty)
+                      TextSpan(
+                        text: '$cargo: ',
+                        style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    TextSpan(text: pessoa.nome),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (podeEnviar)
-            _botao(
-              MensagemLiderancaSheet.icone,
-              Icons.message_outlined,
-              strings.translate('enviarMensagem'),
-              _vm.mensagemLiderancaCommand.running ? null : () => _enviarMensagem(pessoa),
-              key: ValueKey('mensagemLideranca${pessoa.chumId}'),
-            ),
-        ],
+            if (podeEnviar)
+              _botao(
+                MensagemLiderancaSheet.icone,
+                Icons.message_outlined,
+                strings.translate('enviarMensagem'),
+                _vm.mensagemLiderancaCommand.running ? null : () => _enviarMensagem(pessoa),
+                key: ValueKey('mensagemLideranca${pessoa.chumId}'),
+              ),
+          ],
+        ),
       ),
     );
   }

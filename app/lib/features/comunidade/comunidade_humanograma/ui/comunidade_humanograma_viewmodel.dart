@@ -7,6 +7,7 @@ import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../data/model/usuario/usuario_resumo_model.dart';
 import '../../comunidade/ui/comunidade_selecao.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
+import '../../comunidade_lista/use_case/comunidade_lista_usecase.dart';
 import '../use_case/comunidade_humanograma_usecase.dart';
 
 /// Estado da aba "Liderança": humanograma (pessoas e cargos) da comunidade selecionada.
@@ -46,6 +47,13 @@ class ComunidadeHumanogramaViewmodel extends ChangeNotifier {
 
   /// Liderança da comunidade selecionada.
   List<ComunidadeHumanogramaModel> get lideranca => _lideranca;
+
+  /// [lideranca] na estrutura hierárquica (cada pessoa abaixo do superior), para a lista da aba.
+  List<LiderancaNo> get estrutura => ComunidadeListaUseCase.hierarquia(_lideranca);
+
+  /// Opções de superior no formulário da [pessoa] (nula = inclusão).
+  List<LiderancaNo> superioresPara(ComunidadeHumanogramaModel? pessoa) =>
+      ComunidadeHumanogramaUseCase.superioresPara(pessoa, _lideranca);
 
   List<ComunidadeHumanogramaCargoModel> _cargos = const [];
 

@@ -9,10 +9,12 @@ import '../../../../../data/model/comunidade/comunidade_humanograma_cargo_model.
 import '../../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../../data/model/usuario/usuario_resumo_model.dart';
 import '../../../../admin/configuracao/ui/widgets/configuracao_dialog_layout.dart';
+import '../../../comunidade_lista/use_case/comunidade_lista_usecase.dart';
 import '../comunidade_humanograma_view.dart';
 
 /// Formulário de inclusão/alteração de uma pessoa da liderança da comunidade [comuId] ([comunidadeNome] aparece no
-/// topo): a pessoa é um usuário do app e o cargo é escolhido entre os [cargos] do catálogo ou "sem cargo".
+/// topo): a pessoa é um usuário do app, o cargo é escolhido entre os [cargos] do catálogo ou "sem cargo" e o superior
+/// (estrutura hierárquica) entre os [superiores] (já sem a própria pessoa e quem está abaixo dela) ou "sem superior".
 ///
 /// O usuário é escolhido pela busca ([buscar], a partir de [buscaMinimo] caracteres, [esperaBusca] depois da última
 /// tecla) ou por "Eu mesmo" ([eu], nulo quando não se aplica); escolhido, aparece com a ação "Trocar usuário".
@@ -28,6 +30,7 @@ class ComunidadeHumanogramaFormDialog extends StatefulWidget {
     required this.validar,
     required this.buscar,
     required this.buscaMinimo,
+    this.superiores = const [],
     this.eu,
     this.pessoa,
   });
@@ -39,6 +42,9 @@ class ComunidadeHumanogramaFormDialog extends StatefulWidget {
   final Future<Result<List<UsuarioResumoModel>>> Function(String texto) buscar;
   final int buscaMinimo;
 
+  /// Quem pode ser superior, na ordem da estrutura (o nível vira recuo no rótulo).
+  final List<LiderancaNo> superiores;
+
   /// Usuário logado, oferecido como "Eu mesmo"; nulo quando não se aplica.
   final UsuarioResumoModel? eu;
 
@@ -47,9 +53,13 @@ class ComunidadeHumanogramaFormDialog extends StatefulWidget {
 
   static const esperaBusca = Duration(milliseconds: 400);
 
+  /// Erro do superior, mostrado abaixo do campo "Superior".
+  static const kSuperiorInvalido = 'superiorInvalido';
+
   /// Ícones (em `IconsMap.mdiIcons`).
   static const iconeCargo = 'badge-account-horizontal-outline';
   static const iconeBuscar = 'account-search-outline';
+  static const iconeSuperior = 'sitemap-outline';
 
   static Future<ComunidadeHumanogramaModel?> show(
     BuildContext context, {
@@ -59,6 +69,7 @@ class ComunidadeHumanogramaFormDialog extends StatefulWidget {
     required String? Function(ComunidadeHumanogramaModel) validar,
     required Future<Result<List<UsuarioResumoModel>>> Function(String texto) buscar,
     required int buscaMinimo,
+    List<LiderancaNo> superiores = const [],
     UsuarioResumoModel? eu,
     ComunidadeHumanogramaModel? pessoa,
   }) => ConfiguracaoDialogLayout.show<ComunidadeHumanogramaModel>(
@@ -71,6 +82,7 @@ class ComunidadeHumanogramaFormDialog extends StatefulWidget {
       validar: validar,
       buscar: buscar,
       buscaMinimo: buscaMinimo,
+      superiores: superiores,
       eu: eu,
       pessoa: pessoa,
     ),
@@ -95,6 +107,9 @@ class _ComunidadeHumanogramaFormDialogState extends State<ComunidadeHumanogramaF
 
   /// Cargo escolhido; um cargo que não está mais no catálogo é mantido (aparece como "sem cargo" na lista).
   late int? _chcaId = widget.pessoa?.chcaId;
+
+  /// Superior escolhido (`chumId` de outra pessoa da liderança); nulo = topo da estrutura.
+  late int? _superior = widget.pessoa?.comuParentId;
 
   List<UsuarioResumoModel> _encontrados = const [];
   bool _buscando = false;
@@ -166,7 +181,7 @@ class _ComunidadeHumanogramaFormDialogState extends State<ComunidadeHumanogramaF
     final pessoa = ComunidadeHumanogramaModel(
       chumId: widget.pessoa?.chumId,
       comuId: widget.comuId,
-      comuParentId: widget.pessoa?.comuParentId,
+      comuParentId: _superior,
       usuaId: usuario?.usuaId ?? 0,
       udetNome: usuario?.udetNome,
       udetUsuario: usuario?.udetUsuario,
@@ -182,6 +197,13 @@ class _ComunidadeHumanogramaFormDialogState extends State<ComunidadeHumanogramaF
       return;
     }
     Navigator.of(context).pop(pessoa);
+  }
+
+  /// "Nome · Cargo", recuado pelo nível na estrutura.
+  static String _rotuloSuperior(LiderancaNo n) {
+    final cargo = n.pessoa.chcaCargo?.trim();
+    final nome = cargo == null || cargo.isEmpty ? n.pessoa.nome : '${n.pessoa.nome} · $cargo';
+    return '${'   ' * n.nivel}$nome';
   }
 
   static String _nome(UsuarioResumoModel u) {
@@ -245,7 +267,9 @@ class _ComunidadeHumanogramaFormDialogState extends State<ComunidadeHumanogramaF
                 ComunidadeHumanogramaFormDialog.iconeBuscar,
                 Icons.person_search_outlined,
               ),
-              errorText: erro == null ? null : strings.translate(erro),
+              errorText: erro == null || erro == ComunidadeHumanogramaFormDialog.kSuperiorInvalido
+                  ? null
+                  : strings.translate(erro),
             ),
           ),
           if (_buscando) const LinearProgressIndicator(),
@@ -272,7 +296,7 @@ class _ComunidadeHumanogramaFormDialogState extends State<ComunidadeHumanogramaF
               onTap: () => _escolher(encontrado),
             ),
         ],
-        if (usuario != null && erro != null)
+        if (usuario != null && erro != null && erro != ComunidadeHumanogramaFormDialog.kSuperiorInvalido)
           Text(strings.translate(erro), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
         CampoLista<int?>(
           rotulo: strings.translate('cargo'),
@@ -289,6 +313,26 @@ class _ComunidadeHumanogramaFormDialogState extends State<ComunidadeHumanogramaF
           ],
           onChanged: (chcaId) => setState(() => _chcaId = chcaId),
         ),
+        CampoLista<int?>(
+          rotulo: strings.translate('superior'),
+          valor: _superior,
+          decoration: InputDecoration(
+            prefixIcon: ComunidadeHumanogramaView.icone(
+              ComunidadeHumanogramaFormDialog.iconeSuperior,
+              Icons.account_tree_outlined,
+            ),
+          ),
+          opcoes: [
+            OpcaoLista<int?>(null, strings.translate('semSuperior')),
+            for (final n in widget.superiores) OpcaoLista<int?>(n.pessoa.chumId, _rotuloSuperior(n)),
+          ],
+          onChanged: (chumId) => setState(() {
+            _superior = chumId;
+            _erro = null;
+          }),
+        ),
+        if (erro == ComunidadeHumanogramaFormDialog.kSuperiorInvalido)
+          Text(strings.translate(erro!), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
       ],
     );
   }

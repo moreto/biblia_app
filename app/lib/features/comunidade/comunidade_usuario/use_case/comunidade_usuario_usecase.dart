@@ -7,7 +7,7 @@ import '../../../../data/model/usuario/usuario_resumo_model.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
 import '../repository/comunidade_usuario_repository.dart';
 
-/// Regras da aba "Usuários" (usuários vinculados à comunidade selecionada):
+/// Regras da aba "Participantes" (usuários vinculados à comunidade selecionada):
 /// - as comunidades selecionáveis são as do usuário, na ordem de "Minhas comunidades" (via [ComunidadeUseCase]);
 ///   a seleção ([selecionada]) mantém a atual se ela ainda existir, senão a primeira;
 /// - os usuários da comunidade vêm de `/v1/comunidade-usuario/:comuId` ([usuarios]): ativos primeiro, depois por

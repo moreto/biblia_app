@@ -43,8 +43,8 @@ import 'widgets/minhas_comunidades_tab.dart';
 /// - "Liderança" ([ComunidadeHumanogramaView]): humanograma (pessoas e cargos) da comunidade selecionada no topo da
 ///   aba (`/v1/comunidade-humanograma`, cargos de `/v1/comunidade-humanograma-cargo`), com as mesmas regras de
 ///   carregamento e seleção; "Liderança" no menu de uma comunidade abre a aba com ela selecionada.
-/// - "Usuários" ([ComunidadeUsuarioView]): usuários vinculados à comunidade selecionada no topo da aba
-///   (`/v1/comunidade-usuario`), com as mesmas regras de carregamento e seleção; "Usuários" no menu de uma
+/// - "Participantes" ([ComunidadeUsuarioView]): usuários vinculados à comunidade selecionada no topo da aba
+///   (`/v1/comunidade-usuario`), com as mesmas regras de carregamento e seleção; "Participantes" no menu de uma
 ///   comunidade abre a aba com ela selecionada. O menu de cada usuário ativa/desativa e remove (com confirmação).
 ///
 /// AppBar: tema, orientação e atualizar (recarrega a aba aberta). Erro numa atualização aparece em SnackBar e
@@ -56,7 +56,7 @@ import 'widgets/minhas_comunidades_tab.dart';
 /// aviso de erro. Na aba "Endereços", o botão inferior vira "Novo endereço" (endereço da comunidade selecionada,
 /// [ComunidadeEnderecoFormDialog]) e editar/excluir funcionam do mesmo jeito (`/v1/comunidade-endereco`); na aba
 /// "Contatos", vira "Novo contato" ([ComunidadeContatoFormDialog], `/v1/comunidade-contato`); na aba "Liderança",
-/// vira "Adicionar à liderança" ([ComunidadeHumanogramaFormDialog]); na aba "Usuários",
+/// vira "Adicionar à liderança" ([ComunidadeHumanogramaFormDialog]); na aba "Participantes",
 /// vira "Adicionar usuário" ([ComunidadeUsuarioAdicionarDialog], busca em `/v1/usuario/busca`).
 ///
 /// Para uma nova aba: valor em [ComunidadeAba], comando no viewmodel, widget em `widgets/` e casos em
@@ -85,7 +85,7 @@ class ComunidadeView extends StatefulWidget {
   /// Aba "Liderança".
   final ComunidadeHumanogramaViewmodel humanogramaViewModel;
 
-  /// Aba "Usuários".
+  /// Aba "Participantes".
   final ComunidadeUsuarioViewmodel usuarioViewModel;
 
   /// Ícone de cada comunidade e da lista vazia.
@@ -96,7 +96,7 @@ class ComunidadeView extends StatefulWidget {
   static const iconeEditar = 'pencil-outline';
   static const iconeExcluir = 'delete-outline';
 
-  /// "Usuários" no menu da comunidade (abre a aba "Usuários").
+  /// "Participantes" no menu da comunidade (abre a aba "Participantes").
   static const iconeUsuarios = 'account-multiple-outline';
 
   /// Ícone de [IconsMap.mdiIcons] pela chave; usa [fallback] se a chave não estiver mapeada.
@@ -250,7 +250,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     }
 
     // Gravação e exclusão (comunidades, endereços, contatos, liderança e usuários): sucesso em SnackBar, erro no aviso
-    // de erro. Mudança nas comunidades faz as abas "Endereços", "Contatos", "Liderança" e "Usuários" recarregarem na
+    // de erro. Mudança nas comunidades faz as abas "Endereços", "Contatos", "Liderança" e "Participantes" recarregarem na
     // próxima abertura.
     for (final (command, sucesso, comunidade) in [
       (_vm.salvarCommand, 'registroSalvo', true),
@@ -374,7 +374,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.lideranca));
   }
 
-  /// Abre a aba "Usuários" com a [comunidade] selecionada.
+  /// Abre a aba "Participantes" com a [comunidade] selecionada.
   void _verUsuarios(ComunidadeModel comunidade) {
     final comuId = comunidade.comuId;
     if (comuId == null) return;
@@ -470,6 +470,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       validar: _humanogramaVm.validar,
       buscar: (texto) => _humanogramaVm.buscar(texto, editando: pessoa),
       buscaMinimo: _humanogramaVm.buscaMinimo,
+      superiores: _humanogramaVm.superioresPara(pessoa),
       eu: _humanogramaVm.eu(editando: pessoa),
       pessoa: pessoa,
     );
@@ -495,7 +496,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     ).showModal(context);
   }
 
-  /// Adiciona usuário à comunidade selecionada na aba "Usuários".
+  /// Adiciona usuário à comunidade selecionada na aba "Participantes".
   Future<void> _adicionarUsuario() async {
     final comunidade = _usuarioVm.selecionada?.comunidade;
     if (comunidade == null) return;

@@ -83,6 +83,9 @@ abstract final class AppTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        // Avisos de erro e textos de ajuda quebram linha em vez de serem cortados (o padrão é uma linha só).
+        errorMaxLines: 4,
+        helperMaxLines: 4,
         filled: true,
         fillColor: p.surfaceContainer,
         contentPadding: const EdgeInsets.symmetric(

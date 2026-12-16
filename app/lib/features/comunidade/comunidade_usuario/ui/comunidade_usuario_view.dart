@@ -13,8 +13,8 @@ import 'widgets/comunidade_usuario_adicionar_dialog.dart';
 /// Ações do menu de cada usuário.
 enum _Acao { ativar, remover }
 
-/// Aba "Usuários" da tela de comunidades: usuários vinculados à comunidade selecionada
-/// (`/v1/comunidade-usuario/:comuId`). "Usuários" no menu de uma comunidade abre a aba com ela selecionada.
+/// Aba "Participantes" da tela de comunidades: usuários vinculados à comunidade selecionada
+/// (`/v1/comunidade-usuario/:comuId`). "Participantes" no menu de uma comunidade abre a aba com ela selecionada.
 ///
 /// - Topo: seleção da comunidade (as do usuário, na ordem de "Minhas comunidades").
 /// - Cada usuário mostra as iniciais, o nome, o `@usuario` e, se inativo, a marca "Inativo" (ativos primeiro). O

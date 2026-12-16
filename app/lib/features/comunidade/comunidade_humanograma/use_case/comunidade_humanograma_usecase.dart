@@ -15,12 +15,14 @@ import '../repository/comunidade_humanograma_repository.dart';
 /// - a liderança vem de `/v1/comunidade-humanograma-dto/:comuId`, por cargo (sem cargo por último) e nome, como no
 ///   detalhe da comunidade ([ComunidadeListaUseCase.ordenarLideranca]); 404 `registroNaoEncontrado` vira lista vazia;
 /// - os cargos vêm do catálogo `/v1/comunidade-humanograma-cargo` ([cargos], guardado depois da primeira consulta),
-///   por nome; falha nos cargos não impede a lista (o formulário fica só com "sem cargo");
+///   pela sequência (`chcaSeq`) e depois pelo nome; falha nos cargos não impede a lista (o formulário fica só com "sem cargo");
 /// - a pessoa é um usuário do app, escolhido pela busca ([buscar], a partir de [buscaMinimo] caracteres, sem quem
 ///   já está na liderança) ou o próprio usuário logado ([eu], que a busca da API não traz);
 /// - gravação ([salvar]): comunidade e usuário obrigatórios; o mesmo usuário não entra duas vezes na liderança da
 ///   comunidade (`liderancaDuplicada`; a API também responde 409); o cargo é opcional; sem `chumId` inclui, com
-///   `chumId` altera; exclusão ([excluir]) pelo `chumId`.
+///   `chumId` altera; exclusão ([excluir]) pelo `chumId` (a API passa os subordinados ao superior de quem saiu);
+/// - estrutura hierárquica: o superior (`comuParentId`) é outra pessoa da liderança da mesma comunidade, escolhida
+///   em [superioresPara] (nem a própria pessoa nem quem está abaixo dela); senão `superiorInvalido`.
 class ComunidadeHumanogramaUseCase {
   ComunidadeHumanogramaUseCase({
     required this.comunidadeHumanogramaRepository,
@@ -97,7 +99,8 @@ class ComunidadeHumanogramaUseCase {
     };
   }
 
-  /// Cargos do catálogo, por nome (sem diferenciar maiúsculas); depois da primeira consulta, do cache.
+  /// Cargos do catálogo, pela sequência e depois pelo nome ([ComunidadeListaUseCase.compararCargos]); depois da
+  /// primeira consulta, do cache.
   Future<Result<List<ComunidadeHumanogramaCargoModel>>> cargos() async {
     final cache = _cargos;
     if (cache != null) return Result.ok(cache);
@@ -105,7 +108,7 @@ class ComunidadeHumanogramaUseCase {
     switch (result) {
       case Ok(value: final lista):
         final ordenados = [...lista]
-          ..sort((a, b) => a.chcaCargo.trim().toLowerCase().compareTo(b.chcaCargo.trim().toLowerCase()));
+          ..sort((a, b) => ComunidadeListaUseCase.compararCargos(a.chcaSeq, a.chcaCargo, b.chcaSeq, b.chcaCargo));
         return Result.ok(_cargos = ordenados);
       case Error(error: final error) when _semRegistros(error):
         return Result.ok(_cargos = const []);
@@ -120,7 +123,29 @@ class ComunidadeHumanogramaUseCase {
     if (pessoa.comuId < 1) return 'comunidadeObrigatoria';
     if (pessoa.usuaId < 1) return 'selecioneUsuario';
     if (lideranca.any((p) => p.usuaId == pessoa.usuaId && p.chumId != pessoa.chumId)) return 'liderancaDuplicada';
+    final superior = pessoa.comuParentId;
+    if (superior != null && !superioresPara(pessoa, lideranca).any((n) => n.pessoa.chumId == superior)) {
+      return 'superiorInvalido';
+    }
     return null;
+  }
+
+  /// Quem pode ser superior da [pessoa] (nula = inclusão) na [lideranca], na ordem da estrutura hierárquica: todos
+  /// da mesma comunidade, menos a própria pessoa e quem está abaixo dela.
+  static List<LiderancaNo> superioresPara(
+    ComunidadeHumanogramaModel? pessoa,
+    List<ComunidadeHumanogramaModel> lideranca,
+  ) {
+    final chumId = pessoa?.chumId;
+    final abaixo = ComunidadeListaUseCase.abaixoDe(lideranca, chumId);
+    return [
+      for (final n in ComunidadeListaUseCase.hierarquia(lideranca))
+        if (n.pessoa.chumId != null &&
+            n.pessoa.chumId != chumId &&
+            !abaixo.contains(n.pessoa.chumId) &&
+            (pessoa == null || n.pessoa.comuId == pessoa.comuId))
+          n,
+    ];
   }
 
   /// Inclui (sem `chumId`) ou altera a [pessoa], depois de [validar] com a [lideranca] atual.

@@ -13,13 +13,14 @@ class ComunidadeHumanogramaModel {
     this.udetUsuario,
     this.chcaId,
     this.chcaCargo,
+    this.chcaSeq,
   });
 
   /// Nulo enquanto a pessoa não foi gravada.
   final int? chumId;
   final int comuId;
 
-  /// Comunidade "mãe" na hierarquia; nula na raiz.
+  /// Superior na estrutura hierárquica: o `chumId` de outra pessoa da liderança da mesma comunidade; nulo no topo.
   final int? comuParentId;
 
   /// Usuário do app que ocupa o cargo.
@@ -34,6 +35,9 @@ class ComunidadeHumanogramaModel {
 
   /// Nome do cargo (só na consulta, vindo do DTO).
   final String? chcaCargo;
+
+  /// Ordem do cargo (`chca_seq`; só na consulta, vindo do DTO); nula sem cargo ou sem sequência.
+  final int? chcaSeq;
 
   /// Nome para exibir: o nome completo; sem ele, o nome de usuário; sem os dois, vazio.
   String get nome {
@@ -50,6 +54,7 @@ class ComunidadeHumanogramaModel {
     udetUsuario: JsonReader.textoOpcional(json, 'udetUsuario', 'udet_usuario'),
     chcaId: JsonReader.inteiroOpcional(json, 'chcaId', 'chca_id'),
     chcaCargo: JsonReader.textoOpcional(json, 'chcaCargo', 'chca_cargo'),
+    chcaSeq: JsonReader.inteiroOpcional(json, 'chcaSeq', 'chca_seq'),
   );
 
   /// Corpo do POST/PUT. Campos nulos são removidos pelo DioProvider; a API grava o cargo ausente como nulo, então

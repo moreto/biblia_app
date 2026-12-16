@@ -5,23 +5,30 @@ import 'package:material_ui/material_ui.dart';
 import '../comunidade_lista_viewmodel.dart';
 
 /// Pedido para entrar em uma comunidade ([show], no `DialogBottomSheet`): explica que o criador aprova, tem a
-/// mensagem opcional (até `viewModel.mensagemMax`) e o botão "Enviar pedido". Fecha devolvendo a mensagem (vazia
-/// se não houver); quem envia de fato é o detalhe, pelo `solicitarCommand`.
+/// mensagem opcional (até `viewModel.mensagemMax`) e o botão "Enviar pedido".
+///
+/// "Enviar pedido" chama [enviar] com o sheet aberto (progresso e botões desabilitados). Se [enviar] devolver a chave
+/// de um erro (ex.: `textoNaoPermitido` da moderação), ele aparece no campo e o sheet continua aberto para corrigir;
+/// sem erro, fecha devolvendo `true`. Fechado sem enviar devolve nulo.
 class SolicitarEntradaSheet extends StatefulWidget {
-  const SolicitarEntradaSheet({super.key, required this.viewModel, required this.comuNome});
+  const SolicitarEntradaSheet({super.key, required this.viewModel, required this.comuNome, required this.enviar});
 
   final ComunidadeListaViewmodel viewModel;
   final String comuNome;
 
-  /// Abre o sheet; devolve a mensagem digitada, ou nulo se fechou sem enviar.
-  static Future<String?> show(
+  /// Envia o pedido com a mensagem; devolve a chave de tradução do erro, ou nula se deu certo.
+  final Future<String?> Function(String mensagem) enviar;
+
+  /// Abre o sheet; devolve `true` se o pedido foi enviado, ou nulo se fechou sem enviar.
+  static Future<bool?> show(
     BuildContext context, {
     required ComunidadeListaViewmodel viewModel,
     required String comuNome,
-  }) => DialogSheet.show<String>(
+    required Future<String?> Function(String mensagem) enviar,
+  }) => DialogSheet.show<bool>(
     context,
     titulo: AppLocalizations.of(context).translate('pedirParaEntrar'),
-    conteudo: SolicitarEntradaSheet(viewModel: viewModel, comuNome: comuNome),
+    conteudo: SolicitarEntradaSheet(viewModel: viewModel, comuNome: comuNome, enviar: enviar),
   );
 
   @override
@@ -31,6 +38,7 @@ class SolicitarEntradaSheet extends StatefulWidget {
 class _SolicitarEntradaSheetState extends State<SolicitarEntradaSheet> {
   final _mensagem = TextEditingController();
   String? _erro;
+  bool _enviando = false;
 
   @override
   void dispose() {
@@ -38,14 +46,24 @@ class _SolicitarEntradaSheetState extends State<SolicitarEntradaSheet> {
     super.dispose();
   }
 
-  void _enviar() {
+  Future<void> _enviar() async {
     final erro = widget.viewModel.validarMensagem(_mensagem.text);
     if (erro != null) {
       setState(() => _erro = erro);
       return;
     }
     FocusScope.of(context).unfocus();
-    Navigator.of(context).pop(_mensagem.text);
+    setState(() => _enviando = true);
+    final erroEnvio = await widget.enviar(_mensagem.text);
+    if (!mounted) return;
+    if (erroEnvio == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _enviando = false;
+      _erro = erroEnvio;
+    });
   }
 
   @override
@@ -65,6 +83,7 @@ class _SolicitarEntradaSheetState extends State<SolicitarEntradaSheet> {
         TextField(
           key: const ValueKey('mensagemPedido'),
           controller: _mensagem,
+          enabled: !_enviando,
           minLines: 2,
           maxLines: 4,
           maxLength: widget.viewModel.mensagemMax,
@@ -76,11 +95,15 @@ class _SolicitarEntradaSheetState extends State<SolicitarEntradaSheet> {
             border: const OutlineInputBorder(),
           ),
         ),
+        if (_enviando) const LinearProgressIndicator(),
         DialogSheet.acoes([
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(strings.translate('cancelar'))),
+          TextButton(
+            onPressed: _enviando ? null : () => Navigator.of(context).pop(),
+            child: Text(strings.translate('cancelar')),
+          ),
           FilledButton(
             key: const ValueKey('enviarPedido'),
-            onPressed: _enviar,
+            onPressed: _enviando ? null : _enviar,
             child: Text(strings.translate('enviarPedido')),
           ),
         ]),

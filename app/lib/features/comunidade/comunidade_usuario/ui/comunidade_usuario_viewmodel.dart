@@ -9,12 +9,12 @@ import '../../comunidade/ui/comunidade_selecao.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
 import '../use_case/comunidade_usuario_usecase.dart';
 
-/// Estado da aba "Usuários": usuários vinculados à comunidade selecionada.
+/// Estado da aba "Participantes": usuários vinculados à comunidade selecionada.
 ///
 /// - Carrega sob demanda: [abrir] executa [carregarCommand] (comunidades e usuários da selecionada) na primeira
 ///   vez que a aba é aberta e depois de [invalidar] (chamado quando as comunidades mudam).
 /// - [selecionarCommand] troca a comunidade e carrega os usuários dela; [selecionar] também serve antes do
-///   carregamento (ex.: "Usuários" no menu da comunidade), guardando a escolha para quando carregar.
+///   carregamento (ex.: "Participantes" no menu da comunidade), guardando a escolha para quando carregar.
 /// - [buscar] procura usuários para adicionar (só a resposta da busca mais recente vale); [adicionarCommand],
 ///   [ativarCommand] (ativa/desativa) e [removerCommand] gravam e recarregam os usuários da selecionada.
 /// - [pendentes] são os pedidos para entrar na selecionada (carregados junto com os usuários; falha deixa a lista

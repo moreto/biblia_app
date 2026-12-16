@@ -238,10 +238,13 @@ class _FakeComunidadeHumanogramaRepository implements ComunidadeHumanogramaRepos
     UsuarioResumoModel(usuaId: 12, udetNome: 'Mário', udetUsuario: 'mario'),
   ];
 
-  static const cargosCatalogo = [
+  static const cargosPadrao = [
     ComunidadeHumanogramaCargoModel(chcaId: 2, chcaCargo: 'Pároco'),
     ComunidadeHumanogramaCargoModel(chcaId: 1, chcaCargo: 'diácono'),
   ];
+
+  /// Catálogo devolvido por [cargos] (troque no teste).
+  List<ComunidadeHumanogramaCargoModel> cargosCatalogo = cargosPadrao;
 
   final consultas = <int>[];
   final gravados = <(String, ComunidadeHumanogramaModel)>[];
@@ -266,6 +269,7 @@ class _FakeComunidadeHumanogramaRepository implements ComunidadeHumanogramaRepos
         ComunidadeHumanogramaModel(
           chumId: p.chumId,
           comuId: p.comuId,
+          comuParentId: p.comuParentId,
           usuaId: p.usuaId,
           udetNome: _usuario(p.usuaId)?.udetNome,
           udetUsuario: _usuario(p.usuaId)?.udetUsuario,
@@ -279,7 +283,7 @@ class _FakeComunidadeHumanogramaRepository implements ComunidadeHumanogramaRepos
   Future<Result<List<ComunidadeHumanogramaCargoModel>>> cargos() async {
     consultasCargos++;
     final erro = erroCargos;
-    return erro != null ? Result.error(erro) : const Result.ok(cargosCatalogo);
+    return erro != null ? Result.error(erro) : Result.ok(cargosCatalogo);
   }
 
   @override
@@ -288,6 +292,7 @@ class _FakeComunidadeHumanogramaRepository implements ComunidadeHumanogramaRepos
     final gravada = ComunidadeHumanogramaModel(
       chumId: _proximo++,
       comuId: pessoa.comuId,
+      comuParentId: pessoa.comuParentId,
       usuaId: pessoa.usuaId,
       chcaId: pessoa.chcaId,
     );
@@ -936,6 +941,80 @@ void main() {
       expect(find.text('semCargo'), findsOneWidget);
     });
 
+    testWidgets('estrutura hierárquica: escolher o superior recua a pessoa e não oferece a si nem subordinados', (
+      tester,
+    ) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      lideranca.porComunidade[1]!.add(const ComunidadeHumanogramaModel(chumId: 6, comuId: 1, usuaId: 11));
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
+      await abrirAba(tester, 'lideranca');
+
+      double esquerda(String nome) => tester.getTopLeft(find.text(nome)).dx;
+      expect(esquerda('Maria Clara'), esquerda('Padre João'), reason: 'os dois no topo');
+
+      // Maria Clara passa a responder ao Padre João
+      await tester.tap(find.text('Maria Clara'));
+      await tester.pumpAndSettle();
+      await escolher(tester, 'superior', 'Padre João · Pároco');
+      await tester.ensureVisible(find.text('salvar'));
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+
+      expect(lideranca.gravados.last.$2.comuParentId, 5);
+      expect(esquerda('Maria Clara'), greaterThan(esquerda('Padre João')), reason: 'abaixo do superior, recuada');
+      expect(
+        tester.getTopLeft(find.text('Maria Clara')).dy,
+        greaterThan(tester.getTopLeft(find.text('Padre João')).dy),
+      );
+
+      // o Padre João não pode ter como superior a própria subordinada nem ele mesmo
+      await tester.tap(find.text('Padre João'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'superior'));
+      await tester.pumpAndSettle();
+      expect(find.text('semSuperior'), findsWidgets);
+      expect(find.textContaining('Maria Clara'), findsOneWidget, reason: 'só o card da lista, não como opção');
+      expect(find.text('Padre João · Pároco'), findsNothing);
+    });
+
+    test('use case: cargos pela sequência e depois pelo nome', () async {
+      final lideranca = _FakeComunidadeHumanogramaRepository()
+        ..cargosCatalogo = const [
+          ComunidadeHumanogramaCargoModel(chcaId: 1, chcaCargo: 'Auxiliar'),
+          ComunidadeHumanogramaCargoModel(chcaId: 2, chcaCargo: 'Vigário', chcaSeq: 2),
+          ComunidadeHumanogramaCargoModel(chcaId: 3, chcaCargo: 'Pároco', chcaSeq: 1),
+          ComunidadeHumanogramaCargoModel(chcaId: 4, chcaCargo: 'Coordenador', chcaSeq: 2),
+        ];
+      final useCase = ComunidadeHumanogramaUseCase(
+        comunidadeHumanogramaRepository: lideranca,
+        comunidadeUseCase: criarUseCase(_FakeComunidadeRepository([])),
+      );
+      final cargos = (await useCase.cargos() as Ok<List<ComunidadeHumanogramaCargoModel>>).value;
+      expect(cargos.map((c) => c.chcaCargo), ['Pároco', 'Coordenador', 'Vigário', 'Auxiliar']);
+    });
+
+    test('use case: superior válido só na mesma liderança, sem a própria pessoa e sem ciclo', () {
+      const joao = ComunidadeHumanogramaModel(chumId: 5, comuId: 1, usuaId: 10);
+      const maria = ComunidadeHumanogramaModel(chumId: 6, comuId: 1, comuParentId: 5, usuaId: 11);
+      const mario = ComunidadeHumanogramaModel(chumId: 7, comuId: 1, comuParentId: 6, usuaId: 12);
+      final atual = [joao, maria, mario];
+
+      expect(
+        ComunidadeHumanogramaUseCase.superioresPara(joao, atual).map((n) => n.pessoa.chumId),
+        isEmpty,
+        reason: 'Maria e Mário estão abaixo dele',
+      );
+      expect(ComunidadeHumanogramaUseCase.superioresPara(maria, atual).map((n) => n.pessoa.chumId), [5]);
+      expect(ComunidadeHumanogramaUseCase.superioresPara(null, atual).map((n) => n.pessoa.chumId), [5, 6, 7]);
+
+      ComunidadeHumanogramaModel com(ComunidadeHumanogramaModel p, int? superior) =>
+          ComunidadeHumanogramaModel(chumId: p.chumId, comuId: p.comuId, comuParentId: superior, usuaId: p.usuaId);
+      expect(ComunidadeHumanogramaUseCase.validar(com(mario, 5), atual), isNull);
+      expect(ComunidadeHumanogramaUseCase.validar(com(joao, 7), atual), 'superiorInvalido', reason: 'ciclo');
+      expect(ComunidadeHumanogramaUseCase.validar(com(joao, 5), atual), 'superiorInvalido', reason: 'ele mesmo');
+      expect(ComunidadeHumanogramaUseCase.validar(com(joao, 99), atual), 'superiorInvalido', reason: 'não existe');
+    });
+
     testWidgets('a busca não traz quem já está na liderança', (tester) async {
       final lideranca = _FakeComunidadeHumanogramaRepository();
       await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
@@ -1027,7 +1106,7 @@ void main() {
 
       await tester.tap(find.byTooltip('acoes').last); // Paróquia Matriz (depois de capela por nome)
       await tester.pumpAndSettle();
-      await tester.tap(find.text('usuarios').last);
+      await tester.tap(find.text('participantes').last);
       await tester.pumpAndSettle();
 
       expect(usuarios.consultas, [1]);
@@ -1038,7 +1117,7 @@ void main() {
     testWidgets('remover usuário pede confirmação, remove e mostra SnackBar', (tester) async {
       final usuarios = _FakeComunidadeUsuarioRepository();
       await montar(tester, criar(_FakeComunidadeRepository([_matriz])), usuarios: usuarios);
-      await abrirAba(tester, 'usuarios');
+      await abrirAba(tester, 'participantes');
 
       await tester.tap(find.byTooltip('acoes'));
       await tester.pumpAndSettle();

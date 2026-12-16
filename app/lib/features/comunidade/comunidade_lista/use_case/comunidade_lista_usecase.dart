@@ -21,7 +21,7 @@ Future<bool> _abrirExterno(Uri url) => launchUrl(url, mode: LaunchMode.externalA
 /// continuam valendo); lista vazia se não houver registros.
 /// - [enderecos]: todos os endereços (ordem da API);
 /// - [contatos]: registros de contato (campos preenchidos via [ComunidadeContatoUseCase.preenchidos]);
-/// - [lideranca]: humanograma (pessoa e cargo), por cargo e nome;
+/// - [lideranca]: humanograma (pessoa e cargo), por cargo (sequência e nome) e nome da pessoa;
 /// - [membrosAtivos]: só a quantidade de usuários ativos (a tela é aberta a qualquer usuário: não lista nomes).
 typedef ComunidadeDetalhe = ({
   List<ComunidadeEnderecoModel>? enderecos,
@@ -51,6 +51,21 @@ enum ParticipacaoSituacao {
 /// Participação do usuário na comunidade; [csolId] é o pedido pendente (só em [ParticipacaoSituacao.pendente]).
 typedef Participacao = ({ParticipacaoSituacao situacao, int? csolId});
 
+/// Pessoa da liderança na estrutura hierárquica ([ComunidadeListaUseCase.hierarquia]), com o que a ligação visual
+/// entre os cards precisa:
+/// - [nivel]: 0 é o topo;
+/// - [ultimo]: é o último subordinado do seu superior (a linha vertical do nível termina nela);
+/// - [temSubordinados]: tem alguém logo abaixo (a linha desce dela);
+/// - [linhas]: para cada nível acima (1 até [nivel] - 1), se a linha vertical daquele nível continua ao lado dela
+///   (o superior daquele nível ainda tem subordinados depois).
+typedef LiderancaNo = ({
+  ComunidadeHumanogramaModel pessoa,
+  int nivel,
+  bool ultimo,
+  bool temSubordinados,
+  List<bool> linhas,
+});
+
 /// Regras da tela "Encontrar comunidades" (todas as comunidades, de qualquer usuário, por estado e cidade):
 /// - o estado é obrigatório para buscar (`selecioneEstado`, sem chamar a API); a cidade é opcional (sem ela, todas
 ///   as cidades do estado); uma cidade de outro estado é ignorada;
@@ -63,6 +78,7 @@ typedef Participacao = ({ParticipacaoSituacao situacao, int? csolId});
 /// - pedido para entrar: [participacao] diz se o usuário criou, participa (vínculo ativo), tem pedido pendente, teve
 ///   o último recusado ou pode pedir; [solicitar] envia o pedido (mensagem opcional, sem espaços nas pontas, até
 ///   [kMensagemMax]; vazia vai nula) e [cancelar] desiste do pendente. Quem aprova é o criador da comunidade;
+/// - liderança em estrutura hierárquica ([hierarquia]): cada pessoa abaixo do superior (`comuParentId`);
 /// - mensagem à liderança: [podeEnviarMensagem] (não a si mesmo) e [enviarMensagemLideranca] (texto obrigatório,
 ///   sem espaços nas pontas, até [kMensagemLiderancaMax]); a pessoa recebe por e-mail e nas mensagens do app.
 class ComunidadeListaUseCase {
@@ -266,16 +282,89 @@ class ComunidadeListaUseCase {
     return comunidadeListaRepository.enviarMensagemLideranca(chumId, texto.trim());
   }
 
-  /// Liderança por cargo (sem cargo por último) e nome, sem diferenciar maiúsculas.
+  /// Ordem dos cargos: pela sequência (`chcaSeq`; sem sequência depois dos que têm) e depois pelo nome, sem
+  /// diferenciar maiúsculas.
+  static int compararCargos(int? seqA, String cargoA, int? seqB, String cargoB) {
+    if ((seqA == null) != (seqB == null)) return seqA == null ? 1 : -1;
+    if (seqA != null && seqB != null && seqA != seqB) return seqA.compareTo(seqB);
+    return cargoA.trim().toLowerCase().compareTo(cargoB.trim().toLowerCase());
+  }
+
+  /// Liderança por cargo ([compararCargos]; sem cargo por último) e depois pelo nome, sem diferenciar maiúsculas.
   static List<ComunidadeHumanogramaModel> ordenarLideranca(List<ComunidadeHumanogramaModel> lista) {
     String chave(String? valor) => valor?.trim().toLowerCase() ?? '';
     return [...lista]..sort((a, b) {
       final cargoA = chave(a.chcaCargo);
       final cargoB = chave(b.chcaCargo);
       if (cargoA.isEmpty != cargoB.isEmpty) return cargoA.isEmpty ? 1 : -1;
-      final porCargo = cargoA.compareTo(cargoB);
+      final porCargo = compararCargos(a.chcaSeq, cargoA, b.chcaSeq, cargoB);
       return porCargo != 0 ? porCargo : chave(a.nome).compareTo(chave(b.nome));
     });
+  }
+
+  /// Estrutura hierárquica da liderança: cada pessoa vem logo depois do superior (`comuParentId` = `chumId` dele),
+  /// com [LiderancaNo.nivel] um acima; no topo (nível 0) ficam quem não tem superior ou tem um superior fora da
+  /// [lista]. Pessoas do mesmo nível seguem [ordenarLideranca]. Um ciclo (dado inválido) não trava: a pessoa já
+  /// mostrada não se repete e o restante do ciclo vai para o topo.
+  static List<LiderancaNo> hierarquia(List<ComunidadeHumanogramaModel> lista) {
+    final ordenada = ordenarLideranca(lista);
+    final ids = {for (final p in ordenada) p.chumId};
+    final abaixo = <int, List<ComunidadeHumanogramaModel>>{};
+    final topo = <ComunidadeHumanogramaModel>[];
+    for (final p in ordenada) {
+      final superior = p.comuParentId;
+      if (superior != null && superior != p.chumId && ids.contains(superior)) {
+        (abaixo[superior] ??= []).add(p);
+      } else {
+        topo.add(p);
+      }
+    }
+
+    final resultado = <LiderancaNo>[];
+    final vistos = Set<ComunidadeHumanogramaModel>.identity();
+    void incluir(ComunidadeHumanogramaModel p, int nivel, {required bool ultimo, required List<bool> linhas}) {
+      if (!vistos.add(p)) return;
+      final subordinados = [
+        for (final f in abaixo[p.chumId] ?? const <ComunidadeHumanogramaModel>[])
+          if (!vistos.contains(f)) f,
+      ];
+      resultado.add((
+        pessoa: p,
+        nivel: nivel,
+        ultimo: ultimo,
+        temSubordinados: subordinados.isNotEmpty,
+        linhas: List.unmodifiable(linhas),
+      ));
+      // Linhas dos subordinados: as minhas e, se não estou no topo, a do meu nível (continua se não sou o último).
+      final linhasAbaixo = nivel == 0 ? const <bool>[] : [...linhas, !ultimo];
+      for (var i = 0; i < subordinados.length; i++) {
+        incluir(subordinados[i], nivel + 1, ultimo: i == subordinados.length - 1, linhas: linhasAbaixo);
+      }
+    }
+
+    for (var i = 0; i < topo.length; i++) {
+      incluir(topo[i], 0, ultimo: i == topo.length - 1, linhas: const []);
+    }
+    for (final p in ordenada) {
+      incluir(p, 0, ultimo: true, linhas: const []); // só sobra quem está num ciclo
+    }
+    return resultado;
+  }
+
+  /// `chumId` de todos que estão abaixo de [chumId] na hierarquia da [lista] (subordinados diretos e indiretos).
+  static Set<int> abaixoDe(List<ComunidadeHumanogramaModel> lista, int? chumId) {
+    final resultado = <int>{};
+    if (chumId == null) return resultado;
+    var nivel = {chumId};
+    while (nivel.isNotEmpty) {
+      final proximo = <int>{};
+      for (final p in lista) {
+        final id = p.chumId;
+        if (id != null && nivel.contains(p.comuParentId) && resultado.add(id)) proximo.add(id);
+      }
+      nivel = proximo;
+    }
+    return resultado;
   }
 
   /// Abre o contato fora do app; `naoFoiPossivelAbrirLink` se não der.

@@ -11,6 +11,7 @@ import 'package:app/data/model/localidade/estado_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
 import 'package:app/features/comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import 'package:app/features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
+import 'package:app/features/comunidade/comunidade_lista/ui/widgets/ligacao_hierarquia.dart';
 import 'package:app/features/comunidade/comunidade_lista/repository/comunidade_lista_repository.dart';
 import 'package:app/features/comunidade/comunidade_lista/ui/comunidade_lista_view.dart';
 import 'package:app/features/comunidade/comunidade_lista/ui/comunidade_lista_viewmodel.dart';
@@ -106,9 +107,14 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
     ]);
   }
 
+  /// Liderança da comunidade 1 no lugar da padrão.
+  List<ComunidadeHumanogramaModel>? lideranca;
+
   @override
   Future<Result<List<ComunidadeHumanogramaModel>>> humanograma(int comuId) async {
     if (comuId != 1) return Result.error(HttpServiceException(message: 'registroNaoEncontrado'));
+    final propria = lideranca;
+    if (propria != null) return Result.ok(propria);
     return const Result.ok([
       ComunidadeHumanogramaModel(chumId: 2, comuId: 1, usuaId: 12, udetNome: 'Zeca', chcaCargo: 'Tesoureiro'),
       ComunidadeHumanogramaModel(chumId: 3, comuId: 1, usuaId: _eu, udetUsuario: 'Ana'), // o usuário logado
@@ -560,8 +566,8 @@ void main() {
       expect(find.byKey(const ValueKey('pedirParaEntrar')), findsOneWidget);
     });
 
-    testWidgets('detalhe: erro ao pedir aparece em SnackBar', (tester) async {
-      repository.erroSolicitar = HttpServiceException(message: 'solicitacaoJaEnviada', code: 409);
+    testWidgets('detalhe: erro ao pedir (ex.: moderação) aparece no sheet, que continua aberto', (tester) async {
+      repository.erroSolicitar = HttpServiceException(message: 'textoNaoPermitido', code: 400);
       await montar(tester, criar());
       await escolher(tester, 'estado', 'DF · Distrito Federal');
       await tester.tap(find.text('paróquia Matriz'));
@@ -573,7 +579,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('enviarPedido')));
       await tester.pumpAndSettle();
       expect(repository.solicitados, [(1, null)]);
-      expect(find.text('solicitacaoJaEnviada'), findsOneWidget);
+      expect(find.text('textoNaoPermitido'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byKey(const ValueKey('mensagemPedido')), findsOneWidget, reason: 'o sheet não fechou');
+
+      await tester.tap(find.text('cancelar'));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('pedirParaEntrar')), findsOneWidget, reason: 'continua podendo pedir');
     });
 
@@ -602,11 +613,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('enviarMensagemLideranca')));
       await tester.pumpAndSettle();
       expect(repository.mensagens, [(1, 'Quero ajudar na pastoral.')]);
-      expect(find.widgetWithText(SnackBar, 'mensagemLiderancaEnviada'), findsOneWidget);
+      // confirmação no próprio sheet (SnackBar ficaria atrás do detalhe)
+      expect(find.byKey(const ValueKey('mensagemLiderancaConfirmacao')), findsOneWidget);
+      expect(find.text('mensagemLiderancaEnviada'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fecharMensagemLideranca')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mensagemLideranca')), findsNothing);
+      expect(find.text('paróquia Matriz'), findsWidgets, reason: 'volta ao detalhe');
     });
 
-    testWidgets('detalhe: erro ao enviar mensagem à liderança aparece em SnackBar', (tester) async {
-      repository.erroMensagem = HttpServiceException(message: 'limiteRequisicoes', code: 429);
+    testWidgets('detalhe: recusa da moderação aparece no sheet, que continua aberto para corrigir', (tester) async {
+      repository.erroMensagem = HttpServiceException(message: 'textoNaoPermitido', code: 400);
       await montar(tester, criar());
       await escolher(tester, 'estado', 'DF · Distrito Federal');
       await tester.tap(find.text('paróquia Matriz'));
@@ -619,7 +636,93 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('enviarMensagemLideranca')));
       await tester.pumpAndSettle();
       expect(repository.mensagens, [(2, 'Oi')]);
-      expect(find.widgetWithText(SnackBar, 'limiteRequisicoes'), findsOneWidget);
+      expect(find.text('textoNaoPermitido'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byKey(const ValueKey('mensagemLideranca')), findsOneWidget, reason: 'o sheet não fechou');
+
+      // corrige e envia
+      repository.erroMensagem = null;
+      await tester.enterText(find.byKey(const ValueKey('mensagemLideranca')), 'Olá, tudo bem?');
+      await tester.tap(find.byKey(const ValueKey('enviarMensagemLideranca')));
+      await tester.pumpAndSettle();
+      expect(repository.mensagens.last, (2, 'Olá, tudo bem?'));
+      expect(find.byKey(const ValueKey('mensagemLiderancaConfirmacao')), findsOneWidget);
+    });
+
+    test('liderança: cargo pela sequência (sem sequência depois), depois nome do cargo; sem cargo por último', () {
+      ComunidadeHumanogramaModel p(String nome, {String? cargo, int? seq}) =>
+          ComunidadeHumanogramaModel(comuId: 1, usuaId: 1, udetNome: nome, chcaCargo: cargo, chcaSeq: seq);
+      final ordem = ComunidadeListaUseCase.ordenarLideranca([
+        p('Sem cargo'),
+        p('Tesoureiro', cargo: 'Tesoureiro'),
+        p('Aux', cargo: 'Auxiliar'),
+        p('Vigário', cargo: 'Vigário', seq: 2),
+        p('Pároco', cargo: 'Pároco', seq: 1),
+        p('Bia', cargo: 'Coordenador', seq: 2),
+      ]);
+      expect(ordem.map((x) => x.nome), ['Pároco', 'Bia', 'Vigário', 'Aux', 'Tesoureiro', 'Sem cargo']);
+    });
+
+    test('hierarquia: cada pessoa abaixo do superior, irmãos por cargo e nome, ciclo não trava', () {
+      ComunidadeHumanogramaModel p(int id, String nome, {int? superior, String? cargo}) => ComunidadeHumanogramaModel(
+        chumId: id,
+        comuId: 1,
+        comuParentId: superior,
+        usuaId: id,
+        udetNome: nome,
+        chcaCargo: cargo,
+      );
+      final lista = [
+        p(4, 'Zeca', superior: 1),
+        p(1, 'Padre João', cargo: 'Pároco'),
+        p(2, 'Ana', superior: 1, cargo: 'Coordenadora'),
+        p(3, 'Bia', superior: 2),
+        p(5, 'Fora', superior: 99), // superior de fora: vai para o topo
+      ];
+      expect(ComunidadeListaUseCase.hierarquia(lista).map((n) => '${n.nivel}:${n.pessoa.nome}'), [
+        '0:Padre João',
+        '1:Ana',
+        '2:Bia',
+        '1:Zeca',
+        '0:Fora',
+      ]);
+      // dados das linhas de ligação: Padre João → Ana → Bia, e Zeca (último abaixo do Padre João)
+      final linhas = {
+        for (final n in ComunidadeListaUseCase.hierarquia(lista))
+          n.pessoa.nome: 'último ${n.ultimo}, subordinados ${n.temSubordinados}, linhas ${n.linhas}',
+      };
+      expect(linhas['Padre João'], 'último false, subordinados true, linhas []');
+      expect(linhas['Ana'], 'último false, subordinados true, linhas []', reason: 'Zeca vem depois dela');
+      expect(
+        linhas['Bia'],
+        'último true, subordinados false, linhas [true]',
+        reason: 'a linha do nível 1 segue até o Zeca',
+      );
+      expect(linhas['Zeca'], 'último true, subordinados false, linhas []');
+      expect(linhas['Fora'], 'último true, subordinados false, linhas []');
+      expect(ComunidadeListaUseCase.abaixoDe(lista, 1), {2, 3, 4});
+      expect(ComunidadeListaUseCase.abaixoDe(lista, 3), isEmpty);
+
+      final ciclo = ComunidadeListaUseCase.hierarquia([p(1, 'A', superior: 2), p(2, 'B', superior: 1)]);
+      expect(ciclo.map((n) => n.pessoa.chumId).toSet(), {1, 2}, reason: 'ninguém some nem se repete');
+      expect(ciclo, hasLength(2));
+    });
+
+    testWidgets('detalhe: liderança na estrutura hierárquica, subordinado recuado', (tester) async {
+      repository.lideranca = const [
+        ComunidadeHumanogramaModel(chumId: 1, comuId: 1, usuaId: 11, udetNome: 'Padre João', chcaCargo: 'Pároco'),
+        ComunidadeHumanogramaModel(chumId: 2, comuId: 1, comuParentId: 1, usuaId: 12, udetNome: 'Zeca'),
+      ];
+      await montar(tester, criar());
+      await escolher(tester, 'estado', 'DF · Distrito Federal');
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+
+      final joao = tester.getTopLeft(find.textContaining('Padre João'));
+      final zeca = tester.getTopLeft(find.textContaining('Zeca'));
+      expect(zeca.dy, greaterThan(joao.dy));
+      expect(zeca.dx, greaterThan(joao.dx));
+      expect(find.byType(LigacaoHierarquia), findsNWidgets(2), reason: 'cada pessoa com a ligação ao superior');
     });
 
     test('mensagem à liderança: validação e quem pode receber', () async {

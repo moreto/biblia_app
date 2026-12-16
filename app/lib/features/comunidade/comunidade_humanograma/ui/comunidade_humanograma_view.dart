@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
+import '../../comunidade_lista/ui/widgets/ligacao_hierarquia.dart';
 import 'comunidade_humanograma_viewmodel.dart';
 
 /// Ações do menu de cada pessoa.
@@ -15,7 +16,9 @@ enum _Acao { editar, excluir }
 /// (`/v1/comunidade-humanograma-dto/:comuId`), as pessoas com o cargo.
 ///
 /// - Topo: seleção da comunidade (as do usuário, na ordem de "Minhas comunidades").
-/// - Cada pessoa é um card com o nome e o cargo (`semCargo` se não tiver), por cargo e nome. Tocar no card edita
+/// - Cada pessoa é um card com o nome e o cargo (`semCargo` se não tiver), na estrutura hierárquica
+///   (`ComunidadeListaUseCase.hierarquia`): abaixo do superior, recuado [kRecuoNivel] por nível e ligado a ele por
+///   linhas de organograma ([LigacaoHierarquia]); no mesmo nível, por cargo (sequência e nome) e nome da pessoa. Tocar no card edita
 ///   ([onEditar]) e o menu tem editar e excluir ([onExcluir]). A inclusão é pelo botão "Adicionar à liderança" da
 ///   parte inferior da tela.
 /// - Primeiro carregamento: progresso; se falhar, mensagem com "Tentar novamente". Depois disso a lista é mantida e
@@ -80,7 +83,7 @@ class ComunidadeHumanogramaView extends StatelessWidget {
       return Center(child: Text(strings.translate('nenhumaComunidadeCadastrada')));
     }
 
-    final lideranca = viewModel.lideranca;
+    final lideranca = viewModel.estrutura;
     return Column(
       children: [
         if (viewModel.ocupado) const LinearProgressIndicator(),
@@ -99,7 +102,11 @@ class ComunidadeHumanogramaView extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: lideranca.length,
-                    itemBuilder: (context, index) => _pessoa(context, strings, lideranca[index]),
+                    itemBuilder: (context, index) => LigacaoHierarquia(
+                      no: lideranca[index],
+                      recuo: kRecuoNivel,
+                      child: _pessoa(context, strings, lideranca[index].pessoa),
+                    ),
                   ),
           ),
         ),
@@ -142,6 +149,9 @@ class ComunidadeHumanogramaView extends StatelessWidget {
     );
   }
 
+  /// Recuo por nível da estrutura hierárquica (as linhas de ligação ficam no recuo).
+  static const kRecuoNivel = 24.0;
+
   Widget _pessoa(BuildContext context, AppLocalizations strings, ComunidadeHumanogramaModel pessoa) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -150,7 +160,7 @@ class ComunidadeHumanogramaView extends StatelessWidget {
 
     return Card(
       key: ValueKey('lideranca${pessoa.chumId}'),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.only(right: 16, top: 4, bottom: 4),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: habilitado ? () => onEditar(pessoa) : null,
