@@ -40,6 +40,13 @@ class UsuarioRepositoryImpl implements UsuarioRepository {
     UsuarioConfiguracaoModel.fromJson,
   );
 
+  @override
+  Future<Result<void>> gravarIdioma(String idioma) => _mapa(
+    DioProvider.of(ApiCore.usuarioConfiguracao)
+        .request(verb: Verb.put, pathParam: 'idioma', body: {'uconIdioma': idioma}),
+    (_) {},
+  );
+
   Future<Result<T>> _mapa<T>(Future<Result<dynamic>> request, T Function(Map<String, dynamic>) fromJson) async {
     try {
       final response = await request;

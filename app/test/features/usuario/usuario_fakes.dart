@@ -97,6 +97,15 @@ class FakeUsuarioRepository implements UsuarioRepository {
     gravada = configuracao;
     return Result.ok(configuracao);
   }
+
+  /// Idiomas gravados por [gravarIdioma], em ordem.
+  final idiomas = <String>[];
+
+  @override
+  Future<Result<void>> gravarIdioma(String idioma) async {
+    idiomas.add(idioma);
+    return const Result.ok(null);
+  }
 }
 
 class FakeConfiguracaoAppRepository implements ConfiguracaoAppRepository {

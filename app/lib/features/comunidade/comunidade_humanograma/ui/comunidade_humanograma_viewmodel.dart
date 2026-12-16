@@ -18,6 +18,8 @@ import '../use_case/comunidade_humanograma_usecase.dart';
 ///   carregamento (ex.: "Liderança" no menu da comunidade), guardando a escolha para quando carregar.
 /// - [salvarCommand] e [excluirCommand] gravam e recarregam a liderança da selecionada.
 /// - Uma atualização que falha mantém a última lista.
+/// - Quem tem subordinados pode ser recolhido ([alternarRecolhido]): a lista ([estruturaVisivel]) esconde os
+///   subordinados dele. Trocar de comunidade expande todos.
 class ComunidadeHumanogramaViewmodel extends ChangeNotifier {
   ComunidadeHumanogramaViewmodel({required this.comunidadeHumanogramaUseCase, ComunidadeSelecao? selecao})
     : _selecao = selecao ?? ComunidadeSelecao();
@@ -48,8 +50,27 @@ class ComunidadeHumanogramaViewmodel extends ChangeNotifier {
   /// Liderança da comunidade selecionada.
   List<ComunidadeHumanogramaModel> get lideranca => _lideranca;
 
-  /// [lideranca] na estrutura hierárquica (cada pessoa abaixo do superior), para a lista da aba.
+  /// [lideranca] na estrutura hierárquica (cada pessoa abaixo do superior).
   List<LiderancaNo> get estrutura => ComunidadeListaUseCase.hierarquia(_lideranca);
+
+  /// `chumId` de quem está recolhido.
+  final _recolhidos = <int>{};
+
+  /// [estrutura] sem os subordinados de quem está recolhido: a lista da aba.
+  List<LiderancaNo> get estruturaVisivel => ComunidadeListaUseCase.visiveis(estrutura, _recolhidos);
+
+  /// Subordinados diretos de cada pessoa (`chumId`), para o contador do botão de recolher.
+  Map<int, int> get subordinados => ComunidadeListaUseCase.subordinadosDiretos(estrutura);
+
+  bool isRecolhido(ComunidadeHumanogramaModel pessoa) => _recolhidos.contains(pessoa.chumId);
+
+  /// Recolhe ou expande os subordinados da [pessoa].
+  void alternarRecolhido(ComunidadeHumanogramaModel pessoa) {
+    final chumId = pessoa.chumId;
+    if (chumId == null) return;
+    if (!_recolhidos.remove(chumId)) _recolhidos.add(chumId);
+    notifyListeners();
+  }
 
   /// Opções de superior no formulário da [pessoa] (nula = inclusão).
   List<LiderancaNo> superioresPara(ComunidadeHumanogramaModel? pessoa) =>
@@ -153,6 +174,7 @@ class ComunidadeHumanogramaViewmodel extends ChangeNotifier {
     if (result case Ok(value: final lideranca)) {
       _selecionada = selecionada;
       _lideranca = lideranca;
+      _recolhidos.clear();
     }
 
     notifyListeners();

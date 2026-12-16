@@ -9,6 +9,7 @@ class AppSession {
   String? _cryptKey;
   String? _cryptKeyB64;
   String? _accessTokenId;
+  String? _idioma;
 
   String? get cryptKey => _cryptKey;
 
@@ -17,6 +18,13 @@ class AppSession {
 
   /// Access token devolvido pela API. Antes da primeira leitura o header vai vazio.
   String? get accessTokenId => _accessTokenId;
+
+  /// Idioma do app na forma da API (`pt_br`, `en_us` ou `es_es`), enviado no header `x-idioma` de toda requisição:
+  /// a API usa nos e-mails e mensagens pedidos pela própria pessoa. Nulo até o app informar (o header não vai).
+  String? get idioma => _idioma;
+
+  /// Grava o idioma do app (ver [idioma]). Não é apagado em [clear]: não depende da configuração da API.
+  void setIdioma(String? idioma) => _idioma = (idioma?.isEmpty ?? true) ? null : idioma;
 
   /// A configuração já foi lida da API.
   bool get isLoaded => _cryptKeyB64?.isNotEmpty ?? false;

@@ -977,6 +977,30 @@ void main() {
       expect(find.text('Padre João · Pároco'), findsNothing);
     });
 
+    testWidgets('estrutura hierárquica: recolher esconde os subordinados e mostra a quantidade', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      lideranca.porComunidade[1]!.add(
+        const ComunidadeHumanogramaModel(chumId: 6, comuId: 1, comuParentId: 5, usuaId: 11, udetNome: 'Maria Clara'),
+      );
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
+      await abrirAba(tester, 'lideranca');
+
+      expect(find.text('Maria Clara'), findsOneWidget);
+      expect(find.byKey(const ValueKey('recolherLideranca6')), findsNothing, reason: 'sem subordinados');
+      final botao = find.byKey(const ValueKey('recolherLideranca5'));
+      expect(find.descendant(of: botao, matching: find.text('1')), findsOneWidget);
+
+      await tester.tap(botao);
+      await tester.pumpAndSettle();
+      expect(find.text('Maria Clara'), findsNothing);
+      expect(find.byTooltip('expandir'), findsOneWidget);
+
+      await tester.tap(botao);
+      await tester.pumpAndSettle();
+      expect(find.text('Maria Clara'), findsOneWidget);
+      expect(find.byTooltip('recolher'), findsOneWidget);
+    });
+
     test('use case: cargos pela sequência e depois pelo nome', () async {
       final lideranca = _FakeComunidadeHumanogramaRepository()
         ..cargosCatalogo = const [

@@ -28,6 +28,10 @@ class AppConfig extends ChangeNotifier
 
   final BBSecureStorage _storage;
 
+  /// Chamado com o idioma escolhido (nulo: o do aparelho) ao carregar as preferências e a cada troca de idioma: leva o
+  /// idioma para a API (`IdiomaUsuario`).
+  void Function(Locale? locale)? aoMudarIdioma;
+
   TemaApp _tema = TemaApp.sistema;
   TemaApp _temaLeitura = TemaApp.sistema;
   Locale? _locale;
@@ -144,6 +148,7 @@ class AppConfig extends ChangeNotifier
     _lembrete = parseHorarioLembrete(await _storage.readSecureData(kReadingReminder));
 
     notifyListeners();
+    aoMudarIdioma?.call(_locale);
   }
 
   @override
@@ -170,6 +175,7 @@ class AppConfig extends ChangeNotifier
     if (_locale == locale) return;
     _locale = locale;
     notifyListeners();
+    aoMudarIdioma?.call(locale);
 
     if (locale == null) {
       unawaited(_storage.deleteSecureDataByKey(kSelectedLanguage));

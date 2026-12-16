@@ -25,4 +25,8 @@ abstract class UsuarioRepository {
 
   /// Altera a configuração [UsuarioConfiguracaoModel.uconId] do usuário (`PUT /v1/usuario-configuracao`).
   Future<Result<UsuarioConfiguracaoModel>> alterarConfiguracao(UsuarioConfiguracaoModel configuracao);
+
+  /// Grava o idioma do app do usuário do token (`PUT /v1/usuario-configuracao/idioma`, `pt_br`, `en_us` ou `es_es`):
+  /// é o idioma dos e-mails e mensagens que a API envia a ele.
+  Future<Result<void>> gravarIdioma(String idioma);
 }
