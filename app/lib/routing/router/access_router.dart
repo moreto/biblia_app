@@ -38,6 +38,8 @@ import '../../features/dashboard/widgets/versiculo/ui/versiculo_viewmodel.dart';
 import '../../features/dashboard/widgets/versiculo/use_case/versiculo_usecase.dart';
 import '../../features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
 import '../../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
+import '../../features/lgpd/usuario_consentimento/repository/usuario_consentimento_repository.dart';
+import '../../features/lgpd/usuario_consentimento/use_case/usuario_consentimento_usecase.dart';
 import '../routes.dart';
 
 abstract final class AccessRouter {
@@ -112,6 +114,9 @@ abstract final class AccessRouter {
             ),
             aoEntrar: _aoEntrar,
             bloqueioUseCase: locator<BloqueioUseCase>(),
+          ),
+          usuarioConsentimentoUseCase: UsuarioConsentimentoUseCase(
+            usuarioConsentimentoRepository: locator<UsuarioConsentimentoRepository>(),
           ),
         );
         return LoginView(viewModel: viewModel);

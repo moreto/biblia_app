@@ -81,6 +81,16 @@ class UsuarioConsentimentoUseCase {
     };
   }
 
+  /// Há termo sem aceite da versão atual? Usado logo após o login para levar o usuário à tela de aceite. Se a consulta
+  /// falhar, devolve falso: o login não fica preso a ela (a tela continua acessível pelo menu).
+  Future<bool> temPendentes() async {
+    final result = await usuarioConsentimentoRepository.listar();
+    return switch (result) {
+      Ok<UsuarioConsentimentoListaModel>(value: final lista) => pendentes(lista.termos).isNotEmpty,
+      Error<UsuarioConsentimentoListaModel>() => false,
+    };
+  }
+
   /// Aceita a versão atual do [termo] e devolve a lista atualizada.
   Future<Result<UsuarioConsentimentoListaModel>> aceitar(UsuarioConsentimentoTermoModel termo) async {
     final erro = await _aceitar(termo);

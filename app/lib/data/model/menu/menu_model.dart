@@ -13,8 +13,9 @@ class MenuModel {
 
   MenuModel({required this.menu});
 
+  /// `menu` nulo (nenhum item liberado aos perfis do usuário) vira lista vazia.
   factory MenuModel.fromJson(Map<String, dynamic> json) =>
-      MenuModel(menu: List<Menu>.from(json['menu'].map((x) => Menu.fromJson(x))));
+      MenuModel(menu: List<Menu>.from(((json['menu'] as List?) ?? const []).map((x) => Menu.fromJson(x))));
 
   Map<String, dynamic> toJson() => {'menu': List<dynamic>.from(menu.map((x) => x.toJson()))};
 }

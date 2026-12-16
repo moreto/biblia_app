@@ -98,14 +98,20 @@ class _LoginViewState extends State<LoginView> {
     _handleLoginCommand(command);
   }
 
-  /// Login com sucesso: depois da senha ou do código, oferece a biometria (se valer) antes de ir à dashboard.
+  /// Login com sucesso: depois da senha ou do código, oferece a biometria (se valer) antes de ir à dashboard. Se houver
+  /// termo da LGPD sem aceite, a tela de aceite abre sobre a dashboard ("Voltar" leva à dashboard).
   Future<void> _handleLoginCommand(Command command, {bool oferecerBiometria = false}) async {
     if (command.error) {
       _showError(command);
     } else if (command.completed) {
       command.clearResult();
       if (oferecerBiometria) await _oferecerBiometria();
-      if (mounted) context.go(Routes.dashboard);
+      if (!mounted) return;
+      final pendente = await _vm.consentimentoPendente();
+      if (!mounted) return;
+      final router = GoRouter.of(context);
+      router.go(Routes.dashboard);
+      if (pendente) router.push(Routes.usuarioConsentimento);
     }
   }
 

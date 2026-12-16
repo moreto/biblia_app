@@ -3,6 +3,7 @@ import 'package:commons/commons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/login_model.dart';
+import '../../../lgpd/usuario_consentimento/use_case/usuario_consentimento_usecase.dart';
 import '../use_case/login_usecase.dart';
 
 /// Modos da tela: login por senha, login por código (OTP) e troca de senha esquecida.
@@ -10,13 +11,16 @@ enum LoginMode { senha, codigo, esqueciSenha }
 
 /// Chama o [LoginUseCase] e notifica a view. As regras ficam no use case.
 class LoginViewmodel extends ChangeNotifier {
-  LoginViewmodel({required this.loginUseCase}) {
+  LoginViewmodel({required this.loginUseCase, this.usuarioConsentimentoUseCase}) {
     for (final command in _commands) {
       command.addListener(notifyListeners);
     }
   }
 
   final LoginUseCase loginUseCase;
+
+  /// Verifica, depois do login, se há termos da LGPD sem aceite; sem ele a verificação não é feita.
+  final UsuarioConsentimentoUseCase? usuarioConsentimentoUseCase;
 
   late final Command1<LoginModel, ({String email, String senha})> loginCommand = Command1(_login);
   late final Command1<void, String> otpSendCommand = Command1(_otpSend);
@@ -80,6 +84,11 @@ class LoginViewmodel extends ChangeNotifier {
   /// "Usar biometria" na oferta: confirma com ela e ativa.
   Future<Result<void>> ativarBiometria(String motivo, {String? email}) =>
       loginUseCase.ativarBiometria(motivo, email: email);
+
+  // ---------- LGPD ----------
+
+  /// Depois do login: há termo (LGPD) sem aceite? Se sim, a view leva o usuário à tela de aceite.
+  Future<bool> consentimentoPendente() async => await usuarioConsentimentoUseCase?.temPendentes() ?? false;
 
   // ---------- validações (chaves de tradução) ----------
 

@@ -244,6 +244,24 @@ void main() {
       expect(await useCase.revogar(termo), isA<Ok<UsuarioConsentimentoListaModel>>(), reason: '404 vira sucesso');
       expect(UsuarioConsentimentoUseCase.data(DateTime(2026, 11, 16, 10, 0)), '16/11/2026 10:00');
     });
+
+    test('temPendentes (após o login): verdadeiro com termo sem aceite; falso com tudo aceito ou erro', () async {
+      final useCase = criarUseCase();
+      expect(await useCase.temPendentes(), isTrue);
+
+      repository.aceitarDireto('termosUso');
+      repository.aceitarDireto('politicaPrivacidade');
+      expect(await useCase.temPendentes(), isTrue, reason: 'falta dadosReligiosos');
+
+      repository.aceitarDireto('dadosReligiosos');
+      expect(await useCase.temPendentes(), isFalse);
+
+      await repository.revogar('termosUso');
+      expect(await useCase.temPendentes(), isTrue, reason: 'revogado volta a ficar pendente');
+
+      repository.erroListar = HttpServiceException(message: 'erroGeralApi', code: 500);
+      expect(await useCase.temPendentes(), isFalse, reason: 'erro não prende o login');
+    });
   });
 
   group('UsuarioConsentimentoViewmodel', () {
