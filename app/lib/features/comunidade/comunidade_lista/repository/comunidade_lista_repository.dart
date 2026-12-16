@@ -44,4 +44,8 @@ abstract class ComunidadeListaRepository {
 
   /// Desiste do pedido pendente (`DELETE /v1/comunidade-solicitacao/:csolId`).
   Future<Result<void>> cancelarSolicitacao(int csolId);
+
+  /// Envia [texto] à pessoa da liderança [chumId], que recebe por e-mail e nas mensagens do app
+  /// (`POST /v1/comunidade-humanograma/mensagem`).
+  Future<Result<void>> enviarMensagemLideranca(int chumId, String texto);
 }

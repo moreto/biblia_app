@@ -52,6 +52,10 @@ enum ApiCore {
   comunidade('/v1/comunidade', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeContato('/v1/comunidade-contato', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeDenominacao('/v1/comunidade-denominacao', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeHumanograma('/v1/comunidade-humanograma', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeHumanogramaCargo('/v1/comunidade-humanograma-cargo', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Mensagem do usuário a uma pessoa da liderança (e-mail e mensagem no app, enviados pela API).
+  comunidadeHumanogramaMensagem('/v1/comunidade-humanograma/mensagem', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeHumanogramaDto('/v1/comunidade-humanograma-dto', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeEndereco('/v1/comunidade-endereco', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeTipo('/v1/comunidade-tipo', kDesHost, kPrdHost, HeaderType.loggedArea),

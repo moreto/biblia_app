@@ -141,6 +141,9 @@ class IconsMap {
     'email-arrow-right-outline': MdiIcons.emailArrowRightOutline,
     'open-in-new': MdiIcons.openInNew,
     'content-copy': MdiIcons.contentCopy,
+    // Aba "Liderança" (ComunidadeHumanogramaFormDialog.iconeCargo): campo de cargo. A aba usa 'sitemap-outline' e
+    // cada pessoa 'account-outline' (já mapeados).
+    'badge-account-horizontal-outline': MdiIcons.badgeAccountHorizontalOutline,
     // Tela "Indicações recebidas" (VersiculoIndicadoView): comentário e data. Indicação ('thumb-up-outline', também
     // menu_icone de /versiculo-indicado), abrir na leitura ('book-open-variant') e quem indicou ('account-outline')
     // já mapeados acima.

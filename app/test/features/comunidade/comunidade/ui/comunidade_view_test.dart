@@ -13,7 +13,13 @@ import 'package:app/data/model/comunidade/comunidade_endereco_model.dart';
 import 'package:app/features/comunidade/comunidade_contato/repository/comunidade_contato_repository.dart';
 import 'package:app/features/comunidade/comunidade_contato/ui/comunidade_contato_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
+import 'package:app/data/model/comunidade/comunidade_humanograma_cargo_model.dart';
+import 'package:app/data/model/comunidade/comunidade_humanograma_model.dart';
 import 'package:app/features/comunidade/comunidade_endereco/repository/comunidade_endereco_repository.dart';
+import 'package:app/features/comunidade/comunidade_humanograma/repository/comunidade_humanograma_repository.dart';
+import 'package:app/features/comunidade/comunidade_humanograma/ui/comunidade_humanograma_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_humanograma/ui/widgets/comunidade_humanograma_form_dialog.dart';
+import 'package:app/features/comunidade/comunidade_humanograma/use_case/comunidade_humanograma_usecase.dart';
 import 'package:app/features/comunidade/comunidade_endereco/ui/comunidade_endereco_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
 import 'package:app/features/comunidade/comunidade_usuario/repository/comunidade_usuario_repository.dart';
@@ -34,6 +40,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';
 
 const _usuario = 7;
+
+/// Usuário logado oferecido como "Eu mesmo" no formulário da liderança.
+const _eu = UsuarioResumoModel(usuaId: 99, udetNome: 'Eu Teste', udetUsuario: 'eu');
 
 const _matriz = ComunidadeModel(comuId: 1, comuNome: 'Paróquia Matriz', ctipId: 1, cdenId: 2, usuaId: _usuario);
 const _capela = ComunidadeModel(comuId: 2, comuNome: 'capela São José', ctipId: 9, usuaId: _usuario);
@@ -220,6 +229,101 @@ class _FakeComunidadeContatoRepository implements ComunidadeContatoRepository {
   }
 }
 
+/// Liderança por comunidade em memória (comunidade 1 já tem o Padre João); a consulta devolve o nome do usuário e o
+/// do cargo, como o DTO da API, e a gravação não (como o POST/PUT). A busca de usuários procura em [usuariosApp].
+class _FakeComunidadeHumanogramaRepository implements ComunidadeHumanogramaRepository {
+  static const usuariosApp = [
+    UsuarioResumoModel(usuaId: 10, udetNome: 'Padre João', udetUsuario: 'pjoao'),
+    UsuarioResumoModel(usuaId: 11, udetNome: 'Maria Clara', udetUsuario: 'mclara'),
+    UsuarioResumoModel(usuaId: 12, udetNome: 'Mário', udetUsuario: 'mario'),
+  ];
+
+  static const cargosCatalogo = [
+    ComunidadeHumanogramaCargoModel(chcaId: 2, chcaCargo: 'Pároco'),
+    ComunidadeHumanogramaCargoModel(chcaId: 1, chcaCargo: 'diácono'),
+  ];
+
+  final consultas = <int>[];
+  final gravados = <(String, ComunidadeHumanogramaModel)>[];
+  final excluidos = <int>[];
+  final buscas = <String>[];
+  int consultasCargos = 0;
+  Exception? erroCargos;
+  int _proximo = 70;
+  final porComunidade = <int, List<ComunidadeHumanogramaModel>>{
+    1: [const ComunidadeHumanogramaModel(chumId: 5, comuId: 1, usuaId: 10, chcaId: 2)],
+  };
+
+  UsuarioResumoModel? _usuario(int usuaId) => usuariosApp.where((u) => u.usuaId == usuaId).firstOrNull;
+
+  String? _cargo(int? chcaId) => cargosCatalogo.where((c) => c.chcaId == chcaId).firstOrNull?.chcaCargo;
+
+  @override
+  Future<Result<List<ComunidadeHumanogramaModel>>> humanograma(int comuId) async {
+    consultas.add(comuId);
+    return Result.ok([
+      for (final p in porComunidade[comuId] ?? const <ComunidadeHumanogramaModel>[])
+        ComunidadeHumanogramaModel(
+          chumId: p.chumId,
+          comuId: p.comuId,
+          usuaId: p.usuaId,
+          udetNome: _usuario(p.usuaId)?.udetNome,
+          udetUsuario: _usuario(p.usuaId)?.udetUsuario,
+          chcaId: p.chcaId,
+          chcaCargo: _cargo(p.chcaId),
+        ),
+    ]);
+  }
+
+  @override
+  Future<Result<List<ComunidadeHumanogramaCargoModel>>> cargos() async {
+    consultasCargos++;
+    final erro = erroCargos;
+    return erro != null ? Result.error(erro) : const Result.ok(cargosCatalogo);
+  }
+
+  @override
+  Future<Result<ComunidadeHumanogramaModel>> incluir(ComunidadeHumanogramaModel pessoa) async {
+    gravados.add(('incluir', pessoa));
+    final gravada = ComunidadeHumanogramaModel(
+      chumId: _proximo++,
+      comuId: pessoa.comuId,
+      usuaId: pessoa.usuaId,
+      chcaId: pessoa.chcaId,
+    );
+    (porComunidade[pessoa.comuId] ??= []).add(gravada);
+    return Result.ok(gravada);
+  }
+
+  @override
+  Future<Result<ComunidadeHumanogramaModel>> alterar(ComunidadeHumanogramaModel pessoa) async {
+    gravados.add(('alterar', pessoa));
+    final lista = porComunidade[pessoa.comuId] ?? [];
+    final i = lista.indexWhere((p) => p.chumId == pessoa.chumId);
+    if (i >= 0) lista[i] = pessoa;
+    return Result.ok(pessoa);
+  }
+
+  @override
+  Future<Result<List<UsuarioResumoModel>>> buscarUsuarios(String texto) async {
+    buscas.add(texto);
+    final termo = texto.toLowerCase();
+    return Result.ok([
+      for (final u in usuariosApp)
+        if ('${u.udetNome} ${u.udetUsuario}'.toLowerCase().contains(termo)) u,
+    ]);
+  }
+
+  @override
+  Future<Result<void>> excluir(int chumId) async {
+    excluidos.add(chumId);
+    for (final lista in porComunidade.values) {
+      lista.removeWhere((p) => p.chumId == chumId);
+    }
+    return const Result.ok(null);
+  }
+}
+
 /// Usuários por comunidade em memória (comunidade 1 já tem a Ana).
 class _FakeComunidadeUsuarioRepository implements ComunidadeUsuarioRepository {
   final consultas = <int>[];
@@ -286,6 +390,7 @@ void main() {
     _FakeComunidadeEnderecoRepository? enderecos,
     _FakeComunidadeContatoRepository? contatos,
     _FakeComunidadeUsuarioRepository? usuarios,
+    _FakeComunidadeHumanogramaRepository? lideranca,
   }) async {
     // Como na rota: as abas compartilham a comunidade escolhida.
     final selecao = ComunidadeSelecao();
@@ -301,6 +406,14 @@ void main() {
         comunidadeContatoRepository: contatos ?? _FakeComunidadeContatoRepository(),
         comunidadeUseCase: viewModel.comunidadeUseCase,
         abrirUrl: (_) async => true,
+      ),
+      selecao: selecao,
+    );
+    final humanogramaViewModel = ComunidadeHumanogramaViewmodel(
+      comunidadeHumanogramaUseCase: ComunidadeHumanogramaUseCase(
+        comunidadeHumanogramaRepository: lideranca ?? _FakeComunidadeHumanogramaRepository(),
+        comunidadeUseCase: viewModel.comunidadeUseCase,
+        usuarioLogado: () => _eu,
       ),
       selecao: selecao,
     );
@@ -322,6 +435,7 @@ void main() {
           viewModel: viewModel,
           enderecoViewModel: enderecoViewModel,
           contatoViewModel: contatoViewModel,
+          humanogramaViewModel: humanogramaViewModel,
           usuarioViewModel: usuarioViewModel,
         ),
       ),
@@ -731,6 +845,179 @@ void main() {
       expect(contatos.excluidos, [1]);
       expect(find.text('nenhumContatoCadastrado'), findsOneWidget);
       expect(find.widgetWithText(SnackBar, 'registroExcluido'), findsOneWidget);
+    });
+
+    testWidgets('a aba "Liderança" carrega só ao ser aberta, com cargos e "Adicionar à liderança"', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
+      expect(lideranca.consultas, isEmpty);
+
+      await abrirAba(tester, 'lideranca');
+
+      expect(lideranca.consultas, [_matriz.comuId]);
+      expect(find.text('Padre João'), findsOneWidget);
+      expect(find.text('Pároco'), findsOneWidget);
+      expect(find.byTooltip('adicionarLideranca'), findsOneWidget);
+    });
+
+    testWidgets('"Liderança" no menu da comunidade abre a aba com ela selecionada', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz, _grupo])), lideranca: lideranca);
+
+      await tester.tap(find.byTooltip('acoes').last); // "Paróquia Matriz" é o segundo card
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('lideranca').last);
+      await tester.pumpAndSettle();
+
+      expect(lideranca.consultas, [_matriz.comuId]);
+      expect(find.text('Padre João'), findsOneWidget);
+    });
+
+    testWidgets('"Adicionar à liderança" exige usuário do app, busca, inclui com cargo e edita', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_grupo])), lideranca: lideranca);
+      await abrirAba(tester, 'lideranca');
+      expect(find.text('nenhumaLiderancaCadastrada'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('adicionarLideranca'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('salvar'));
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+      expect(find.text('selecioneUsuario'), findsOneWidget);
+      expect(lideranca.gravados, isEmpty);
+
+      // menos de 2 caracteres não busca; "Eu mesmo" está disponível
+      await tester.enterText(find.byKey(const ValueKey('buscaLideranca')), 'm');
+      await tester.pump(ComunidadeHumanogramaFormDialog.esperaBusca);
+      await tester.pumpAndSettle();
+      expect(lideranca.buscas, isEmpty);
+      expect(find.byKey(const ValueKey('euMesmo')), findsOneWidget);
+
+      await tester.enterText(find.byKey(const ValueKey('buscaLideranca')), 'mar');
+      await tester.pump(ComunidadeHumanogramaFormDialog.esperaBusca);
+      await tester.pumpAndSettle();
+      expect(lideranca.buscas, ['mar']);
+      expect(find.text('@mclara'), findsOneWidget);
+      expect(find.text('@mario'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('usuarioEncontrado11')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('usuarioLideranca')), findsOneWidget);
+      expect(find.byKey(const ValueKey('buscaLideranca')), findsNothing);
+
+      await escolher(tester, 'cargo', 'diácono');
+      await tester.ensureVisible(find.text('salvar'));
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+
+      final (operacao, gravada) = lideranca.gravados.single;
+      expect((operacao, gravada.comuId, gravada.usuaId, gravada.chcaId), ('incluir', _grupo.comuId, 11, 1));
+      expect(find.text('Maria Clara'), findsOneWidget);
+      expect(find.text('@mclara'), findsOneWidget);
+      expect(find.text('diácono'), findsOneWidget);
+      expect(find.widgetWithText(SnackBar, 'registroSalvo'), findsOneWidget);
+
+      // editar: trocar o usuário por "Eu mesmo" e tirar o cargo
+      await tester.tap(find.text('Maria Clara'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('usuarioLideranca')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trocarUsuario')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('euMesmo')));
+      await tester.pumpAndSettle();
+      await escolher(tester, 'cargo', 'semCargo');
+      await tester.ensureVisible(find.text('salvar'));
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+
+      final (operacao2, alterada) = lideranca.gravados.last;
+      expect((operacao2, alterada.chumId, alterada.usuaId, alterada.chcaId), ('alterar', 70, _eu.usuaId, null));
+      expect(find.text('semCargo'), findsOneWidget);
+    });
+
+    testWidgets('a busca não traz quem já está na liderança', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
+      await abrirAba(tester, 'lideranca');
+
+      await tester.tap(find.byTooltip('adicionarLideranca'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('buscaLideranca')), 'pjoao');
+      await tester.pump(ComunidadeHumanogramaFormDialog.esperaBusca);
+      await tester.pumpAndSettle();
+
+      expect(lideranca.buscas, ['pjoao']);
+      expect(find.byKey(const ValueKey('usuarioEncontrado10')), findsNothing);
+      expect(find.text('nenhumUsuarioEncontrado'), findsOneWidget);
+    });
+
+    testWidgets('excluir da liderança pede confirmação e remove', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
+      await abrirAba(tester, 'lideranca');
+
+      await tester.tap(find.byTooltip('acoes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('excluir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('EXCLUIR'));
+      await tester.pumpAndSettle();
+
+      expect(lideranca.excluidos, [5]);
+      expect(find.text('nenhumaLiderancaCadastrada'), findsOneWidget);
+      expect(find.widgetWithText(SnackBar, 'registroExcluido'), findsOneWidget);
+    });
+
+    testWidgets('falha nos cargos não impede a lista; o formulário fica só com "sem cargo"', (tester) async {
+      final lideranca = _FakeComunidadeHumanogramaRepository()
+        ..erroCargos = HttpServiceException(message: 'erroGeralApi', code: 500);
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), lideranca: lideranca);
+      await abrirAba(tester, 'lideranca');
+      expect(find.text('Padre João'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('adicionarLideranca'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'cargo'));
+      await tester.pumpAndSettle();
+      expect(find.text('semCargo'), findsWidgets);
+      expect(find.text('diácono'), findsNothing);
+    });
+
+    test('use case: cargos por nome e em cache; validação do usuário e duplicidade', () async {
+      final lideranca = _FakeComunidadeHumanogramaRepository();
+      final useCase = ComunidadeHumanogramaUseCase(
+        comunidadeHumanogramaRepository: lideranca,
+        comunidadeUseCase: criarUseCase(_FakeComunidadeRepository([])),
+      );
+      final cargos = (await useCase.cargos() as Ok<List<ComunidadeHumanogramaCargoModel>>).value;
+      expect(cargos.map((c) => c.chcaCargo), ['diácono', 'Pároco']);
+      await useCase.cargos();
+      expect(lideranca.consultasCargos, 1);
+
+      ComunidadeHumanogramaModel pessoa(int usuaId, {int comuId = 1, int? chumId}) =>
+          ComunidadeHumanogramaModel(chumId: chumId, comuId: comuId, usuaId: usuaId);
+      final atual = [pessoa(10, chumId: 5)];
+      expect(ComunidadeHumanogramaUseCase.validar(pessoa(11), atual), isNull);
+      expect(ComunidadeHumanogramaUseCase.validar(pessoa(0), atual), 'selecioneUsuario');
+      expect(ComunidadeHumanogramaUseCase.validar(pessoa(11, comuId: 0), atual), 'comunidadeObrigatoria');
+      expect(ComunidadeHumanogramaUseCase.validar(pessoa(10), atual), 'liderancaDuplicada');
+      expect(ComunidadeHumanogramaUseCase.validar(pessoa(10, chumId: 5), atual), isNull, reason: 'a própria pessoa');
+
+      final gravar = await useCase.salvar(pessoa(10), atual);
+      expect((gravar as Error).error, isA<HandledException>());
+      expect(lideranca.gravados, isEmpty);
+
+      expect((await useCase.buscar('p', atual) as Ok<List<UsuarioResumoModel>>).value, isEmpty);
+      expect(lideranca.buscas, isEmpty, reason: 'menos de buscaMinimo caracteres não chama a API');
+      final achados = (await useCase.buscar(' a ', atual) as Ok<List<UsuarioResumoModel>>).value;
+      expect(lideranca.buscas, isEmpty, reason: 'o texto é aparado antes do mínimo');
+      expect(achados, isEmpty);
+      final semJoao = (await useCase.buscar('ar', atual) as Ok<List<UsuarioResumoModel>>).value;
+      expect(semJoao.map((u) => u.usuaId), [11, 12]);
+      final comJoao =
+          (await useCase.buscar('pjoao', atual, editando: atual.first) as Ok<List<UsuarioResumoModel>>).value;
+      expect(comJoao.map((u) => u.usuaId), [10], reason: 'quem está em alteração continua disponível');
     });
 
     testWidgets('"Usuários" no menu da comunidade abre a aba com ela selecionada', (tester) async {

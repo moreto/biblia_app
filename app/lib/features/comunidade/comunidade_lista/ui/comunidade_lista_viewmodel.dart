@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/comunidade/comunidade_contato_model.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
+import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
@@ -23,6 +24,8 @@ import '../use_case/comunidade_lista_usecase.dart';
 ///   ativos da comunidade ([detalhe]); [acessarCommand] abre um contato fora do app.
 /// - Pedido para entrar (no detalhe): [participacaoCommand] carrega a situação do usuário ([participacao]);
 ///   [solicitarCommand] pede para entrar e [cancelarCommand] desiste; os dois atualizam [participacao].
+/// - Mensagem à liderança (no detalhe): [mensagemLiderancaCommand] envia o texto à pessoa, se
+///   [podeEnviarMensagem] (não a si mesmo).
 class ComunidadeListaViewmodel extends ChangeNotifier {
   ComunidadeListaViewmodel({required this.comunidadeListaUseCase, bool carregarEstados = true}) {
     if (carregarEstados) estadosCommand.execute();
@@ -52,6 +55,15 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   late final Command1<void, (int, int)> cancelarCommand = Command1(
     (item) => _atualizarParticipacao(item.$1, comunidadeListaUseCase.cancelar(item.$2)),
   );
+
+  /// Envia a mensagem (pessoa da liderança, texto); o resultado vira SnackBar no detalhe.
+  late final Command1<void, (ComunidadeHumanogramaModel, String)> mensagemLiderancaCommand = Command1(
+    (item) => comunidadeListaUseCase.enviarMensagemLideranca(item.$1, item.$2),
+  );
+
+  bool podeEnviarMensagem(ComunidadeHumanogramaModel pessoa) => comunidadeListaUseCase.podeEnviarMensagem(pessoa);
+  String? validarMensagemLideranca(String? texto) => ComunidadeListaUseCase.validarMensagemLideranca(texto);
+  int get mensagemLiderancaMax => ComunidadeListaUseCase.kMensagemLiderancaMax;
 
   int? _participacaoDe;
   Participacao? _participacao;
@@ -230,6 +242,7 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
     participacaoCommand.dispose();
     solicitarCommand.dispose();
     cancelarCommand.dispose();
+    mensagemLiderancaCommand.dispose();
     estadosCommand.dispose();
     buscarCommand.dispose();
     detalheCommand.dispose();

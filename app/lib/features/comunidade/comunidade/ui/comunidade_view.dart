@@ -17,6 +17,10 @@ import '../../comunidade_contato/ui/widgets/comunidade_contato_form_dialog.dart'
 import '../../comunidade_endereco/ui/comunidade_endereco_view.dart';
 import '../../comunidade_endereco/ui/comunidade_endereco_viewmodel.dart';
 import '../../comunidade_endereco/ui/widgets/comunidade_endereco_form_dialog.dart';
+import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
+import '../../comunidade_humanograma/ui/comunidade_humanograma_view.dart';
+import '../../comunidade_humanograma/ui/comunidade_humanograma_viewmodel.dart';
+import '../../comunidade_humanograma/ui/widgets/comunidade_humanograma_form_dialog.dart';
 import '../../comunidade_usuario/ui/comunidade_usuario_view.dart';
 import '../../comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import '../../comunidade_usuario/ui/widgets/comunidade_usuario_adicionar_dialog.dart';
@@ -36,6 +40,9 @@ import 'widgets/minhas_comunidades_tab.dart';
 ///   (`/v1/comunidade-contato`), com as mesmas regras de carregamento e seleção da aba "Endereços"; "Contatos" no
 ///   menu de uma comunidade abre a aba com ela selecionada. Tocar num campo do contato abre o discador, o WhatsApp,
 ///   o e-mail ou o navegador (erro em SnackBar).
+/// - "Liderança" ([ComunidadeHumanogramaView]): humanograma (pessoas e cargos) da comunidade selecionada no topo da
+///   aba (`/v1/comunidade-humanograma`, cargos de `/v1/comunidade-humanograma-cargo`), com as mesmas regras de
+///   carregamento e seleção; "Liderança" no menu de uma comunidade abre a aba com ela selecionada.
 /// - "Usuários" ([ComunidadeUsuarioView]): usuários vinculados à comunidade selecionada no topo da aba
 ///   (`/v1/comunidade-usuario`), com as mesmas regras de carregamento e seleção; "Usuários" no menu de uma
 ///   comunidade abre a aba com ela selecionada. O menu de cada usuário ativa/desativa e remove (com confirmação).
@@ -48,7 +55,8 @@ import 'widgets/minhas_comunidades_tab.dart';
 /// formulário preenchido; "Excluir" pede confirmação. Sucesso mostra SnackBar e recarrega a lista; erro abre o
 /// aviso de erro. Na aba "Endereços", o botão inferior vira "Novo endereço" (endereço da comunidade selecionada,
 /// [ComunidadeEnderecoFormDialog]) e editar/excluir funcionam do mesmo jeito (`/v1/comunidade-endereco`); na aba
-/// "Contatos", vira "Novo contato" ([ComunidadeContatoFormDialog], `/v1/comunidade-contato`); na aba "Usuários",
+/// "Contatos", vira "Novo contato" ([ComunidadeContatoFormDialog], `/v1/comunidade-contato`); na aba "Liderança",
+/// vira "Adicionar à liderança" ([ComunidadeHumanogramaFormDialog]); na aba "Usuários",
 /// vira "Adicionar usuário" ([ComunidadeUsuarioAdicionarDialog], busca em `/v1/usuario/busca`).
 ///
 /// Para uma nova aba: valor em [ComunidadeAba], comando no viewmodel, widget em `widgets/` e casos em
@@ -62,6 +70,7 @@ class ComunidadeView extends StatefulWidget {
     required this.viewModel,
     required this.enderecoViewModel,
     required this.contatoViewModel,
+    required this.humanogramaViewModel,
     required this.usuarioViewModel,
   });
 
@@ -72,6 +81,9 @@ class ComunidadeView extends StatefulWidget {
 
   /// Aba "Contatos".
   final ComunidadeContatoViewmodel contatoViewModel;
+
+  /// Aba "Liderança".
+  final ComunidadeHumanogramaViewmodel humanogramaViewModel;
 
   /// Aba "Usuários".
   final ComunidadeUsuarioViewmodel usuarioViewModel;
@@ -116,6 +128,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
   ComunidadeViewmodel get _vm => widget.viewModel;
   ComunidadeEnderecoViewmodel get _enderecoVm => widget.enderecoViewModel;
   ComunidadeContatoViewmodel get _contatoVm => widget.contatoViewModel;
+  ComunidadeHumanogramaViewmodel get _humanogramaVm => widget.humanogramaViewModel;
   ComunidadeUsuarioViewmodel get _usuarioVm => widget.usuarioViewModel;
 
   late final TabController _tabs = TabController(length: _vm.abas.length, vsync: this);
@@ -135,6 +148,10 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     view.contatoViewModel.excluirCommand,
     view.contatoViewModel.acessarCommand,
     view.enderecoViewModel.mapaCommand,
+    view.humanogramaViewModel.carregarCommand,
+    view.humanogramaViewModel.selecionarCommand,
+    view.humanogramaViewModel.salvarCommand,
+    view.humanogramaViewModel.excluirCommand,
     view.usuarioViewModel.carregarCommand,
     view.usuarioViewModel.selecionarCommand,
     view.usuarioViewModel.adicionarCommand,
@@ -184,6 +201,8 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
         _enderecoVm.abrir();
       case ComunidadeAba.contatos:
         _contatoVm.abrir();
+      case ComunidadeAba.lideranca:
+        _humanogramaVm.abrir();
       case ComunidadeAba.usuarios:
         _usuarioVm.abrir();
     }
@@ -201,12 +220,14 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       _mostrarMensagem(mensagem);
     }
 
-    // Atualização dos endereços/contatos/usuários e troca de comunidade: mesma regra.
+    // Atualização dos endereços/contatos/liderança/usuários e troca de comunidade: mesma regra.
     for (final (command, carregado) in [
       (_enderecoVm.carregarCommand, _enderecoVm.comunidades != null),
       (_enderecoVm.selecionarCommand, _enderecoVm.comunidades != null),
       (_contatoVm.carregarCommand, _contatoVm.comunidades != null),
       (_contatoVm.selecionarCommand, _contatoVm.comunidades != null),
+      (_humanogramaVm.carregarCommand, _humanogramaVm.comunidades != null),
+      (_humanogramaVm.selecionarCommand, _humanogramaVm.comunidades != null),
       (_usuarioVm.carregarCommand, _usuarioVm.comunidades != null),
       (_usuarioVm.selecionarCommand, _usuarioVm.comunidades != null),
     ]) {
@@ -228,8 +249,9 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       }
     }
 
-    // Gravação e exclusão (comunidades, endereços, contatos e usuários): sucesso em SnackBar, erro no aviso de erro.
-    // Mudança nas comunidades faz as abas "Endereços", "Contatos" e "Usuários" recarregarem na próxima abertura.
+    // Gravação e exclusão (comunidades, endereços, contatos, liderança e usuários): sucesso em SnackBar, erro no aviso
+    // de erro. Mudança nas comunidades faz as abas "Endereços", "Contatos", "Liderança" e "Usuários" recarregarem na
+    // próxima abertura.
     for (final (command, sucesso, comunidade) in [
       (_vm.salvarCommand, 'registroSalvo', true),
       (_vm.excluirCommand, 'registroExcluido', true),
@@ -237,6 +259,8 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       (_enderecoVm.excluirCommand, 'registroExcluido', false),
       (_contatoVm.salvarCommand, 'registroSalvo', false),
       (_contatoVm.excluirCommand, 'registroExcluido', false),
+      (_humanogramaVm.salvarCommand, 'registroSalvo', false),
+      (_humanogramaVm.excluirCommand, 'registroExcluido', false),
       (_usuarioVm.adicionarCommand, 'registroSalvo', false),
       (_usuarioVm.ativarCommand, 'registroSalvo', false),
       (_usuarioVm.removerCommand, 'registroExcluido', false),
@@ -250,6 +274,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
         if (comunidade) {
           _enderecoVm.invalidar();
           _contatoVm.invalidar();
+          _humanogramaVm.invalidar();
           _usuarioVm.invalidar();
         }
         _mostrarMensagem(sucesso);
@@ -341,6 +366,14 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.contatos));
   }
 
+  /// Abre a aba "Liderança" com a [comunidade] selecionada.
+  void _verLideranca(ComunidadeModel comunidade) {
+    final comuId = comunidade.comuId;
+    if (comuId == null) return;
+    _humanogramaVm.selecionar(comuId);
+    _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.lideranca));
+  }
+
   /// Abre a aba "Usuários" com a [comunidade] selecionada.
   void _verUsuarios(ComunidadeModel comunidade) {
     final comuId = comunidade.comuId;
@@ -424,6 +457,44 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     ).showModal(context);
   }
 
+  /// Inclui (sem [pessoa]) ou altera pessoa da liderança da comunidade selecionada na aba "Liderança".
+  Future<void> _editarLideranca([ComunidadeHumanogramaModel? pessoa]) async {
+    final comunidade = _humanogramaVm.selecionada?.comunidade;
+    final comuId = pessoa?.comuId ?? comunidade?.comuId;
+    if (comuId == null) return;
+    final result = await ComunidadeHumanogramaFormDialog.show(
+      context,
+      comuId: comuId,
+      comunidadeNome: comunidade?.comuNome ?? '',
+      cargos: _humanogramaVm.cargos,
+      validar: _humanogramaVm.validar,
+      buscar: (texto) => _humanogramaVm.buscar(texto, editando: pessoa),
+      buscaMinimo: _humanogramaVm.buscaMinimo,
+      eu: _humanogramaVm.eu(editando: pessoa),
+      pessoa: pessoa,
+    );
+    if (result != null) _humanogramaVm.salvarCommand.execute(result);
+  }
+
+  void _excluirLideranca(ComunidadeHumanogramaModel pessoa) {
+    final strings = AppLocalizations.of(context);
+    DialogBottomSheetWarning(
+      dialogWarning: DialogWarning(
+        title: strings.translate('confirmarExclusao'),
+        description: '${pessoa.nome}\n\n${strings.translate('confirmarExclusaoLideranca')}',
+        titleButtonPrimary: strings.translate('excluir'),
+        titleButtonSecondary: strings.translate('cancelar'),
+        typeButtonsDialog: DialogBottomSheetTypeButtons.horizontalButtons,
+        statusDialog: DialogBottomSheetStatus.statusCritical,
+        onPressedPrimary: () {
+          Navigator.of(context).pop();
+          _humanogramaVm.excluirCommand.execute(pessoa);
+        },
+        onPressedSecondary: () => Navigator.of(context).pop(),
+      ),
+    ).showModal(context);
+  }
+
   /// Adiciona usuário à comunidade selecionada na aba "Usuários".
   Future<void> _adicionarUsuario() async {
     final comunidade = _usuarioVm.selecionada?.comunidade;
@@ -453,7 +524,8 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
 
   // layout
 
-  /// Botão inferior da aba aberta: "Nova comunidade", "Novo endereço", "Novo contato" ou "Adicionar usuário".
+  /// Botão inferior da aba aberta: "Nova comunidade", "Novo endereço", "Novo contato", "Adicionar à liderança" ou
+  /// "Adicionar usuário".
   ViewBottomAction _botaoAdicionar(ComunidadeAba aba, AppLocalizations strings) {
     final icone = IconsMap.mdiIcons[ComunidadeView.iconeAdicionar] ?? Icons.add;
     return switch (aba) {
@@ -475,6 +547,12 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
         isEnabled: _contatoVm.selecionada != null && !_contatoVm.ocupado,
         onPressed: () => _editarContato(),
       ),
+      ComunidadeAba.lideranca => ViewBottomAction(
+        text: strings.translate('adicionarLideranca'),
+        icon: icone,
+        isEnabled: _humanogramaVm.selecionada != null && !_humanogramaVm.ocupado,
+        onPressed: () => _editarLideranca(),
+      ),
       ComunidadeAba.usuarios => ViewBottomAction(
         text: strings.translate('adicionarUsuario'),
         icon: IconsMap.mdiIcons[ComunidadeUsuarioAdicionarDialog.iconeAdicionar] ?? Icons.person_add_alt_outlined,
@@ -488,6 +566,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     ComunidadeAba.minhas => _vm.minhasCommand,
     ComunidadeAba.enderecos => _enderecoVm.carregarCommand,
     ComunidadeAba.contatos => _contatoVm.carregarCommand,
+    ComunidadeAba.lideranca => _humanogramaVm.carregarCommand,
     ComunidadeAba.usuarios => _usuarioVm.carregarCommand,
   };
 
@@ -498,6 +577,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       onExcluir: _excluir,
       onEnderecos: _verEnderecos,
       onContatos: _verContatos,
+      onLideranca: _verLideranca,
       onUsuarios: _verUsuarios,
     ),
     ComunidadeAba.enderecos => ComunidadeEnderecoView(
@@ -509,6 +589,11 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       viewModel: _contatoVm,
       onEditar: _editarContato,
       onExcluir: _excluirContato,
+    ),
+    ComunidadeAba.lideranca => ComunidadeHumanogramaView(
+      viewModel: _humanogramaVm,
+      onEditar: _editarLideranca,
+      onExcluir: _excluirLideranca,
     ),
     ComunidadeAba.usuarios => ComunidadeUsuarioView(viewModel: _usuarioVm, onRemover: _removerUsuario),
   };
@@ -569,7 +654,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_vm, _enderecoVm, _contatoVm, _usuarioVm, _tabs]),
+      listenable: Listenable.merge([_vm, _enderecoVm, _contatoVm, _humanogramaVm, _usuarioVm, _tabs]),
       builder: (context, child) => _screen(),
     );
   }

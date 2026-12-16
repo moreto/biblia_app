@@ -8,6 +8,9 @@ import '../../features/comunidade/comunidade/use_case/comunidade_usecase.dart';
 import '../../features/comunidade/comunidade_contato/repository/comunidade_contato_repository.dart';
 import '../../features/comunidade/comunidade_contato/ui/comunidade_contato_viewmodel.dart';
 import '../../features/comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
+import '../../features/comunidade/comunidade_humanograma/repository/comunidade_humanograma_repository.dart';
+import '../../features/comunidade/comunidade_humanograma/ui/comunidade_humanograma_viewmodel.dart';
+import '../../features/comunidade/comunidade_humanograma/use_case/comunidade_humanograma_usecase.dart';
 import '../../features/comunidade/comunidade_lista/repository/comunidade_lista_repository.dart';
 import '../../features/comunidade/comunidade_lista/ui/comunidade_lista_view.dart';
 import '../../features/comunidade/comunidade_lista/ui/comunidade_lista_viewmodel.dart';
@@ -48,6 +51,13 @@ class ComunidadeRouter {
           ),
           selecao: selecao,
         );
+        final humanogramaViewModel = ComunidadeHumanogramaViewmodel(
+          comunidadeHumanogramaUseCase: ComunidadeHumanogramaUseCase(
+            comunidadeHumanogramaRepository: locator<ComunidadeHumanogramaRepository>(),
+            comunidadeUseCase: comunidadeUseCase,
+          ),
+          selecao: selecao,
+        );
         final usuarioViewModel = ComunidadeUsuarioViewmodel(
           comunidadeUsuarioUseCase: ComunidadeUsuarioUseCase(
             comunidadeUsuarioRepository: locator<ComunidadeUsuarioRepository>(),
@@ -59,6 +69,7 @@ class ComunidadeRouter {
           viewModel: viewModel,
           enderecoViewModel: enderecoViewModel,
           contatoViewModel: contatoViewModel,
+          humanogramaViewModel: humanogramaViewModel,
           usuarioViewModel: usuarioViewModel,
         );
       },

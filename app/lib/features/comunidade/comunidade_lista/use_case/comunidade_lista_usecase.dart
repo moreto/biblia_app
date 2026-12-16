@@ -62,7 +62,9 @@ typedef Participacao = ({ParticipacaoSituacao situacao, int? csolId});
 ///   contato é aberto fora do app por [abrir] (discador, WhatsApp, e-mail ou navegador);
 /// - pedido para entrar: [participacao] diz se o usuário criou, participa (vínculo ativo), tem pedido pendente, teve
 ///   o último recusado ou pode pedir; [solicitar] envia o pedido (mensagem opcional, sem espaços nas pontas, até
-///   [kMensagemMax]; vazia vai nula) e [cancelar] desiste do pendente. Quem aprova é o criador da comunidade.
+///   [kMensagemMax]; vazia vai nula) e [cancelar] desiste do pendente. Quem aprova é o criador da comunidade;
+/// - mensagem à liderança: [podeEnviarMensagem] (não a si mesmo) e [enviarMensagemLideranca] (texto obrigatório,
+///   sem espaços nas pontas, até [kMensagemLiderancaMax]); a pessoa recebe por e-mail e nas mensagens do app.
 class ComunidadeListaUseCase {
   ComunidadeListaUseCase({required this.comunidadeListaRepository, AbrirUrl? abrirUrl, int? Function()? usuarioLogado})
     : _abrirUrl = abrirUrl ?? _abrirExterno,
@@ -73,6 +75,9 @@ class ComunidadeListaUseCase {
 
   /// Tamanho máximo da mensagem do pedido para entrar (`csol_mensagem`).
   static const kMensagemMax = 256;
+
+  /// Tamanho máximo da mensagem a uma pessoa da liderança (limite da API).
+  static const kMensagemLiderancaMax = 2000;
 
   final AbrirUrl _abrirUrl;
 
@@ -238,6 +243,29 @@ class ComunidadeListaUseCase {
     };
   }
 
+  /// Se o usuário logado pode escrever à [pessoa] da liderança: ela está gravada e não é ele mesmo.
+  bool podeEnviarMensagem(ComunidadeHumanogramaModel pessoa) {
+    final eu = _usuarioLogado();
+    return pessoa.chumId != null && eu != null && pessoa.usuaId != eu;
+  }
+
+  /// Chave de tradução do problema da mensagem à liderança; nula se ela pode ser enviada.
+  static String? validarMensagemLideranca(String? texto) {
+    final mensagem = texto?.trim() ?? '';
+    if (mensagem.isEmpty) return 'mensagemObrigatoria';
+    if (mensagem.length > kMensagemLiderancaMax) return 'mensagemMuitoLonga';
+    return null;
+  }
+
+  /// Envia o [texto] (sem espaços nas pontas) à [pessoa] da liderança, depois de [validarMensagemLideranca].
+  Future<Result<void>> enviarMensagemLideranca(ComunidadeHumanogramaModel pessoa, String texto) async {
+    final erro = validarMensagemLideranca(texto);
+    if (erro != null) return Result.error(HandledException(message: erro));
+    final chumId = pessoa.chumId;
+    if (chumId == null) return Result.error(HandledException(message: 'registroNaoEncontrado'));
+    return comunidadeListaRepository.enviarMensagemLideranca(chumId, texto.trim());
+  }
+
   /// Liderança por cargo (sem cargo por último) e nome, sem diferenciar maiúsculas.
   static List<ComunidadeHumanogramaModel> ordenarLideranca(List<ComunidadeHumanogramaModel> lista) {
     String chave(String? valor) => valor?.trim().toLowerCase() ?? '';
@@ -246,7 +274,7 @@ class ComunidadeListaUseCase {
       final cargoB = chave(b.chcaCargo);
       if (cargoA.isEmpty != cargoB.isEmpty) return cargoA.isEmpty ? 1 : -1;
       final porCargo = cargoA.compareTo(cargoB);
-      return porCargo != 0 ? porCargo : chave(a.chumNome).compareTo(chave(b.chumNome));
+      return porCargo != 0 ? porCargo : chave(a.nome).compareTo(chave(b.nome));
     });
   }
 

@@ -110,9 +110,9 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
   Future<Result<List<ComunidadeHumanogramaModel>>> humanograma(int comuId) async {
     if (comuId != 1) return Result.error(HttpServiceException(message: 'registroNaoEncontrado'));
     return const Result.ok([
-      ComunidadeHumanogramaModel(chumId: 2, comuId: 1, chumNome: 'Zeca', chcaCargo: 'Tesoureiro'),
-      ComunidadeHumanogramaModel(chumId: 3, comuId: 1, chumNome: 'Ana'),
-      ComunidadeHumanogramaModel(chumId: 1, comuId: 1, chumNome: 'Padre João', chcaCargo: 'Pároco'),
+      ComunidadeHumanogramaModel(chumId: 2, comuId: 1, usuaId: 12, udetNome: 'Zeca', chcaCargo: 'Tesoureiro'),
+      ComunidadeHumanogramaModel(chumId: 3, comuId: 1, usuaId: _eu, udetUsuario: 'Ana'), // o usuário logado
+      ComunidadeHumanogramaModel(chumId: 1, comuId: 1, usuaId: 11, udetNome: 'Padre João', chcaCargo: 'Pároco'),
     ]);
   }
 
@@ -140,6 +140,17 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
     final pedido = ComunidadeSolicitacaoModel(csolId: 70, comuId: comuId, usuaId: _eu, csolMensagem: mensagem);
     minhas.add(pedido);
     return Result.ok(pedido);
+  }
+
+  // mensagens à liderança
+  final mensagens = <(int, String)>[];
+  Exception? erroMensagem;
+
+  @override
+  Future<Result<void>> enviarMensagemLideranca(int chumId, String texto) async {
+    mensagens.add((chumId, texto));
+    final erro = erroMensagem;
+    return erro != null ? Result.error(erro) : const Result.ok(null);
   }
 
   @override
@@ -322,7 +333,7 @@ void main() {
       expect(detalhe.membrosAtivos, 2);
       expect(detalhe.enderecos, hasLength(1));
       expect(detalhe.contatos?.single.cconId, 1, reason: 'contato sem campo preenchido sai');
-      expect(detalhe.lideranca?.map((p) => p.chumNome), ['Padre João', 'Zeca', 'Ana'], reason: 'sem cargo por último');
+      expect(detalhe.lideranca?.map((p) => p.nome), ['Padre João', 'Zeca', 'Ana'], reason: 'sem cargo por último');
 
       repository.erroContatos = HttpServiceException(message: 'erroGeralApi', code: 500);
       final outra = await useCase.detalhe(2);
@@ -564,6 +575,70 @@ void main() {
       expect(repository.solicitados, [(1, null)]);
       expect(find.text('solicitacaoJaEnviada'), findsOneWidget);
       expect(find.byKey(const ValueKey('pedirParaEntrar')), findsOneWidget, reason: 'continua podendo pedir');
+    });
+
+    testWidgets('detalhe: enviar mensagem a uma pessoa da liderança (não a si mesmo)', (tester) async {
+      await montar(tester, criar());
+      await escolher(tester, 'estado', 'DF · Distrito Federal');
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('mensagemLideranca1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mensagemLideranca2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mensagemLideranca3')), findsNothing, reason: 'Ana é o usuário logado');
+
+      await tester.ensureVisible(find.byKey(const ValueKey('mensagemLideranca1')));
+      await tester.tap(find.byKey(const ValueKey('mensagemLideranca1')));
+      await tester.pumpAndSettle();
+      expect(find.text('mensagemLiderancaExplicacao'), findsOneWidget);
+      expect(find.text('Pároco · paróquia Matriz'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('enviarMensagemLideranca')));
+      await tester.pumpAndSettle();
+      expect(find.text('mensagemObrigatoria'), findsOneWidget);
+      expect(repository.mensagens, isEmpty);
+
+      await tester.enterText(find.byKey(const ValueKey('mensagemLideranca')), '  Quero ajudar na pastoral.  ');
+      await tester.tap(find.byKey(const ValueKey('enviarMensagemLideranca')));
+      await tester.pumpAndSettle();
+      expect(repository.mensagens, [(1, 'Quero ajudar na pastoral.')]);
+      expect(find.widgetWithText(SnackBar, 'mensagemLiderancaEnviada'), findsOneWidget);
+    });
+
+    testWidgets('detalhe: erro ao enviar mensagem à liderança aparece em SnackBar', (tester) async {
+      repository.erroMensagem = HttpServiceException(message: 'limiteRequisicoes', code: 429);
+      await montar(tester, criar());
+      await escolher(tester, 'estado', 'DF · Distrito Federal');
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('mensagemLideranca2')));
+      await tester.tap(find.byKey(const ValueKey('mensagemLideranca2')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('mensagemLideranca')), 'Oi');
+      await tester.tap(find.byKey(const ValueKey('enviarMensagemLideranca')));
+      await tester.pumpAndSettle();
+      expect(repository.mensagens, [(2, 'Oi')]);
+      expect(find.widgetWithText(SnackBar, 'limiteRequisicoes'), findsOneWidget);
+    });
+
+    test('mensagem à liderança: validação e quem pode receber', () async {
+      final useCase = criarUseCase();
+      const lider = ComunidadeHumanogramaModel(chumId: 1, comuId: 1, usuaId: 11);
+      expect(useCase.podeEnviarMensagem(lider), isTrue);
+      expect(useCase.podeEnviarMensagem(const ComunidadeHumanogramaModel(chumId: 3, comuId: 1, usuaId: _eu)), isFalse);
+      expect(useCase.podeEnviarMensagem(const ComunidadeHumanogramaModel(comuId: 1, usuaId: 11)), isFalse);
+
+      expect(ComunidadeListaUseCase.validarMensagemLideranca('  '), 'mensagemObrigatoria');
+      expect(
+        ComunidadeListaUseCase.validarMensagemLideranca('x' * (ComunidadeListaUseCase.kMensagemLiderancaMax + 1)),
+        'mensagemMuitoLonga',
+      );
+      final vazia = await useCase.enviarMensagemLideranca(lider, ' ');
+      expect(((vazia as Error).error as HandledException).message, 'mensagemObrigatoria');
+      expect(repository.mensagens, isEmpty);
+      await useCase.enviarMensagemLideranca(lider, ' Olá ');
+      expect(repository.mensagens, [(1, 'Olá')]);
     });
 
     testWidgets('detalhe: seção vazia e seção que falhou têm mensagem própria', (tester) async {

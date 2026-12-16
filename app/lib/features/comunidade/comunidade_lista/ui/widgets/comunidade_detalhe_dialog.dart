@@ -15,6 +15,7 @@ import '../../../comunidade/ui/comunidade_view.dart';
 import '../../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
+import 'mensagem_lideranca_sheet.dart';
 import 'solicitar_entrada_sheet.dart';
 
 /// Detalhe de uma comunidade da tela "Encontrar comunidades", aberto ao tocar no card (no `DialogBottomSheet`, [show]).
@@ -30,6 +31,8 @@ import 'solicitar_entrada_sheet.dart';
 ///     SnackBar (`copiadoAreaTransferencia`).
 /// - Seção que falhou mostra `naoFoiPossivelCarregar`; vazia, a mensagem própria (`nenhumEnderecoCadastrado`,
 ///   `nenhumContatoCadastrado`, `nenhumaLiderancaCadastrada`).
+/// - Liderança: cada pessoa (menos o próprio usuário) tem o botão "Enviar mensagem" ([MensagemLiderancaSheet]); a
+///   API manda por e-mail e nas mensagens do app (`mensagemLiderancaCommand`). Envio e erro em SnackBar.
 ///
 /// - Participação (logo abaixo dos membros, `participacaoCommand`): quem criou ou participa vê a situação; com pedido
 ///   pendente, "Desistir do pedido"; senão "Pedir para entrar" ([SolicitarEntradaSheet], mensagem opcional; o criador
@@ -37,7 +40,7 @@ import 'solicitar_entrada_sheet.dart';
 /// - Com [denunciaViewModel], a ação "Denunciar" ([DenunciaSheet]) ao lado de "Fechar" denuncia o nome da comunidade.
 ///
 /// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca], o
-/// `ContatoCampo.icone` de cada contato e [DenunciaSheet.icone].
+/// `ContatoCampo.icone` de cada contato, [MensagemLiderancaSheet.icone] e [DenunciaSheet.icone].
 class ComunidadeDetalheDialog extends StatefulWidget {
   const ComunidadeDetalheDialog({super.key, required this.viewModel, required this.comunidade, this.denunciaViewModel});
 
@@ -84,6 +87,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     _vm.mapaCommand.addListener(_onAcessar);
     _vm.solicitarCommand.addListener(_onPedido);
     _vm.cancelarCommand.addListener(_onPedido);
+    _vm.mensagemLiderancaCommand.addListener(_onPedido);
     // Depois do primeiro frame: o comando notifica a tela da lista, que está em build quando o dialog abre.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -98,6 +102,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     _vm.mapaCommand.removeListener(_onAcessar);
     _vm.solicitarCommand.removeListener(_onPedido);
     _vm.cancelarCommand.removeListener(_onPedido);
+    _vm.mensagemLiderancaCommand.removeListener(_onPedido);
     super.dispose();
   }
 
@@ -117,12 +122,13 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     }
   }
 
-  /// Pedido para entrar ou desistência: sucesso e erro em SnackBar.
+  /// Pedido para entrar, desistência ou mensagem à liderança: sucesso e erro em SnackBar.
   void _onPedido() {
     if (!mounted) return;
-    for (final (command, sucesso) in [
+    for (final (Command command, sucesso) in [
       (_vm.solicitarCommand, 'solicitacaoEnviada'),
       (_vm.cancelarCommand, 'solicitacaoCancelada'),
+      (_vm.mensagemLiderancaCommand, 'mensagemLiderancaEnviada'),
     ]) {
       if (command.error) {
         final mensagem = ComunidadeView.mensagemErro(command.result);
@@ -169,6 +175,17 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     final mensagem = await SolicitarEntradaSheet.show(context, viewModel: _vm, comuNome: widget.comunidade.comuNome);
     if (mensagem == null || !mounted) return;
     _vm.solicitarCommand.execute((widget.comunidade.comuId, mensagem));
+  }
+
+  Future<void> _enviarMensagem(ComunidadeHumanogramaModel pessoa) async {
+    final texto = await MensagemLiderancaSheet.show(
+      context,
+      viewModel: _vm,
+      pessoa: pessoa,
+      comuNome: widget.comunidade.comuNome,
+    );
+    if (texto == null || !mounted) return;
+    _vm.mensagemLiderancaCommand.execute((pessoa, texto));
   }
 
   /// Situação do usuário na comunidade e a ação possível (pedir, pedir de novo ou desistir).
@@ -257,7 +274,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     final comunidade = widget.comunidade;
 
     return ListenableBuilder(
-      listenable: _vm,
+      listenable: Listenable.merge([_vm, _vm.mensagemLiderancaCommand]),
       builder: (context, _) {
         final detalhe = _vm.detalheDe == comunidade.comuId ? _vm.detalhe : null;
         if (detalhe == null) {
@@ -506,19 +523,35 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   Widget _pessoa(BuildContext context, ComunidadeHumanogramaModel pessoa) {
     final cargo = pessoa.chcaCargo?.trim();
     final textTheme = Theme.of(context).textTheme;
+    final strings = AppLocalizations.of(context);
+    final podeEnviar = _vm.podeEnviarMensagem(pessoa);
     return Padding(
-      padding: const EdgeInsets.only(left: 28, top: 4, bottom: 4),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            if (cargo != null && cargo.isNotEmpty)
+      padding: EdgeInsets.only(left: 28, top: podeEnviar ? 0 : 4, bottom: podeEnviar ? 0 : 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text.rich(
               TextSpan(
-                text: '$cargo: ',
-                style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                children: [
+                  if (cargo != null && cargo.isNotEmpty)
+                    TextSpan(
+                      text: '$cargo: ',
+                      style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  TextSpan(text: pessoa.nome),
+                ],
               ),
-            TextSpan(text: pessoa.chumNome),
-          ],
-        ),
+            ),
+          ),
+          if (podeEnviar)
+            _botao(
+              MensagemLiderancaSheet.icone,
+              Icons.message_outlined,
+              strings.translate('enviarMensagem'),
+              _vm.mensagemLiderancaCommand.running ? null : () => _enviarMensagem(pessoa),
+              key: ValueKey('mensagemLideranca${pessoa.chumId}'),
+            ),
+        ],
       ),
     );
   }

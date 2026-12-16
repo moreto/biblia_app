@@ -99,6 +99,20 @@ class ComunidadeListaRepositoryImpl implements ComunidadeListaRepository {
     }
   }
 
+  @override
+  Future<Result<void>> enviarMensagemLideranca(int chumId, String texto) async {
+    try {
+      final response = await DioProvider.of(ApiCore.comunidadeHumanogramaMensagem)
+          .request(verb: Verb.post, body: {'chumId': chumId, 'mensTexto': texto});
+      return switch (response) {
+        Ok() => const Result.ok(null),
+        Error(error: final error) => Result.error(error),
+      };
+    } catch (error) {
+      return Result.error(error is Exception ? error : Exception(error.toString()));
+    }
+  }
+
   /// GET que devolve uma lista de objetos, convertidos por [fromJson]. Item fora do formato devolve
   /// [kFormatoInvalido].
   Future<Result<List<T>>> _lista<T>(
