@@ -14,6 +14,23 @@ abstract final class JsonReader {
     return null;
   }
 
+  /// Decimal opcional (ex.: coluna `numeric`, que a API devolve como texto).
+  static double? decimalOpcional(Map<String, dynamic> json, String camel, String snake) {
+    final valor = _valor(json, camel, snake);
+    if (valor is num) return valor.toDouble();
+    if (valor is String) return double.tryParse(valor);
+    return null;
+  }
+
+  /// Booleano opcional: `true`/`false` ou o texto `"true"`/`"false"`; senão nulo.
+  static bool? booleanoOpcional(Map<String, dynamic> json, String camel, String snake) =>
+      switch (_valor(json, camel, snake)) {
+        final bool valor => valor,
+        'true' => true,
+        'false' => false,
+        _ => null,
+      };
+
   /// Texto obrigatório; lança [FormatException] se ausente.
   static String texto(Map<String, dynamic> json, String camel, String snake) =>
       textoOpcional(json, camel, snake) ?? (throw FormatException('campoInvalido', camel));

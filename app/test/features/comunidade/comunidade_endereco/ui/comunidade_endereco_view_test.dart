@@ -85,6 +85,9 @@ class _FakeComunidadeEnderecoRepository implements ComunidadeEnderecoRepository 
     PaisModel(paisId: 620, paisIso2: 'PT', paisNome: 'Portugal'),
   ];
 
+  /// Países devolvidos por [paises] (os testes de formato do código postal trocam).
+  List<PaisModel> paisesLista = paisesFake;
+
   /// Países pedidos em [estados], na ordem.
   final estadosDoPais = <int>[];
   int chamadasPaises = 0;
@@ -92,7 +95,7 @@ class _FakeComunidadeEnderecoRepository implements ComunidadeEnderecoRepository 
   @override
   Future<Result<List<PaisModel>>> paises() async {
     chamadasPaises++;
-    return const Result.ok(paisesFake);
+    return Result.ok(paisesLista);
   }
 
   @override
@@ -384,25 +387,182 @@ void main() {
       expect(ComunidadeEnderecoUseCase.uriMapa(sp)!.queryParameters['query'], 'R, Brazil');
     });
 
-    test('validar: número só com dígitos (até 9) e tamanhos das colunas', () {
+    test('validar: número em texto (até 20) e tamanhos das colunas', () {
       final useCase = criarUseCase();
-      ComunidadeEnderecoModel endereco({String? numero, String logradouro = 'Rua', String? bairro}) =>
-          ComunidadeEnderecoModel(
-            comuId: 1,
-            cendCep: '01001000',
-            cendLogradouro: logradouro,
-            cendNumero: numero,
-            cendBairro: bairro,
-            muniId: 1,
-          );
+      ComunidadeEnderecoModel endereco({
+        String? numero,
+        String logradouro = 'Rua',
+        String? bairro,
+        String? cidade,
+        String? estado,
+      }) => ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: '01001000',
+        cendLogradouro: logradouro,
+        cendNumero: numero,
+        cendBairro: bairro,
+        muniId: cidade == null ? 1 : null,
+        cendCidade: cidade,
+        cendEstado: estado,
+      );
 
-      expect(useCase.validar(endereco(numero: ' 10 ')), isNull);
-      expect(useCase.validar(endereco(numero: '  ')), isNull);
-      expect(useCase.validar(endereco(numero: 'S/N')), 'numeroInvalido');
-      expect(useCase.validar(endereco(numero: '1234567890')), 'numeroInvalido');
+      for (final numero in [' 10 ', '  ', 'S/N', '123-A', 'Km 12', '3-2-1', '1' * 20]) {
+        expect(useCase.validar(endereco(numero: numero)), isNull, reason: numero);
+      }
+      expect(useCase.validar(endereco(numero: '1' * 21)), 'numeroInvalido');
       expect(useCase.validar(endereco(logradouro: 'a' * 257)), 'dadosInvalidos');
-      expect(useCase.validar(endereco(bairro: 'b' * 61)), 'dadosInvalidos');
-      expect(useCase.validar(endereco(bairro: 'b' * 60)), isNull);
+      expect(useCase.validar(endereco(bairro: 'b' * 101)), 'dadosInvalidos');
+      expect(useCase.validar(endereco(bairro: 'b' * 100)), isNull);
+      expect(useCase.validar(endereco(cidade: 'c' * 151)), 'dadosInvalidos');
+      expect(useCase.validar(endereco(cidade: 'c', estado: 'e' * 101)), 'dadosInvalidos');
+    });
+
+    test('validar: cidade da lista ou digitada', () {
+      final useCase = criarUseCase();
+      ComunidadeEnderecoModel endereco({int? muniId, String? cidade}) => ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: '01001000',
+        cendLogradouro: 'Rua',
+        muniId: muniId,
+        cendCidade: cidade,
+      );
+
+      expect(useCase.validar(endereco(muniId: 1)), isNull);
+      expect(useCase.validar(endereco(cidade: 'Vila Nova')), isNull, reason: 'cidade fora da lista');
+      expect(useCase.validar(endereco()), 'municipioObrigatorio');
+      expect(useCase.validar(endereco(cidade: '  ')), 'municipioObrigatorio');
+    });
+
+    test('validar: código postal no formato e na obrigatoriedade do país (lista de países)', () async {
+      repository.paisesLista = const [
+        PaisModel(paisId: 76, paisIso2: 'BR', paisNome: 'Brasil', cepRegex: r'\d{5}-?\d{3}', cepObrigatorio: true),
+        PaisModel(
+          paisId: 840,
+          paisIso2: 'US',
+          paisNome: 'EUA',
+          cepRegex: r'(\d{5})(?:[ \-](\d{4}))?',
+          cepObrigatorio: true,
+        ),
+        PaisModel(paisId: 826, paisIso2: 'GB', paisNome: 'Reino Unido', cepRegex: r'[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}'),
+        PaisModel(paisId: 784, paisIso2: 'AE', paisNome: 'Emirados'),
+      ];
+      final useCase = criarUseCase();
+      await useCase.paises();
+      ComunidadeEnderecoModel endereco(int paisId, String iso2, String cep) => ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: cep,
+        cendLogradouro: 'Rua',
+        cendCidade: 'Cidade',
+        paisId: paisId,
+        paisIso2: iso2,
+      );
+
+      expect(useCase.validar(endereco(840, 'US', '')), 'codigoPostalObrigatorio');
+      expect(useCase.validar(endereco(840, 'US', '45501-1234')), isNull);
+      expect(useCase.validar(endereco(840, 'US', '4550')), 'codigoPostalInvalido');
+      expect(useCase.validar(endereco(826, 'GB', '')), isNull, reason: 'opcional no Reino Unido');
+      expect(useCase.validar(endereco(826, 'GB', 'sw1a 1aa')), isNull, reason: 'sem diferenciar maiúsculas');
+      expect(useCase.validar(endereco(826, 'GB', '12345')), 'codigoPostalInvalido');
+      expect(useCase.validar(endereco(784, 'AE', 'AB-12')), isNull, reason: 'sem formato: regra geral');
+      expect(useCase.validar(endereco(784, 'AE', '12/34')), 'codigoPostalInvalido');
+      expect(useCase.validar(endereco(76, 'BR', '0100100')), 'cepInvalido');
+    });
+
+    test('codigoPostalValido: formato inválido no Dart usa a regra geral', () {
+      expect(ComunidadeEnderecoUseCase.codigoPostalValido('AB 12', '(['), isTrue);
+      expect(ComunidadeEnderecoUseCase.codigoPostalValido('AB/12', '(['), isFalse);
+    });
+
+    test('salvar: cidade da lista descarta cidade e estado digitados; digitada vai com o país e o estado', () async {
+      final useCase = criarUseCase();
+      await useCase.salvar(
+        const ComunidadeEnderecoModel(
+          comuId: 1,
+          cendCep: '01001000',
+          cendLogradouro: 'Rua',
+          muniId: 3550308,
+          estaId: 35,
+          cendCidade: 'X',
+          cendEstado: 'Y',
+          paisId: 76,
+        ),
+      );
+      await useCase.salvar(
+        const ComunidadeEnderecoModel(
+          comuId: 1,
+          cendCep: 'ab-1',
+          cendLogradouro: 'Main St',
+          cendNumero: ' 742-B ',
+          cendCidade: ' Springfield ',
+          cendEstado: ' Ohio ',
+          paisId: 840,
+          paisIso2: 'US',
+          cendLatitude: 39.9,
+          cendLongitude: -83.8,
+        ),
+      );
+
+      final daLista = repository.gravados[0].$2;
+      expect((daLista.muniId, daLista.estaId, daLista.cendCidade, daLista.cendEstado), (3550308, 35, null, null));
+      final digitada = repository.gravados[1].$2;
+      expect(
+        (digitada.muniId, digitada.cendCidade, digitada.cendEstado, digitada.cendNumero, digitada.cendCep),
+        (null, 'Springfield', 'Ohio', '742-B', 'AB-1'),
+      );
+      expect(digitada.toJson(), containsPair('paisId', 840));
+      expect((digitada.cendLatitude, digitada.cendLongitude), (39.9, -83.8));
+      expect(digitada.toJson().containsKey('muniId'), isTrue);
+    });
+
+    test('cidade e estado digitados aparecem na linha do local; coordenadas abrem o mapa no ponto', () {
+      const endereco = ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: '',
+        cendLogradouro: 'Main St',
+        cendCidade: 'Springfield',
+        cendEstado: 'Ohio',
+        paisIso2: 'US',
+        paisNome: 'EUA',
+        cendLatitude: 39.92,
+        cendLongitude: -83.81,
+      );
+      expect(ComunidadeEnderecoUseCase.linhaLocal(endereco), 'Springfield - Ohio · EUA');
+      expect(ComunidadeEnderecoUseCase.uriMapa(endereco)!.queryParameters['query'], '39.92,-83.81');
+      const estadoDigitadoNoBrasil = ComunidadeEnderecoModel(
+        comuId: 1,
+        cendCep: '',
+        cendLogradouro: 'R',
+        cendCidade: 'Vila',
+        cendEstado: 'Bahia',
+        paisIso2: 'BR',
+      );
+      expect(ComunidadeEnderecoUseCase.linhaLocal(estadoDigitadoNoBrasil), 'Vila - Bahia');
+    });
+
+    test('fromJson: muniId nulo, cidade em texto e coordenadas (numeric chega como texto)', () {
+      final endereco = ComunidadeEnderecoModel.fromJson({
+        'cendId': 1,
+        'comuId': 2,
+        'cendLogradouro': 'Main St',
+        'cendNumero': 'S/N',
+        'muniId': null,
+        'cendCidade': 'Springfield',
+        'cendLatitude': '39.920000',
+        'cendLongitude': -83.81,
+      });
+      expect(
+        (endereco.muniId, endereco.cendCidade, endereco.cendNumero, endereco.cendLatitude, endereco.cendLongitude),
+        (null, 'Springfield', 'S/N', 39.92, -83.81),
+      );
+      final pais = PaisModel.fromJson({
+        'paisId': '840',
+        'paisIso2': 'US',
+        'paisNome': 'EUA',
+        'paisCepRegex': r'\d{5}',
+        'paisCepObrigatorio': true,
+      });
+      expect((pais.cepRegex, pais.cepObrigatorio), (r'\d{5}', true));
+      expect(PaisModel.fromJson({'paisId': 76, 'paisIso2': 'BR', 'paisNome': 'Brasil'}).cepObrigatorio, isFalse);
     });
 
     test(

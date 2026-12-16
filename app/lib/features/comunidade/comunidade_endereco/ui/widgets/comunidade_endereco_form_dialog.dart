@@ -13,13 +13,15 @@ import '../../use_case/comunidade_endereco_usecase.dart' show ComunidadeEndereco
 import '../comunidade_endereco_view.dart';
 
 /// Formulário de inclusão/alteração do endereço da comunidade [comuId] ([comunidadeNome] aparece no topo):
-/// país, CEP, logradouro, número (só dígitos), complemento, bairro, estado e município, com os tamanhos de [limites].
+/// país, CEP, logradouro, número (texto: "123-A", "S/N"), complemento, bairro, estado e cidade, com os tamanhos de
+/// [limites].
 ///
 /// Países, estados e municípios vêm de [paises], [estados] e [municipios] (do viewmodel, com cache no use case). O
 /// país vem primeiro: o do endereço ou, na inclusão, o primeiro da lista (os preferidos vêm no topo, ex.: Brasil);
 /// trocar o país carrega os estados dele e limpa estado e município; os municípios são carregados ao escolher o
-/// estado. No Brasil o campo é o CEP (só dígitos, 8); nos demais países, o código postal (letras, dígitos, espaço e
-/// hífen, opcional). Ao salvar, [validar] (regra do use case) devolve a chave do problema, mostrada no formulário;
+/// estado. A cidade que não está na lista é digitada ("Outra cidade", última opção); sem estados no país, estado e
+/// cidade são digitados; sem cidades no estado, a cidade. No Brasil o campo é o CEP (só dígitos, 8); nos demais
+/// países, o código postal (letras, dígitos, espaço e hífen; formato e obrigatoriedade do país). Ao salvar, [validar] (regra do use case) devolve a chave do problema, mostrada no formulário;
 /// sem problema, retorna o [ComunidadeEnderecoModel] preenchido (com o país). `null` quando cancelado.
 class ComunidadeEnderecoFormDialog extends StatefulWidget {
   const ComunidadeEnderecoFormDialog({
@@ -86,6 +88,11 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
   late final _numero = TextEditingController(text: widget.endereco?.cendNumero);
   late final _complemento = TextEditingController(text: widget.endereco?.cendComplemento);
   late final _bairro = TextEditingController(text: widget.endereco?.cendBairro);
+  late final _cidade = TextEditingController(text: widget.endereco?.cendCidade);
+  late final _estado = TextEditingController(text: widget.endereco?.cendEstado);
+
+  /// Opção "Outra cidade" da lista de cidades (a cidade é digitada).
+  static const _kOutraCidade = -1;
 
   List<PaisModel>? _paises;
   List<EstadoModel>? _estados;
@@ -93,6 +100,9 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
   late int? _paisId = widget.endereco?.paisId;
   late int? _estaId = widget.endereco?.estaId;
   late int? _muniId = widget.endereco?.muniId;
+
+  /// A cidade é digitada ("Outra cidade"): endereço gravado sem município da lista.
+  late bool _cidadeDigitada = widget.endereco != null && widget.endereco?.muniId == null;
   bool _carregandoMunicipios = false;
   String? _erro;
 
@@ -136,7 +146,12 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
   void _selecionarPais(int paisId) {
     if (paisId == _paisId) return;
     final eraBrasil = _brasil;
-    setState(() => _paisId = paisId);
+    setState(() {
+      _paisId = paisId;
+      _cidadeDigitada = false;
+    });
+    _cidade.clear();
+    _estado.clear();
     // O CEP do Brasil e o código postal têm formatos diferentes: ao trocar entre eles, o campo começa vazio.
     if (eraBrasil != _brasil) _cep.clear();
     _carregarEstados(paisId);
@@ -144,7 +159,7 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
 
   @override
   void dispose() {
-    for (final controller in [_cep, _logradouro, _numero, _complemento, _bairro]) {
+    for (final controller in [_cep, _logradouro, _numero, _complemento, _bairro, _cidade, _estado]) {
       controller.dispose();
     }
     super.dispose();
@@ -201,7 +216,19 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
     });
   }
 
+  /// O país não tem estados na lista: estado e cidade são digitados.
+  bool get _semEstados => _estados?.isEmpty ?? false;
+
+  /// A cidade é digitada: "Outra cidade", país sem estados ou estado sem cidades na lista.
+  bool get _digitarCidade => _cidadeDigitada || _semEstados || (_estaId != null && (_municipios?.isEmpty ?? false));
+
+  void _selecionarCidade(int? muniId) => setState(() {
+    _cidadeDigitada = muniId == _kOutraCidade;
+    _muniId = _cidadeDigitada ? null : muniId;
+  });
+
   void _confirmar() {
+    final digitada = _digitarCidade;
     final endereco = ComunidadeEnderecoModel(
       cendId: widget.endereco?.cendId,
       comuId: widget.comuId,
@@ -210,7 +237,12 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
       cendNumero: _numero.text,
       cendComplemento: _complemento.text,
       cendBairro: _bairro.text,
-      muniId: _muniId ?? 0,
+      muniId: digitada ? null : _muniId,
+      cendCidade: digitada ? _cidade.text : null,
+      estaId: _semEstados ? null : _estaId,
+      cendEstado: _semEstados ? _estado.text : null,
+      cendLatitude: widget.endereco?.cendLatitude,
+      cendLongitude: widget.endereco?.cendLongitude,
       paisId: _pais?.paisId,
       paisIso2: _pais?.paisIso2,
       paisNome: _pais?.paisNome,
@@ -287,47 +319,44 @@ class _ComunidadeEnderecoFormDialogState extends State<ComunidadeEnderecoFormDia
         _campo(_logradouro, 'logradouro', maxLength: widget.limites.logradouro),
         Row(
           children: [
-            SizedBox(
-              width: 110,
-              child: _campo(
-                _numero,
-                'numero',
-                teclado: TextInputType.number,
-                formatadores: [FilteringTextInputFormatter.digitsOnly],
-                maxLength: widget.limites.numero,
-              ),
-            ),
+            SizedBox(width: 110, child: _campo(_numero, 'numero', maxLength: widget.limites.numero)),
             const SizedBox(width: 12),
             Expanded(child: _campo(_complemento, 'complemento', maxLength: widget.limites.complemento)),
           ],
         ),
         _campo(_bairro, 'bairro', maxLength: widget.limites.bairro),
-        CampoLista<int?>(
-          rotulo: strings.translate('estado'),
-          valor: _estaId,
-          opcoes: [
-            for (final estado in estados ?? const <EstadoModel>[])
-              OpcaoLista(estado.estaId, ComunidadeEnderecoUseCase.rotuloEstado(estado, brasil: brasil)),
-          ],
-          onChanged: estados == null ? null : (estaId) => estaId == null ? null : _carregarMunicipios(estaId),
-        ),
-        CampoLista<int?>(
-          rotulo: strings.translate('municipio'),
-          valor: _muniId,
-          decoration: InputDecoration(
-            suffixIcon: _carregandoMunicipios
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                  )
-                : null,
+        if (_semEstados)
+          _campo(_estado, 'estado', maxLength: widget.limites.estado)
+        else
+          CampoLista<int?>(
+            rotulo: strings.translate('estado'),
+            valor: _estaId,
+            opcoes: [
+              for (final estado in estados ?? const <EstadoModel>[])
+                OpcaoLista(estado.estaId, ComunidadeEnderecoUseCase.rotuloEstado(estado, brasil: brasil)),
+            ],
+            onChanged: estados == null ? null : (estaId) => estaId == null ? null : _carregarMunicipios(estaId),
           ),
-          opcoes: [
-            for (final municipio in municipios ?? const <MunicipioModel>[])
-              OpcaoLista(municipio.muniId, municipio.muniNome),
-          ],
-          onChanged: municipios == null || municipios.isEmpty ? null : (muniId) => setState(() => _muniId = muniId),
-        ),
+        if (!_semEstados && (municipios?.isNotEmpty ?? true))
+          CampoLista<int?>(
+            rotulo: strings.translate('municipio'),
+            valor: _cidadeDigitada ? _kOutraCidade : _muniId,
+            decoration: InputDecoration(
+              suffixIcon: _carregandoMunicipios
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  : null,
+            ),
+            opcoes: [
+              for (final municipio in municipios ?? const <MunicipioModel>[])
+                OpcaoLista(municipio.muniId, municipio.muniNome),
+              if (municipios != null) OpcaoLista(_kOutraCidade, strings.translate('outraCidade')),
+            ],
+            onChanged: municipios == null ? null : _selecionarCidade,
+          ),
+        if (_digitarCidade) _campo(_cidade, 'cidade', maxLength: widget.limites.cidade),
         if (erro != null) Text(strings.translate(erro), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ],
     );

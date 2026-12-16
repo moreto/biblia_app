@@ -15,19 +15,31 @@ import '../repository/comunidade_endereco_repository.dart';
 ///   a seleção ([selecionada]) mantém a atual se ela ainda existir, senão a primeira;
 /// - os endereços da comunidade vêm de `/v1/comunidade-endereco/:comuId`, na ordem da API; 404
 ///   `registroNaoEncontrado` vira lista vazia;
-/// - gravação ([salvar]): comunidade, logradouro e município obrigatórios ([validar]); o CEP depende do país do
-///   endereço ([doBrasil]): no Brasil, obrigatório com 8 dígitos (gravado só com os dígitos); nos demais, o código
-///   postal é opcional, com letras, dígitos, espaço e hífen, até [EnderecoLimites.codigoPostal] (gravado em
-///   maiúsculas). Número opcional, só com dígitos (`cend_numero` é inteiro no banco); tamanhos máximos em [limites]
-///   (colunas de `biblia.comunidade_endereco`); textos sem espaços nas pontas e opcionais em branco viram nulos; sem
-///   `cendId` inclui, com `cendId` altera; exclusão ([excluir]) pelo `cendId`;
+/// - gravação ([salvar]), no padrão internacional (UPU S42 / ISO 19160): comunidade, logradouro e cidade
+///   obrigatórios ([validar]); a cidade é a da lista (`muniId`) ou digitada (`cendCidade`, quando não está na lista,
+///   com o estado da lista ou digitado). O código postal depende do país do endereço ([doBrasil]): no Brasil, CEP
+///   obrigatório com 8 dígitos (gravado só com os dígitos); nos demais, no formato do país ([PaisModel.cepRegex]; sem
+///   formato, letras, dígitos, espaço e hífen), até [EnderecoLimites.codigoPostal], obrigatório se
+///   [PaisModel.cepObrigatorio] (gravado em maiúsculas). Número opcional, em texto ("123-A", "S/N"); tamanhos máximos
+///   em [limites] (colunas de `biblia.comunidade_endereco`); textos sem espaços nas pontas e opcionais em branco viram
+///   nulos; sem `cendId` inclui, com `cendId` altera; exclusão ([excluir]) pelo `cendId`;
 /// - países, estados e municípios do formulário ficam em cache (estados por país, municípios por estado); o país vem
 ///   antes do estado;
 /// - textos do card: [linhaPrincipal], [linhaLocal] (com o país, se não for o Brasil; fora do Brasil, o estado pelo
 ///   nome: [estadoExibicao]), [cepExibicao] e [rotuloCep]; nas listas, [rotuloEstado];
-/// - [uriMapa] (busca do endereço no mapa, com o país), aberto fora do app por [abrirMapa].
+/// - [uriMapa] (as coordenadas do endereço, se houver; senão a busca do endereço, com o país), aberto fora do app
+///   por [abrirMapa].
 /// Tamanhos máximos dos campos do endereço.
-typedef EnderecoLimites = ({int cep, int codigoPostal, int logradouro, int numero, int complemento, int bairro});
+typedef EnderecoLimites = ({
+  int cep,
+  int codigoPostal,
+  int logradouro,
+  int numero,
+  int complemento,
+  int bairro,
+  int cidade,
+  int estado,
+});
 
 class ComunidadeEnderecoUseCase {
   ComunidadeEnderecoUseCase({
@@ -44,14 +56,16 @@ class ComunidadeEnderecoUseCase {
   final ComunidadeEnderecoRepository comunidadeEnderecoRepository;
 
   /// Limites das colunas de `biblia.comunidade_endereco`: CEP do Brasil com 8 dígitos e código postal de outro país
-  /// até 12 (`cend_cep`); o número (`integer`) vai até 9 dígitos.
+  /// até 12 (`cend_cep`).
   static const EnderecoLimites limites = (
     cep: 8,
     codigoPostal: 12,
     logradouro: 256,
-    numero: 9,
+    numero: 20,
     complemento: 256,
-    bairro: 60,
+    bairro: 100,
+    cidade: 150,
+    estado: 100,
   );
 
   /// Comunidades do usuário logado (mesmas regras da aba "Minhas comunidades").
@@ -110,32 +124,59 @@ class ComunidadeEnderecoUseCase {
     return result;
   }
 
-  /// Chave de tradução do primeiro problema do [endereco] a gravar; nula se ele pode ser gravado.
+  /// País [paisId] da lista em cache ([paises]); nulo se ela ainda não foi carregada ou não tem o país.
+  PaisModel? _pais(int? paisId) => _paises?.where((p) => p.paisId == paisId).firstOrNull;
+
+  /// Chave de tradução do primeiro problema do [endereco] a gravar; nula se ele pode ser gravado. O formato do código
+  /// postal é o do país do endereço (da lista de [paises]).
   String? validar(ComunidadeEnderecoModel endereco) {
     if (endereco.comuId < 1) return 'comunidadeObrigatoria';
+    final pais = _pais(endereco.paisId);
     if (doBrasil(endereco.paisIso2)) {
       if (_digitos(endereco.cendCep).length != limites.cep) return 'cepInvalido';
     } else {
       final codigo = endereco.cendCep.trim();
-      if (codigo.length > limites.codigoPostal || !_codigoPostal.hasMatch(codigo)) return 'codigoPostalInvalido';
+      if (codigo.isEmpty) {
+        if (pais?.cepObrigatorio ?? false) return 'codigoPostalObrigatorio';
+      } else if (codigo.length > limites.codigoPostal || !codigoPostalValido(codigo, pais?.cepRegex)) {
+        return 'codigoPostalInvalido';
+      }
     }
     if (endereco.cendLogradouro.trim().isEmpty) return 'logradouroObrigatorio';
-    final numero = endereco.cendNumero?.trim() ?? '';
-    if (numero.isNotEmpty && (numero.length > limites.numero || _digitos(numero) != numero)) return 'numeroInvalido';
-    if (endereco.muniId < 1) return 'municipioObrigatorio';
+    if ((endereco.cendNumero?.trim().length ?? 0) > limites.numero) return 'numeroInvalido';
+    if (!_cidadeDaLista(endereco) && _texto(endereco.cendCidade) == null) return 'municipioObrigatorio';
     if (endereco.cendLogradouro.trim().length > limites.logradouro ||
         (endereco.cendComplemento?.trim().length ?? 0) > limites.complemento ||
-        (endereco.cendBairro?.trim().length ?? 0) > limites.bairro) {
+        (endereco.cendBairro?.trim().length ?? 0) > limites.bairro ||
+        (endereco.cendCidade?.trim().length ?? 0) > limites.cidade ||
+        (endereco.cendEstado?.trim().length ?? 0) > limites.estado) {
       return 'dadosInvalidos';
     }
     return null;
   }
 
-  /// Inclui (sem `cendId`) ou altera o [endereco], depois de [validar].
+  /// O código postal [codigo] (não vazio) segue o formato [regex] do país (texto inteiro, sem diferenciar
+  /// maiúsculas); sem formato (ou formato inválido), letras, dígitos, espaço e hífen.
+  static bool codigoPostalValido(String codigo, String? regex) {
+    if (regex != null && regex.isNotEmpty) {
+      try {
+        return RegExp('^(?:$regex)\$', caseSensitive: false).hasMatch(codigo);
+      } on FormatException {
+        // formato que o Dart não entende: vale a regra geral
+      }
+    }
+    return _codigoPostal.hasMatch(codigo);
+  }
+
+  static bool _cidadeDaLista(ComunidadeEnderecoModel endereco) => (endereco.muniId ?? 0) > 0;
+
+  /// Inclui (sem `cendId`) ou altera o [endereco], depois de [validar]. Com a cidade da lista, cidade e estado
+  /// digitados são descartados; com o estado da lista, o estado digitado.
   Future<Result<ComunidadeEnderecoModel>> salvar(ComunidadeEnderecoModel endereco) async {
     final erro = validar(endereco);
     if (erro != null) return Result.error(HandledException(message: erro));
 
+    final daLista = _cidadeDaLista(endereco);
     final registro = ComunidadeEnderecoModel(
       cendId: endereco.cendId,
       comuId: endereco.comuId,
@@ -144,9 +185,14 @@ class ComunidadeEnderecoUseCase {
       cendNumero: _texto(endereco.cendNumero),
       cendComplemento: _texto(endereco.cendComplemento),
       cendBairro: _texto(endereco.cendBairro),
-      muniId: endereco.muniId,
+      muniId: daLista ? endereco.muniId : null,
+      cendCidade: daLista ? null : _texto(endereco.cendCidade),
+      estaId: endereco.estaId,
+      cendEstado: daLista || endereco.estaId != null ? null : _texto(endereco.cendEstado),
       paisId: endereco.paisId,
       paisIso2: endereco.paisIso2,
+      cendLatitude: endereco.cendLatitude,
+      cendLongitude: endereco.cendLongitude,
     );
     return registro.cendId == null
         ? comunidadeEnderecoRepository.incluir(registro)
@@ -170,8 +216,12 @@ class ComunidadeEnderecoUseCase {
   /// "Bairro · Município - UF", só com o que houver, e " · País" se o endereço não for do Brasil; nula se nada.
   static String? linhaLocal(ComunidadeEnderecoModel endereco) => local(
     bairro: endereco.cendBairro,
-    municipio: endereco.muniNome,
-    estado: estadoExibicao(endereco.paisIso2, sigla: endereco.estaSigla, nome: endereco.estaNome),
+    municipio: endereco.muniNome ?? endereco.cendCidade,
+    estado: estadoExibicao(
+      endereco.paisIso2,
+      sigla: endereco.estaSigla,
+      nome: endereco.estaNome ?? endereco.cendEstado,
+    ),
     paisIso2: endereco.paisIso2,
     paisNome: endereco.paisNome,
   );
@@ -184,9 +234,10 @@ class ComunidadeEnderecoUseCase {
     return partes.isEmpty ? null : partes.join(' · ');
   }
 
-  /// Estado para exibir: a UF no Brasil; nos demais países o nome (a sigla é um código do GeoNames, como "55").
+  /// Estado para exibir: a UF no Brasil (o nome, se o estado foi digitado); nos demais países o nome (a sigla é um
+  /// código do GeoNames, como "55").
   static String? estadoExibicao(String? paisIso2, {String? sigla, String? nome}) =>
-      doBrasil(paisIso2) ? _texto(sigla) : (_texto(nome) ?? _texto(sigla));
+      doBrasil(paisIso2) ? (_texto(sigla) ?? _texto(nome)) : (_texto(nome) ?? _texto(sigla));
 
   /// Rótulo do estado numa lista: "UF · Nome" no Brasil; só o nome nos demais países.
   static String rotuloEstado(EstadoModel estado, {required bool brasil}) =>
@@ -205,10 +256,14 @@ class ComunidadeEnderecoUseCase {
     return doBrasil(endereco.paisIso2) ? cepFormatado(cep) : cep;
   }
 
-  /// Busca do endereço no mapa (Google Maps; abre o app de mapas ou o navegador): "principal, bairro, município -
-  /// UF, CEP, país" (no Brasil, o nome do país vem no fim; nos demais, já está na linha do local). Nulo se o
-  /// endereço não tem logradouro.
+  /// Endereço no mapa (Google Maps; abre o app de mapas ou o navegador): as coordenadas, se houver; senão a busca
+  /// "principal, bairro, município - UF, CEP, país" (no Brasil, o nome do país vem no fim; nos demais, já está na
+  /// linha do local). Nulo se o endereço não tem coordenadas nem logradouro.
   static Uri? uriMapa(ComunidadeEnderecoModel endereco) {
+    final (latitude, longitude) = (endereco.cendLatitude, endereco.cendLongitude);
+    if (latitude != null && longitude != null) {
+      return Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$latitude,$longitude'});
+    }
     if (_texto(endereco.cendLogradouro) == null) return null;
     final pais = doBrasil(endereco.paisIso2) ? (_texto(endereco.paisNome) ?? 'Brasil') : null;
     final busca = [enderecoCompleto(endereco), ?pais].join(', ');

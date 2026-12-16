@@ -38,7 +38,7 @@ class ComunidadeLocalModel {
   final String? cdenNome;
   final String? cendLogradouro;
 
-  /// Número do endereço (inteiro no banco; lido como texto).
+  /// Número do endereço, em texto ("123-A", "S/N").
   final String? cendNumero;
   final String? cendComplemento;
   final String? cendBairro;

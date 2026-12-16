@@ -783,6 +783,38 @@ void main() {
       expect((gravado.muniId, gravado.cendCep, gravado.paisIso2), (10000000, '', 'PT'), reason: 'sem código postal');
     });
 
+    testWidgets('"Novo endereço": "Outra cidade" grava a cidade digitada, com o estado e o país', (tester) async {
+      final enderecos = _FakeComunidadeEnderecoRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])), enderecos: enderecos);
+      await abrirAba(tester, 'enderecos');
+
+      await tester.tap(find.byTooltip('novoEndereco'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'cep'), '01310100');
+      await tester.enterText(find.widgetWithText(TextField, 'logradouro'), 'Rua Nova');
+      await tester.enterText(find.widgetWithText(TextField, 'numero'), 'S/N');
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'estado'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SP · São Paulo').last);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'cidade'), findsNothing, reason: 'a cidade vem da lista');
+
+      await tester.tap(find.widgetWithText(CampoLista<int?>, 'municipio'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('outraCidade').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'cidade'), 'Vila Nova');
+      await tester.ensureVisible(find.text('salvar'));
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+
+      final gravado = enderecos.gravados.single;
+      expect(
+        (gravado.muniId, gravado.cendCidade, gravado.estaId, gravado.paisId, gravado.cendNumero),
+        (null, 'Vila Nova', 35, 76, 'S/N'),
+      );
+    });
+
     testWidgets('excluir endereço pelo menu do card pede confirmação e remove', (tester) async {
       final enderecos = _FakeComunidadeEnderecoRepository();
       await montar(tester, criar(_FakeComunidadeRepository([_matriz])), enderecos: enderecos);
