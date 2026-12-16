@@ -69,10 +69,13 @@ class BibliaRouter {
           bibliaLeituraUseCase: BibliaLeituraUseCase(
             bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
             versaoPreferencia: locator<AppConfig>(),
+            idiomaPreferencia: locator<AppConfig>(),
             ultimoCapituloPreferencia: locator<AppConfig>(),
             leituraPreferencia: locator<AppConfig>(),
             brilhoTela: const BrilhoTelaAparelho(),
-            dicionarioUseCase: DicionarioUseCase(dicionarioRepository: locator<DicionarioRepository>()),
+            dicionarioUseCase: DicionarioUseCase(
+              dicionarioRepository: locator<DicionarioRepository>(),
+            ),
             narracaoVoz: NarracaoVozAparelho(),
             marcaTextoArmazenamento: locator<MarcaTextoArmazenamento>(),
             anotacaoArmazenamento: locator<AnotacaoArmazenamento>(),
@@ -83,7 +86,8 @@ class BibliaRouter {
             comSessao: () => AuthSession.instance.isLogged,
           ),
           versiculoIndicacaoUseCase: VersiculoIndicacaoUseCase(
-            versiculoIndicacaoRepository: locator<VersiculoIndicacaoRepository>(),
+            versiculoIndicacaoRepository:
+                locator<VersiculoIndicacaoRepository>(),
             usuarioLogado: () => acessoOffline.usuaId,
           ),
           versiculoReacaoUseCase: VersiculoReacaoUseCase(
@@ -91,7 +95,8 @@ class BibliaRouter {
             usuarioLogado: () => acessoOffline.usuaId,
           ),
           versiculoIndicacaoUsuarioUseCase: VersiculoIndicacaoUsuarioUseCase(
-            versiculoIndicacaoUsuarioRepository: locator<VersiculoIndicacaoUsuarioRepository>(),
+            versiculoIndicacaoUsuarioRepository:
+                locator<VersiculoIndicacaoUsuarioRepository>(),
           ),
           leituraOfflineUseCase: LeituraOfflineUseCase(
             leituraOfflineRepository: locator<LeituraOfflineRepository>(),
@@ -108,7 +113,8 @@ class BibliaRouter {
     GoRoute(
       path: Routes.configuracoesLeitura,
       // Abre por cima da leitura, com o viewmodel dela no `extra`; sem ele (link direto), vai para a leitura.
-      redirect: (context, state) => state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
+      redirect: (context, state) =>
+          state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
       builder: (context, state) => ConfiguracaoLeituraView(
         leitura: state.extra! as BibliaLeituraViewmodel,
         viewModel: ConfiguracaoLeituraViewmodel(
@@ -121,19 +127,25 @@ class BibliaRouter {
     ),
     GoRoute(
       path: Routes.versaoBiblia,
-      redirect: (context, state) => state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
-      builder: (context, state) => VersaoBibliaView(leitura: state.extra! as BibliaLeituraViewmodel),
+      redirect: (context, state) =>
+          state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
+      builder: (context, state) =>
+          VersaoBibliaView(leitura: state.extra! as BibliaLeituraViewmodel),
     ),
     GoRoute(
       path: Routes.vozNarracao,
-      redirect: (context, state) => state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
-      builder: (context, state) => VozNarracaoView(leitura: state.extra! as BibliaLeituraViewmodel),
+      redirect: (context, state) =>
+          state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
+      builder: (context, state) =>
+          VozNarracaoView(leitura: state.extra! as BibliaLeituraViewmodel),
     ),
     GoRoute(
       path: Routes.renomado,
       builder: (context, state) {
         final viewModel = RenomadoViewmodel(
-          renomadoUseCase: RenomadoUseCase(renomadoRepository: locator<RenomadoRepository>()),
+          renomadoUseCase: RenomadoUseCase(
+            renomadoRepository: locator<RenomadoRepository>(),
+          ),
         );
         return RenomadoView(viewModel: viewModel);
       },
@@ -151,6 +163,7 @@ class BibliaRouter {
             bibliaLeituraUseCase: BibliaLeituraUseCase(
               bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
               versaoPreferencia: locator<AppConfig>(),
+              idiomaPreferencia: locator<AppConfig>(),
             ),
           ),
         );
@@ -178,6 +191,7 @@ class BibliaRouter {
             bibliaLeituraUseCase: BibliaLeituraUseCase(
               bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
               versaoPreferencia: locator<AppConfig>(),
+              idiomaPreferencia: locator<AppConfig>(),
             ),
           ),
         ),
@@ -204,6 +218,7 @@ class BibliaRouter {
             bibliaLeituraUseCase: BibliaLeituraUseCase(
               bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
               versaoPreferencia: locator<AppConfig>(),
+              idiomaPreferencia: locator<AppConfig>(),
             ),
           ),
         ),

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:app/config/anotacao_leitura.dart';
 import 'package:app/config/brilho_tela.dart';
 import 'package:app/config/compartilhamento.dart';
+import 'package:app/config/idioma_preferencia.dart';
 import 'package:app/config/leitura_preferencia.dart';
 import 'package:app/config/marca_texto.dart';
 import 'package:app/config/narracao_voz.dart';
@@ -28,7 +29,12 @@ typedef CapituloRef = ({int livrId, int capiNumero});
 
 /// Progresso de um livro: capítulos completos, capítulos começados, total de capítulos e a fração (0 a 1) de
 /// versículos lidos no livro.
-typedef ProgressoLivro = ({int completos, int emAndamento, int total, double fracao});
+typedef ProgressoLivro = ({
+  int completos,
+  int emAndamento,
+  int total,
+  double fracao,
+});
 
 /// Confirmação mostrada ao usuário depois de marcar ou desmarcar a leitura: [mensagem] é a chave de tradução e
 /// [lido] indica se a ação marcou (true) ou desmarcou (false).
@@ -39,7 +45,12 @@ typedef FeedbackLeitura = ({String mensagem, bool lido});
 /// Viaja na rota como query string (`/biblia-leitura?versaId=1&livrId=43&capiNumero=3&versNumero=16`); [versaId] e
 /// [versNumero] são opcionais.
 class LeituraDestino {
-  const LeituraDestino({this.versaId, required this.livrId, required this.capiNumero, this.versNumero});
+  const LeituraDestino({
+    this.versaId,
+    required this.livrId,
+    required this.capiNumero,
+    this.versNumero,
+  });
 
   final int? versaId;
   final int livrId;
@@ -59,7 +70,8 @@ class LeituraDestino {
   static LeituraDestino? fromQuery(Map<String, String> query) {
     final livrId = int.tryParse(query['livrId'] ?? '');
     final capiNumero = int.tryParse(query['capiNumero'] ?? '');
-    if (livrId == null || capiNumero == null || livrId < 1 || capiNumero < 1) return null;
+    if (livrId == null || capiNumero == null || livrId < 1 || capiNumero < 1)
+      return null;
     return LeituraDestino(
       versaId: int.tryParse(query['versaId'] ?? ''),
       livrId: livrId,
@@ -77,6 +89,8 @@ class LeituraDestino {
 ///   versículo, o progresso do capítulo é recalculado a partir dessas reações;
 /// - o histórico de leitura lista os capítulos do mais recente para o mais antigo;
 /// - o filtro de testamentos mostra o Novo Testamento antes do Antigo;
+/// - as versões oferecidas são as do idioma do app ([idiomaPreferencia], [doIdioma]); se nenhuma for desse idioma,
+///   todas;
 /// - a leitura abre na versão salva em [versaoPreferencia] (a Bíblia Fácil, [versaoPadrao], se não há versão salva ou se a salva não
 ///   existe mais) e cada troca de versão é salva;
 /// - toda marcação (capítulo ou versículo) devolve uma mensagem de confirmação ao usuário ([mensagemCapitulo] e
@@ -107,6 +121,7 @@ class BibliaLeituraUseCase {
   BibliaLeituraUseCase({
     required this.bibliaLeituraRepository,
     this.versaoPreferencia,
+    this.idiomaPreferencia,
     this.ultimoCapituloPreferencia,
     this.leituraPreferencia,
     this.brilhoTela,
@@ -119,7 +134,8 @@ class BibliaLeituraUseCase {
     bool Function()? estaLogado,
     bool Function()? comSessao,
   }) : _estaLogado = estaLogado ?? (() => AuthSession.instance.isLogged),
-       _comSessao = comSessao ?? estaLogado ?? (() => AuthSession.instance.isLogged);
+       _comSessao =
+           comSessao ?? estaLogado ?? (() => AuthSession.instance.isLogged);
 
   final BibliaLeituraRepository bibliaLeituraRepository;
 
@@ -135,6 +151,9 @@ class BibliaLeituraUseCase {
 
   /// Onde a versão escolhida é guardada; nulo não guarda (sempre abre na primeira).
   final VersaoPreferencia? versaoPreferencia;
+
+  /// Idioma do app: as versões oferecidas são só as desse idioma ([versoes]); nulo oferece todas.
+  final IdiomaPreferencia? idiomaPreferencia;
 
   /// Onde o último capítulo aberto é guardado (para "Continuar de onde parou"); nulo não guarda.
   final UltimoCapituloPreferencia? ultimoCapituloPreferencia;
@@ -154,18 +173,35 @@ class BibliaLeituraUseCase {
   bool get marcaTextoDisponivel => marcaTextoArmazenamento != null;
 
   /// Marcações do capítulo [ref] na versão [versaId]; vazia se não houver ou se falhar.
-  Future<List<MarcaTexto>> marcasDoCapitulo(int versaId, CapituloRef ref) async {
+  Future<List<MarcaTexto>> marcasDoCapitulo(
+    int versaId,
+    CapituloRef ref,
+  ) async {
     try {
-      return await marcaTextoArmazenamento?.doCapitulo(versaId, ref.livrId, ref.capiNumero) ?? const [];
+      return await marcaTextoArmazenamento?.doCapitulo(
+            versaId,
+            ref.livrId,
+            ref.capiNumero,
+          ) ??
+          const [];
     } catch (e) {
       Log.print('marcações indisponíveis: $e');
       return const [];
     }
   }
 
-  Future<void> salvarMarcas(int versaId, CapituloRef ref, List<MarcaTexto> marcas) async {
+  Future<void> salvarMarcas(
+    int versaId,
+    CapituloRef ref,
+    List<MarcaTexto> marcas,
+  ) async {
     try {
-      await marcaTextoArmazenamento?.salvarCapitulo(versaId, ref.livrId, ref.capiNumero, marcas);
+      await marcaTextoArmazenamento?.salvarCapitulo(
+        versaId,
+        ref.livrId,
+        ref.capiNumero,
+        marcas,
+      );
     } catch (e) {
       Log.print('marcações não salvas: $e');
     }
@@ -176,12 +212,14 @@ class BibliaLeituraUseCase {
 
   /// Aplica a orientação escolhida para a leitura.
   Future<void> aplicarOrientacao() async {
-    final orientacao = leituraPreferencia?.orientacao ?? OrientacaoLeitura.automatica;
+    final orientacao =
+        leituraPreferencia?.orientacao ?? OrientacaoLeitura.automatica;
     await orientacaoTela?.aplicar(orientacao);
   }
 
   /// Ao sair da leitura, a tela volta a seguir o aparelho.
-  Future<void> soltarOrientacao() async => orientacaoTela?.aplicar(OrientacaoLeitura.automatica);
+  Future<void> soltarOrientacao() async =>
+      orientacaoTela?.aplicar(OrientacaoLeitura.automatica);
 
   /// Ao abrir (ou voltar para) a leitura: aplica a orientação e o brilho guardados. O tema e a fonte da leitura já
   /// valem só nela (a tela os usa ao montar).
@@ -217,18 +255,35 @@ class BibliaLeituraUseCase {
   bool get compartilhamentoDisponivel => compartilhamento != null;
 
   /// Anotações do capítulo [ref] na versão [versaId]; vazia se não houver ou se falhar.
-  Future<List<AnotacaoTrecho>> anotacoesDoCapitulo(int versaId, CapituloRef ref) async {
+  Future<List<AnotacaoTrecho>> anotacoesDoCapitulo(
+    int versaId,
+    CapituloRef ref,
+  ) async {
     try {
-      return await anotacaoArmazenamento?.doCapitulo(versaId, ref.livrId, ref.capiNumero) ?? const [];
+      return await anotacaoArmazenamento?.doCapitulo(
+            versaId,
+            ref.livrId,
+            ref.capiNumero,
+          ) ??
+          const [];
     } catch (e) {
       Log.print('anotações indisponíveis: $e');
       return const [];
     }
   }
 
-  Future<void> salvarAnotacoes(int versaId, CapituloRef ref, List<AnotacaoTrecho> anotacoes) async {
+  Future<void> salvarAnotacoes(
+    int versaId,
+    CapituloRef ref,
+    List<AnotacaoTrecho> anotacoes,
+  ) async {
     try {
-      await anotacaoArmazenamento?.salvarCapitulo(versaId, ref.livrId, ref.capiNumero, anotacoes);
+      await anotacaoArmazenamento?.salvarCapitulo(
+        versaId,
+        ref.livrId,
+        ref.capiNumero,
+        anotacoes,
+      );
     } catch (e) {
       Log.print('anotações não salvas: $e');
     }
@@ -265,19 +320,25 @@ class BibliaLeituraUseCase {
 
   /// Chave da mensagem de erro do nome de tag [nome] (vazio, longo demais ou repetido, sem diferenciar
   /// maiúsculas); nulo se o nome serve. [exceto] é a tag sendo renomeada.
-  static String? validarTag(String nome, List<TagLeitura> tags, {String? exceto}) {
+  static String? validarTag(
+    String nome,
+    List<TagLeitura> tags, {
+    String? exceto,
+  }) {
     final limpo = nome.trim();
     if (limpo.isEmpty) return 'tagNomeVazio';
     if (limpo.length > tamanhoMaximoTag) return 'tagNomeLongo';
     final minusculo = limpo.toLowerCase();
-    if (tags.any((t) => t.id != exceto && t.nome.toLowerCase() == minusculo)) return 'tagRepetida';
+    if (tags.any((t) => t.id != exceto && t.nome.toLowerCase() == minusculo))
+      return 'tagRepetida';
     return null;
   }
 
   /// Cor da anotação [a]: a da primeira tag dela que ainda existe (na ordem em que foram marcadas); nula sem tag.
   static CorTag? corDaAnotacao(AnotacaoTrecho a, List<TagLeitura> tags) {
     for (final id in a.tags) {
-      if (tags.where((t) => t.id == id).firstOrNull case final tag?) return tag.cor;
+      if (tags.where((t) => t.id == id).firstOrNull case final tag?)
+        return tag.cor;
     }
     return null;
   }
@@ -290,23 +351,27 @@ class BibliaLeituraUseCase {
   }
 
   static List<TagLeitura> ordenarTags(List<TagLeitura> tags) =>
-      [...tags]..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+      [...tags]
+        ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
 
   /// Id novo para tag ou anotação.
-  static String novoId(DateTime agora) => agora.microsecondsSinceEpoch.toRadixString(36);
+  static String novoId(DateTime agora) =>
+      agora.microsecondsSinceEpoch.toRadixString(36);
 
   /// Texto enviado ao compartilhar: a [mensagem] (se houver), uma linha em branco e o trecho com a referência.
-  static String textoCompartilhado(String texto, String referencia, {String? mensagem}) {
+  static String textoCompartilhado(
+    String texto,
+    String referencia, {
+    String? mensagem,
+  }) {
     final trecho = '"$texto" ($referencia)';
     final limpa = mensagem?.trim() ?? '';
     return limpa.isEmpty ? trecho : '$limpa\n\n$trecho';
   }
 
   /// Posição da anotação [a] no capítulo ([versiculos]); nula se um dos versículos dela não está no capítulo.
-  static (({int indice, int offset}), ({int indice, int offset}))? posicaoDaAnotacao(
-    AnotacaoTrecho a,
-    List<VersiculoTextoModel> versiculos,
-  ) {
+  static (({int indice, int offset}), ({int indice, int offset}))?
+  posicaoDaAnotacao(AnotacaoTrecho a, List<VersiculoTextoModel> versiculos) {
     final i = versiculos.indexWhere((v) => v.versId == a.versIdInicio);
     final f = versiculos.indexWhere((v) => v.versId == a.versIdFim);
     if (i < 0 || f < i) return null;
@@ -323,7 +388,13 @@ class BibliaLeituraUseCase {
     final vi = versiculos[inicio.indice].versId;
     final vf = versiculos[fim.indice].versId;
     return anotacoes
-        .where((a) => a.versIdInicio == vi && a.inicio == inicio.offset && a.versIdFim == vf && a.fim == fim.offset)
+        .where(
+          (a) =>
+              a.versIdInicio == vi &&
+              a.inicio == inicio.offset &&
+              a.versIdFim == vf &&
+              a.fim == fim.offset,
+        )
         .lastOrNull;
   }
 
@@ -340,9 +411,13 @@ class BibliaLeituraUseCase {
       final posicao = posicaoDaAnotacao(a, versiculos);
       if (posicao == null) continue;
       final (ini, fim) = posicao;
-      final depoisDoInicio = indice > ini.indice || (indice == ini.indice && offset >= ini.offset);
-      final antesDoFim = indice < fim.indice || (indice == fim.indice && offset < fim.offset);
-      if (depoisDoInicio && antesDoFim && (achada == null || a.atualizadaEm.isAfter(achada.atualizadaEm))) {
+      final depoisDoInicio =
+          indice > ini.indice || (indice == ini.indice && offset >= ini.offset);
+      final antesDoFim =
+          indice < fim.indice || (indice == fim.indice && offset < fim.offset);
+      if (depoisDoInicio &&
+          antesDoFim &&
+          (achada == null || a.atualizadaEm.isAfter(achada.atualizadaEm))) {
         achada = a;
       }
     }
@@ -357,7 +432,8 @@ class BibliaLeituraUseCase {
   ) => [
     for (final a in anotacoes)
       if (posicaoDaAnotacao(a, versiculos) case (final ini, final fim)?)
-        if (_trechoNoVersiculo(versiculos, indice, ini, fim) case final t?) (inicio: t.inicio, fim: t.fim, anotacao: a),
+        if (_trechoNoVersiculo(versiculos, indice, ini, fim) case final t?)
+          (inicio: t.inicio, fim: t.fim, anotacao: a),
   ];
 
   /// [anotacoes] com a anotação do trecho de [inicio] a [fim] gravada: substitui a de [id] (ou cria uma nova).
@@ -394,7 +470,10 @@ class BibliaLeituraUseCase {
   }
 
   /// [anotacoes] sem a tag [tagId]; anotação que só tinha essa tag e nenhum texto é apagada.
-  static List<AnotacaoTrecho> semTag(List<AnotacaoTrecho> anotacoes, String tagId) => [
+  static List<AnotacaoTrecho> semTag(
+    List<AnotacaoTrecho> anotacoes,
+    String tagId,
+  ) => [
     for (final a in anotacoes)
       if (!a.tags.contains(tagId))
         a
@@ -441,9 +520,12 @@ class BibliaLeituraUseCase {
     };
     return [
       for (final m in marcas)
-        if (cortes[m.versId] case final c? when m.inicio < c.fim && m.fim > c.inicio) ...[
-          if (m.inicio < c.inicio) (versId: m.versId, inicio: m.inicio, fim: c.inicio, cor: m.cor),
-          if (m.fim > c.fim) (versId: m.versId, inicio: c.fim, fim: m.fim, cor: m.cor),
+        if (cortes[m.versId] case final c?
+            when m.inicio < c.fim && m.fim > c.inicio) ...[
+          if (m.inicio < c.inicio)
+            (versId: m.versId, inicio: m.inicio, fim: c.inicio, cor: m.cor),
+          if (m.fim > c.fim)
+            (versId: m.versId, inicio: c.fim, fim: m.fim, cor: m.cor),
         ] else
           m,
     ];
@@ -466,15 +548,17 @@ class BibliaLeituraUseCase {
   /// Trecho marcado que contém a posição [offset] do versículo [indice] (tocar numa marcação); nulo se ali não há
   /// marcação. Marcações da mesma cor que continuam de um versículo para o seguinte (fim de um e começo do outro)
   /// formam um trecho só, como foram marcadas.
-  static (({int indice, int offset}), ({int indice, int offset}))? trechoDaMarcaEm(
+  static (({int indice, int offset}), ({int indice, int offset}))?
+  trechoDaMarcaEm(
     List<MarcaTexto> marcas,
     List<VersiculoTextoModel> versiculos,
     int indice,
     int offset,
   ) {
     if (indice < 0 || indice >= versiculos.length) return null;
-    MarcaTexto? marcaEm(int i, bool Function(MarcaTexto) teste) =>
-        marcas.where((m) => m.versId == versiculos[i].versId && teste(m)).lastOrNull;
+    MarcaTexto? marcaEm(int i, bool Function(MarcaTexto) teste) => marcas
+        .where((m) => m.versId == versiculos[i].versId && teste(m))
+        .lastOrNull;
 
     final tocada = marcaEm(indice, (m) => offset >= m.inicio && offset < m.fim);
     if (tocada == null) return null;
@@ -484,7 +568,10 @@ class BibliaLeituraUseCase {
     while (primeira.inicio == 0 && inicio.indice > 0) {
       final anterior = inicio.indice - 1;
       final tamanho = versiculos[anterior].versTexto.length;
-      final m = marcaEm(anterior, (m) => m.fim >= tamanho && m.cor == tocada.cor);
+      final m = marcaEm(
+        anterior,
+        (m) => m.fim >= tamanho && m.cor == tocada.cor,
+      );
       if (m == null) break;
       primeira = m;
       inicio = (indice: anterior, offset: m.inicio);
@@ -492,7 +579,8 @@ class BibliaLeituraUseCase {
 
     var fim = (indice: indice, offset: tocada.fim);
     var ultima = tocada;
-    while (ultima.fim >= versiculos[fim.indice].versTexto.length && fim.indice + 1 < versiculos.length) {
+    while (ultima.fim >= versiculos[fim.indice].versTexto.length &&
+        fim.indice + 1 < versiculos.length) {
       final seguinte = fim.indice + 1;
       final m = marcaEm(seguinte, (m) => m.inicio == 0 && m.cor == tocada.cor);
       if (m == null) break;
@@ -547,15 +635,20 @@ class BibliaLeituraUseCase {
   static const exemploNarracao = 'No princípio criou Deus os céus e a terra.';
 
   double get velocidadeNarracao =>
-      (leituraPreferencia?.velocidadeNarracao ?? velocidadePadrao).clamp(velocidadeMinima, velocidadeMaxima).toDouble();
+      (leituraPreferencia?.velocidadeNarracao ?? velocidadePadrao)
+          .clamp(velocidadeMinima, velocidadeMaxima)
+          .toDouble();
 
   /// Ao terminar o capítulo, passa a página e continua narrando; desligada por padrão.
   bool get narracaoContinua => leituraPreferencia?.narracaoContinua ?? false;
 
-  void salvarNarracaoContinua(bool continua) => leituraPreferencia?.setNarracaoContinua(continua);
+  void salvarNarracaoContinua(bool continua) =>
+      leituraPreferencia?.setNarracaoContinua(continua);
 
   void salvarVelocidadeNarracao(double velocidade) =>
-      leituraPreferencia?.setVelocidadeNarracao(velocidade.clamp(velocidadeMinima, velocidadeMaxima).toDouble());
+      leituraPreferencia?.setVelocidadeNarracao(
+        velocidade.clamp(velocidadeMinima, velocidadeMaxima).toDouble(),
+      );
 
   List<VozNarracao>? _vozes;
 
@@ -576,7 +669,9 @@ class BibliaLeituraUseCase {
   static List<VozNarracao> ordenarVozes(List<VozNarracao> vozes) {
     int pontos(VozNarracao voz) {
       final partes = partesLocale(voz.locale);
-      final lingua = partes.idioma == 'pt' ? (partes.pais == 'BR' ? 100 : 50) : 0;
+      final lingua = partes.idioma == 'pt'
+          ? (partes.pais == 'BR' ? 100 : 50)
+          : 0;
       final qualidade = switch (voz.qualidade?.toLowerCase()) {
         'premium' || 'very high' => 40,
         'enhanced' || 'high' => 30,
@@ -596,9 +691,15 @@ class BibliaLeituraUseCase {
   /// Idioma (minúsculo, ex.: `pt`) e país (maiúsculo, ex.: `BR`; nulo se o locale não tiver) de um locale como
   /// `pt-BR`, `pt_BR` ou `zh-Hans-CN`.
   static ({String idioma, String? pais}) partesLocale(String locale) {
-    final partes = locale.split(RegExp('[-_]')).where((p) => p.isNotEmpty).toList();
+    final partes = locale
+        .split(RegExp('[-_]'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     final idioma = partes.isEmpty ? '' : partes.first.toLowerCase();
-    final pais = partes.skip(1).where((p) => RegExp(r'^([A-Za-z]{2}|\d{3})$').hasMatch(p)).firstOrNull;
+    final pais = partes
+        .skip(1)
+        .where((p) => RegExp(r'^([A-Za-z]{2}|\d{3})$').hasMatch(p))
+        .firstOrNull;
     return (idioma: idioma, pais: pais?.toUpperCase());
   }
 
@@ -607,13 +708,20 @@ class BibliaLeituraUseCase {
       {for (final v in vozes) partesLocale(v.locale).idioma}.toList();
 
   /// Países com voz no [idioma], na ordem das [vozes]; nulo entra como "sem país".
-  static List<String?> paisesDasVozes(List<VozNarracao> vozes, String idioma) => {
-    for (final v in vozes)
-      if (partesLocale(v.locale) case (idioma: final i, pais: final p) when i == idioma) p,
-  }.toList();
+  static List<String?> paisesDasVozes(List<VozNarracao> vozes, String idioma) =>
+      {
+        for (final v in vozes)
+          if (partesLocale(v.locale) case (idioma: final i, pais: final p)
+              when i == idioma)
+            p,
+      }.toList();
 
   /// Vozes do [idioma] e [pais], na ordem das [vozes].
-  static List<VozNarracao> vozesDe(List<VozNarracao> vozes, String idioma, String? pais) => [
+  static List<VozNarracao> vozesDe(
+    List<VozNarracao> vozes,
+    String idioma,
+    String? pais,
+  ) => [
     for (final v in vozes)
       if (partesLocale(v.locale) == (idioma: idioma, pais: pais)) v,
   ];
@@ -621,12 +729,18 @@ class BibliaLeituraUseCase {
   /// Nome amigável de [voz]: o nome dela quando já é de gente (no iPhone, ex.: "Luciana", sem o "(Enhanced)");
   /// senão (no Android os nomes são técnicos, ex.: `pt-br-x-afs-network`), "Voz N", com N a posição dela entre as
   /// vozes do mesmo idioma e país em [vozes] (a melhor é a 1). Devolve o nome ou só o número (a tela põe "Voz").
-  static ({String? nome, int numero}) nomeAmigavel(VozNarracao voz, List<VozNarracao> vozes) {
+  static ({String? nome, int numero}) nomeAmigavel(
+    VozNarracao voz,
+    List<VozNarracao> vozes,
+  ) {
     final partes = partesLocale(voz.locale);
     final mesmas = vozesDe(vozes, partes.idioma, partes.pais);
     final numero = mesmas.indexWhere((v) => v.nome == voz.nome) + 1;
     final limpo = voz.nome.replaceAll(RegExp(r'\s*\(.*?\)\s*'), ' ').trim();
-    final tecnico = limpo.isEmpty || RegExp(r'[-_.#\d]').hasMatch(limpo) || limpo == limpo.toLowerCase();
+    final tecnico =
+        limpo.isEmpty ||
+        RegExp(r'[-_.#\d]').hasMatch(limpo) ||
+        limpo == limpo.toLowerCase();
     return (nome: tecnico ? null : limpo, numero: numero < 1 ? 1 : numero);
   }
 
@@ -641,29 +755,41 @@ class BibliaLeituraUseCase {
   ///
   /// A online fica de fora porque, sem conexão, a leitura emudece ou volta para a voz básica do motor.
   static VozNarracao? vozPadrao(List<VozNarracao> vozes) {
-    final brasil = vozes.where((v) => partesLocale(v.locale) == (idioma: 'pt', pais: 'BR'));
-    return brasil.where((v) => !v.online).firstOrNull ?? brasil.firstOrNull ?? vozes.firstOrNull;
+    final brasil = vozes.where(
+      (v) => partesLocale(v.locale) == (idioma: 'pt', pais: 'BR'),
+    );
+    return brasil.where((v) => !v.online).firstOrNull ??
+        brasil.firstOrNull ??
+        vozes.firstOrNull;
   }
 
   /// Verdadeiro no iOS/iPadOS ([plataforma], por padrão a do aparelho) quando nenhuma das [vozes] (as de um idioma
   /// e país) é de alta qualidade: lá as melhores (Melhorada/Premium) só aparecem depois de baixadas nos Ajustes, e a
   /// tela de vozes explica como.
-  static bool sugerirBaixarVoz(List<VozNarracao> vozes, {TargetPlatform? plataforma}) =>
+  static bool sugerirBaixarVoz(
+    List<VozNarracao> vozes, {
+    TargetPlatform? plataforma,
+  }) =>
       (plataforma ?? defaultTargetPlatform) == TargetPlatform.iOS &&
       !vozes.any((v) => rotuloQualidade(v) == 'vozQualidadeAlta');
 
   /// Chave de tradução da qualidade da voz para o seletor.
-  static String rotuloQualidade(VozNarracao voz) => switch (voz.qualidade?.toLowerCase()) {
-    'premium' || 'very high' || 'enhanced' || 'high' => 'vozQualidadeAlta',
-    'low' || 'very low' => 'vozQualidadeBaixa',
-    _ => 'vozQualidadeNormal',
-  };
+  static String rotuloQualidade(VozNarracao voz) =>
+      switch (voz.qualidade?.toLowerCase()) {
+        'premium' || 'very high' || 'enhanced' || 'high' => 'vozQualidadeAlta',
+        'low' || 'very low' => 'vozQualidadeBaixa',
+        _ => 'vozQualidadeNormal',
+      };
 
-  void salvarVozNarracao(VozNarracao voz) => leituraPreferencia?.setVozNarracao(voz.nome);
+  void salvarVozNarracao(VozNarracao voz) =>
+      leituraPreferencia?.setVozNarracao(voz.nome);
 
   /// Versículos que a narração lê: a partir de [aPartirDe] (`versId`), ou do começo se ele for nulo ou não estiver
   /// no capítulo.
-  static List<VersiculoTextoModel> versiculosANarrar(List<VersiculoTextoModel> versiculos, int? aPartirDe) {
+  static List<VersiculoTextoModel> versiculosANarrar(
+    List<VersiculoTextoModel> versiculos,
+    int? aPartirDe,
+  ) {
     final inicio = versiculos.indexWhere((v) => v.versId == aPartirDe);
     return inicio < 0 ? versiculos : versiculos.sublist(inicio);
   }
@@ -673,8 +799,15 @@ class BibliaLeituraUseCase {
   Future<bool> narrar(String texto, {VozNarracao? voz}) async {
     try {
       final falar = voz ?? vozEscolhida(await vozesNarracao());
-      final idioma = falar == null ? idiomaNarracao : falar.locale.replaceAll('_', '-');
-      await narracaoVoz?.falar(texto, idioma: idioma, voz: falar, velocidade: velocidadeNarracao);
+      final idioma = falar == null
+          ? idiomaNarracao
+          : falar.locale.replaceAll('_', '-');
+      await narracaoVoz?.falar(
+        texto,
+        idioma: idioma,
+        voz: falar,
+        velocidade: velocidadeNarracao,
+      );
       return narracaoVoz != null;
     } catch (e) {
       Log.print('narração falhou: $e');
@@ -700,12 +833,15 @@ class BibliaLeituraUseCase {
   /// versículo, pontuação). Tocar logo depois da última letra ainda vale a palavra.
   static String? palavraEm(String texto, int offset) {
     final intervalo = intervaloPalavraEm(texto, offset);
-    return intervalo == null ? null : texto.substring(intervalo.inicio, intervalo.fim);
+    return intervalo == null
+        ? null
+        : texto.substring(intervalo.inicio, intervalo.fim);
   }
 
   /// Onde começa e termina (exclusivo) a palavra de [palavraEm]; nulo se ali não há letra.
   static ({int inicio, int fim})? intervaloPalavraEm(String texto, int offset) {
-    bool letra(int i) => i >= 0 && i < texto.length && _letra.hasMatch(texto[i]);
+    bool letra(int i) =>
+        i >= 0 && i < texto.length && _letra.hasMatch(texto[i]);
     var posicao = offset;
     if (!letra(posicao)) posicao--;
     if (!letra(posicao)) return null;
@@ -735,14 +871,21 @@ class BibliaLeituraUseCase {
   ].map((t) => t.trim()).where((t) => t.isNotEmpty).join(' ');
 
   /// Referência do trecho: "Gênesis 2:3" ou "Gênesis 2:1-3" ([capitulo] é o título do capítulo).
-  static String referenciaTrecho(String capitulo, int versInicio, int versFim) =>
-      versInicio == versFim ? '$capitulo:$versInicio' : '$capitulo:$versInicio-$versFim';
+  static String referenciaTrecho(
+    String capitulo,
+    int versInicio,
+    int versFim,
+  ) => versInicio == versFim
+      ? '$capitulo:$versInicio'
+      : '$capitulo:$versInicio-$versFim';
 
   /// Verbetes da [palavra] no dicionário (ou as semelhantes, se não existir). Exige login.
   Future<Result<DicionarioConsulta>> consultarPalavra(String palavra) async {
     final dicionario = dicionarioUseCase;
     if (dicionario == null || !logado || !comSessao) {
-      return Result.error(HandledException(message: kEntreParaConsultarDicionario));
+      return Result.error(
+        HandledException(message: kEntreParaConsultarDicionario),
+      );
     }
     return dicionario.consultar(palavra.toLowerCase());
   }
@@ -751,16 +894,20 @@ class BibliaLeituraUseCase {
   static const escalaFonteMaxima = 1.6;
 
   /// Multiplicador da fonte dos versículos, limitado à faixa permitida.
-  double get escalaFonte =>
-      (leituraPreferencia?.escalaFonte ?? 1).clamp(escalaFonteMinima, escalaFonteMaxima).toDouble();
+  double get escalaFonte => (leituraPreferencia?.escalaFonte ?? 1)
+      .clamp(escalaFonteMinima, escalaFonteMaxima)
+      .toDouble();
 
-  void salvarEscalaFonte(double escala) =>
-      leituraPreferencia?.setEscalaFonte(escala.clamp(escalaFonteMinima, escalaFonteMaxima).toDouble());
+  void salvarEscalaFonte(double escala) => leituraPreferencia?.setEscalaFonte(
+    escala.clamp(escalaFonteMinima, escalaFonteMaxima).toDouble(),
+  );
 
   /// O que fazer com o capítulo ao passar para o próximo; sem preferência, pergunta.
-  MarcarAoPassar get marcarAoPassar => leituraPreferencia?.marcarAoPassar ?? MarcarAoPassar.perguntar;
+  MarcarAoPassar get marcarAoPassar =>
+      leituraPreferencia?.marcarAoPassar ?? MarcarAoPassar.perguntar;
 
-  void salvarMarcarAoPassar(MarcarAoPassar valor) => leituraPreferencia?.setMarcarAoPassar(valor);
+  void salvarMarcarAoPassar(MarcarAoPassar valor) =>
+      leituraPreferencia?.setMarcarAoPassar(valor);
 
   /// O que fazer com o capítulo [de] ao passar para [para]: [MarcarAoPassar.nunca] sem login, voltando (ou indo
   /// para fora da [sequencia]) ou quando [de] já está completo ([lidoDe]); senão, a preferência.
@@ -772,14 +919,19 @@ class BibliaLeituraUseCase {
   ) {
     final origem = sequencia.indexOf(de);
     final destino = sequencia.indexOf(para);
-    if (!logado || origem < 0 || destino <= origem || (lidoDe?.completo ?? false)) return MarcarAoPassar.nunca;
+    if (!logado ||
+        origem < 0 ||
+        destino <= origem ||
+        (lidoDe?.completo ?? false))
+      return MarcarAoPassar.nunca;
     return marcarAoPassar;
   }
 
   /// Setas anterior/próximo visíveis na navegação; sem preferência, aparecem.
   bool get mostrarSetas => leituraPreferencia?.mostrarSetas ?? true;
 
-  void salvarMostrarSetas(bool mostrar) => leituraPreferencia?.setMostrarSetas(mostrar);
+  void salvarMostrarSetas(bool mostrar) =>
+      leituraPreferencia?.setMostrarSetas(mostrar);
 
   /// Tema só da leitura; [TemaApp.sistema] (e sem preferência) usa o mesmo do app.
   TemaApp get tema => leituraPreferencia?.temaLeitura ?? TemaApp.sistema;
@@ -787,9 +939,11 @@ class BibliaLeituraUseCase {
   void salvarTema(TemaApp tema) => leituraPreferencia?.setTemaLeitura(tema);
 
   /// Cor padrão do marca-texto (amarelo sem preferência).
-  HighlightColor get corMarcaTexto => leituraPreferencia?.corMarcaTexto ?? HighlightColor.amarelo;
+  HighlightColor get corMarcaTexto =>
+      leituraPreferencia?.corMarcaTexto ?? HighlightColor.amarelo;
 
-  void salvarCorMarcaTexto(HighlightColor cor) => leituraPreferencia?.setCorMarcaTexto(cor);
+  void salvarCorMarcaTexto(HighlightColor cor) =>
+      leituraPreferencia?.setCorMarcaTexto(cor);
 
   /// Brilho atual do app (0 a 1); nulo se não há suporte a brilho.
   Future<double?> brilhoAtual() async {
@@ -842,7 +996,28 @@ class BibliaLeituraUseCase {
     }
   }
 
-  Future<Result<List<VersaoModel>>> versoes() => bibliaLeituraRepository.versoes();
+  /// Versões oferecidas: as do idioma do app ([idiomaPreferencia]). Se nenhuma for desse idioma, todas, para a
+  /// leitura não ficar sem versão.
+  Future<Result<List<VersaoModel>>> versoes() async {
+    final result = await bibliaLeituraRepository.versoes();
+    final idioma = idiomaPreferencia;
+    if (idioma == null) return result;
+    return switch (result) {
+      Ok(value: final versoes) => Result.ok(
+        doIdioma(versoes, idiomaDoApp(idioma.locale)),
+      ),
+      Error() => result,
+    };
+  }
+
+  /// As [versoes] no [idioma] (ISO 639-1); sem idioma informado (cache anterior à coluna) a versão é em português,
+  /// como todas as daquela época. Se nenhuma for do [idioma], devolve todas.
+  static List<VersaoModel> doIdioma(List<VersaoModel> versoes, String idioma) {
+    final filtradas = versoes
+        .where((v) => (v.versaIdioma ?? 'pt') == idioma)
+        .toList();
+    return filtradas.isEmpty ? versoes : filtradas;
+  }
 
   /// Versão em que a leitura abre: a salva, se ainda estiver entre as [versoes]; senão a padrão ([versaoPadrao]).
   /// Nula se não há versões.
@@ -857,11 +1032,17 @@ class BibliaLeituraUseCase {
   /// Versão padrão (sem escolha do usuário): a Bíblia Fácil, achada pelo nome (sem diferenciar maiúsculas nem
   /// acentos, ex.: "Bíblia Fácil"); se ela não vier da API, a primeira.
   static VersaoModel? versaoPadrao(List<VersaoModel> versoes) =>
-      versoes.where((v) => semAcento(v.versaNome).contains('facil')).firstOrNull ?? versoes.firstOrNull;
+      versoes
+          .where((v) => semAcento(v.versaNome).contains('facil'))
+          .firstOrNull ??
+      versoes.firstOrNull;
 
   /// Versão em que a leitura abre quando há [destino]: a versão do destino, se estiver entre as [versoes]; senão a
   /// de [versaoInicial].
-  VersaoModel? versaoDoDestino(List<VersaoModel> versoes, LeituraDestino? destino) {
+  VersaoModel? versaoDoDestino(
+    List<VersaoModel> versoes,
+    LeituraDestino? destino,
+  ) {
     final versaId = destino?.versaId;
     for (final versao in versoes) {
       if (versao.versaId == versaId) return versao;
@@ -870,11 +1051,18 @@ class BibliaLeituraUseCase {
   }
 
   /// O destino pode ser aberto: o capítulo existe no [indice] da versão.
-  bool destinoDisponivel(Map<int, List<IndiceCapituloModel>> indice, LeituraDestino destino) =>
-      indice[destino.livrId]?.any((c) => c.capiNumero == destino.capiNumero) ?? false;
+  bool destinoDisponivel(
+    Map<int, List<IndiceCapituloModel>> indice,
+    LeituraDestino destino,
+  ) =>
+      indice[destino.livrId]?.any((c) => c.capiNumero == destino.capiNumero) ??
+      false;
 
   /// `versId` do versículo de número [versNumero] no capítulo carregado; nulo se não houver.
-  int? versiculoDoDestino(List<VersiculoTextoModel> versiculos, int? versNumero) {
+  int? versiculoDoDestino(
+    List<VersiculoTextoModel> versiculos,
+    int? versNumero,
+  ) {
     if (versNumero == null) return null;
     for (final versiculo in versiculos) {
       if (versiculo.versNumero == versNumero) return versiculo.versId;
@@ -884,10 +1072,15 @@ class BibliaLeituraUseCase {
 
   /// Guarda o capítulo aberto, com ou sem login, para a home oferecer "Continuar de onde parou".
   void salvarUltimoCapitulo(int versaId, CapituloRef ref) =>
-      ultimoCapituloPreferencia?.setUltimoCapitulo((versaId: versaId, livrId: ref.livrId, capiNumero: ref.capiNumero));
+      ultimoCapituloPreferencia?.setUltimoCapitulo((
+        versaId: versaId,
+        livrId: ref.livrId,
+        capiNumero: ref.capiNumero,
+      ));
 
   /// Guarda a versão escolhida para as próximas aberturas do app.
-  void salvarVersao(VersaoModel versao) => versaoPreferencia?.setVersaoId(versao.versaId);
+  void salvarVersao(VersaoModel versao) =>
+      versaoPreferencia?.setVersaoId(versao.versaId);
 
   /// Testamentos na ordem do filtro do índice: Novo antes do Antigo (a API devolve por `test_id` crescente,
   /// então a lista é ordenada por `testId` decrescente).
@@ -895,7 +1088,9 @@ class BibliaLeituraUseCase {
     final result = await bibliaLeituraRepository.testamentos();
     switch (result) {
       case Ok<List<TestamentoModel>>(value: final testamentos):
-        return Result.ok([...testamentos]..sort((a, b) => b.testId.compareTo(a.testId)));
+        return Result.ok(
+          [...testamentos]..sort((a, b) => b.testId.compareTo(a.testId)),
+        );
       case Error<List<TestamentoModel>>(error: final error):
         return Result.error(error);
     }
@@ -903,11 +1098,15 @@ class BibliaLeituraUseCase {
 
   Future<Result<List<LivroModel>>> livros() => bibliaLeituraRepository.livros();
 
-  Future<Result<List<VersiculoTextoModel>>> capitulo(int versaId, CapituloRef ref) =>
-      bibliaLeituraRepository.capitulo(versaId, ref.livrId, ref.capiNumero);
+  Future<Result<List<VersiculoTextoModel>>> capitulo(
+    int versaId,
+    CapituloRef ref,
+  ) => bibliaLeituraRepository.capitulo(versaId, ref.livrId, ref.capiNumero);
 
   /// Capítulos da versão agrupados por livro, em ordem; capítulos sem versículos na versão ficam de fora.
-  Future<Result<Map<int, List<IndiceCapituloModel>>>> indice(int versaId) async {
+  Future<Result<Map<int, List<IndiceCapituloModel>>>> indice(
+    int versaId,
+  ) async {
     final result = await bibliaLeituraRepository.indice(versaId);
     switch (result) {
       case Ok<List<IndiceCapituloModel>>(value: final capitulos):
@@ -952,16 +1151,24 @@ class BibliaLeituraUseCase {
   }
 
   /// Confirmação de [alternarCapitulo]: [lido] é o progresso devolvido (nulo = desmarcado).
-  FeedbackLeitura mensagemCapitulo(CapituloLidoModel? lido) => (lido?.completo ?? false)
+  FeedbackLeitura mensagemCapitulo(CapituloLidoModel? lido) =>
+      (lido?.completo ?? false)
       ? (mensagem: 'capituloMarcadoLido', lido: true)
       : (mensagem: 'capituloDesmarcadoLido', lido: false);
 
   /// Confirmação ao marcar ou desmarcar um versículo. [antes] e [depois] são o progresso do capítulo antes e depois
   /// da marcação: se o capítulo ficou completo agora, avisa que ele foi concluído.
-  FeedbackLeitura mensagemVersiculo({required bool lido, CapituloLidoModel? antes, CapituloLidoModel? depois}) {
+  FeedbackLeitura mensagemVersiculo({
+    required bool lido,
+    CapituloLidoModel? antes,
+    CapituloLidoModel? depois,
+  }) {
     if (!lido) return (mensagem: 'versiculoDesmarcadoLido', lido: false);
     final concluiu = (depois?.completo ?? false) && !(antes?.completo ?? false);
-    return (mensagem: concluiu ? 'capituloConcluido' : 'versiculoMarcadoLido', lido: true);
+    return (
+      mensagem: concluiu ? 'capituloConcluido' : 'versiculoMarcadoLido',
+      lido: true,
+    );
   }
 
   /// Marca o capítulo como lido, ou desmarca se [atual] já estava completo. Devolve o novo progresso do
@@ -1029,8 +1236,15 @@ class BibliaLeituraUseCase {
   }
 
   /// Reações do usuário aos versículos do capítulo, indexadas por `versId`.
-  Future<Result<Map<int, VersiculoReacaoModel>>> reacoesCapitulo(int versaId, CapituloRef ref) async {
-    final result = await bibliaLeituraRepository.reacoesCapitulo(versaId, ref.livrId, ref.capiNumero);
+  Future<Result<Map<int, VersiculoReacaoModel>>> reacoesCapitulo(
+    int versaId,
+    CapituloRef ref,
+  ) async {
+    final result = await bibliaLeituraRepository.reacoesCapitulo(
+      versaId,
+      ref.livrId,
+      ref.capiNumero,
+    );
     switch (result) {
       case Ok<List<VersiculoReacaoModel>>(value: final reacoes):
         return Result.ok({for (final reacao in reacoes) reacao.versId: reacao});
@@ -1060,9 +1274,13 @@ class BibliaLeituraUseCase {
 
   /// Todos os capítulos da versão na ordem da Bíblia, passando de um livro para o outro: são as páginas da
   /// leitura (uma por capítulo). [livros] define a ordem dos livros; só entram capítulos do [indice].
-  List<CapituloRef> sequencia(Map<int, List<IndiceCapituloModel>> indice, List<LivroModel> livros) => [
+  List<CapituloRef> sequencia(
+    Map<int, List<IndiceCapituloModel>> indice,
+    List<LivroModel> livros,
+  ) => [
     for (final livro in livros)
-      for (final capitulo in indice[livro.livrId] ?? const <IndiceCapituloModel>[])
+      for (final capitulo
+          in indice[livro.livrId] ?? const <IndiceCapituloModel>[])
         (livrId: capitulo.livrId, capiNumero: capitulo.capiNumero),
   ];
 
