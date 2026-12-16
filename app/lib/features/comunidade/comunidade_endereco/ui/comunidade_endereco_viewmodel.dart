@@ -16,6 +16,7 @@ import '../use_case/comunidade_endereco_usecase.dart';
 /// - [selecionarCommand] troca a comunidade e carrega os endereços dela; [selecionar] também serve antes do
 ///   carregamento (ex.: "Endereços" no menu da comunidade), guardando a escolha para quando carregar.
 /// - [salvarCommand] e [excluirCommand] gravam e recarregam os endereços da selecionada.
+/// - [mapaCommand] abre o endereço no mapa, fora do app.
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeEnderecoViewmodel extends ChangeNotifier {
   ComunidadeEnderecoViewmodel({required this.comunidadeEnderecoUseCase, ComunidadeSelecao? selecao})
@@ -30,6 +31,7 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
   late final Command1<void, int> selecionarCommand = Command1(_selecionar);
   late final Command1<ComunidadeEnderecoModel, ComunidadeEnderecoModel> salvarCommand = Command1(_salvar);
   late final Command1<void, ComunidadeEnderecoModel> excluirCommand = Command1(_excluir);
+  late final Command1<void, ComunidadeEnderecoModel> mapaCommand = Command1(comunidadeEnderecoUseCase.abrirMapa);
 
   List<ComunidadeResumo>? _comunidades;
 
@@ -90,6 +92,9 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
   String linhaPrincipal(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.linhaPrincipal(endereco);
 
   String? linhaLocal(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.linhaLocal(endereco);
+
+  /// O endereço pode ser aberto no mapa ([mapaCommand]).
+  bool temMapa(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.uriMapa(endereco) != null;
 
   String cep(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.cepFormatado(endereco.cendCep);
 
@@ -175,6 +180,7 @@ class ComunidadeEnderecoViewmodel extends ChangeNotifier {
     selecionarCommand.dispose();
     salvarCommand.dispose();
     excluirCommand.dispose();
+    mapaCommand.dispose();
     super.dispose();
   }
 }

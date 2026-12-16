@@ -1,9 +1,11 @@
 import 'package:commons/commons.dart';
 import 'package:service/service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
+import '../../../dashboard/widgets/musica/use_case/musica_usecase.dart' show AbrirUrl;
 import '../../comunidade/use_case/comunidade_usecase.dart';
 import '../repository/comunidade_endereco_repository.dart';
 
@@ -17,12 +19,22 @@ import '../repository/comunidade_endereco_repository.dart';
 ///   em [limites] (colunas de `biblia.comunidade_endereco`); textos sem espaços nas pontas e opcionais em branco
 ///   viram nulos; sem `cendId` inclui, com `cendId` altera; exclusão ([excluir]) pelo `cendId`;
 /// - estados e municípios do formulário ficam em cache (municípios por estado);
-/// - textos do card: [linhaPrincipal], [linhaLocal] e [cepFormatado].
+/// - textos do card: [linhaPrincipal], [linhaLocal] e [cepFormatado];
+/// - [uriMapa] (busca do endereço no mapa), aberto fora do app por [abrirMapa].
 /// Tamanhos máximos dos campos do endereço.
 typedef EnderecoLimites = ({int cep, int logradouro, int numero, int complemento, int bairro});
 
 class ComunidadeEnderecoUseCase {
-  ComunidadeEnderecoUseCase({required this.comunidadeEnderecoRepository, required this.comunidadeUseCase});
+  ComunidadeEnderecoUseCase({
+    required this.comunidadeEnderecoRepository,
+    required this.comunidadeUseCase,
+    AbrirUrl? abrirUrl,
+  }) : _abrirUrl = abrirUrl ?? abrirExterno;
+
+  final AbrirUrl _abrirUrl;
+
+  /// Abre fora do app (mapa, discador, e-mail, navegador).
+  static Future<bool> abrirExterno(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 
   final ComunidadeEnderecoRepository comunidadeEnderecoRepository;
 
@@ -129,6 +141,29 @@ class ComunidadeEnderecoUseCase {
     final municipio = [?_texto(endereco.muniNome), ?_texto(endereco.estaSigla)].join(' - ');
     final partes = [?_texto(endereco.cendBairro), if (municipio.isNotEmpty) municipio];
     return partes.isEmpty ? null : partes.join(' · ');
+  }
+
+  /// Busca do endereço no mapa (Google Maps; abre o app de mapas ou o navegador): "principal, bairro, município -
+  /// UF, CEP, Brasil". Nulo se o endereço não tem logradouro.
+  static Uri? uriMapa(ComunidadeEnderecoModel endereco) {
+    if (_texto(endereco.cendLogradouro) == null) return null;
+    final local = linhaLocal(endereco)?.replaceAll(' · ', ', ');
+    final cep = _digitos(endereco.cendCep).isEmpty ? null : cepFormatado(endereco.cendCep);
+    final busca = [linhaPrincipal(endereco), ?local, ?cep, 'Brasil'].join(', ');
+    return Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': busca});
+  }
+
+  /// Abre o endereço no mapa; `naoFoiPossivelAbrirLink` se não der.
+  Future<Result<void>> abrirMapa(ComunidadeEnderecoModel endereco) => abrirUri(_abrirUrl, uriMapa(endereco));
+
+  /// Abre [destino] com [abrir]; `naoFoiPossivelAbrirLink` se for nulo, falhar ou não abrir.
+  static Future<Result<void>> abrirUri(AbrirUrl abrir, Uri? destino) async {
+    try {
+      if (destino != null && await abrir(destino)) return const Result.ok(null);
+    } catch (error) {
+      Log.print(error.toString(), name: kApp, title: 'Erro');
+    }
+    return Result.error(HandledException(message: 'naoFoiPossivelAbrirLink'));
   }
 
   /// CEP como "00000-000" quando tem 8 dígitos; senão como veio.

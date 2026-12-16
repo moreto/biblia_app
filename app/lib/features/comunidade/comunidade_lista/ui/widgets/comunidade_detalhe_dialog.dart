@@ -1,3 +1,4 @@
+import 'package:app/config/command.dart';
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ import '../comunidade_lista_viewmodel.dart';
 ///
 /// - Topo (já conhecido pela lista): ícone do tipo, nome, tipo e denominação.
 /// - Seções carregadas ao abrir (`detalheCommand`, em paralelo): membros ativos (só a quantidade), endereços (todos,
-///   com CEP), contatos (cada campo preenchido; tocar abre o discador, WhatsApp, e-mail ou navegador pelo
+///   com CEP; tocar abre o mapa pelo `mapaCommand`), contatos (cada campo preenchido; tocar abre o discador, WhatsApp, e-mail ou navegador pelo
 ///   `acessarCommand`, erro em SnackBar) e liderança (humanograma: cargo e nome).
 /// - Seção que falhou mostra `naoFoiPossivelCarregar`; vazia, a mensagem própria (`nenhumEnderecoCadastrado`,
 ///   `nenhumContatoCadastrado`, `nenhumaLiderancaCadastrada`).
@@ -36,6 +37,7 @@ class ComunidadeDetalheDialog extends StatefulWidget {
   static const iconeEndereco = 'map-marker-outline';
   static const iconeContato = 'card-account-phone-outline';
   static const iconeLideranca = 'sitemap-outline';
+  static const iconeMapa = 'map-search-outline';
 
   static Future<void> show(
     BuildContext context, {
@@ -63,6 +65,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   void initState() {
     super.initState();
     _vm.acessarCommand.addListener(_onAcessar);
+    _vm.mapaCommand.addListener(_onAcessar);
     // Depois do primeiro frame: o comando notifica a tela da lista, que está em build quando o dialog abre.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _vm.detalheCommand.execute(widget.comunidade.comuId);
@@ -72,20 +75,23 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   @override
   void dispose() {
     _vm.acessarCommand.removeListener(_onAcessar);
+    _vm.mapaCommand.removeListener(_onAcessar);
     super.dispose();
   }
 
+  /// Erro ao abrir um contato ou endereço (mapa) fora do app: SnackBar.
   void _onAcessar() {
-    final command = _vm.acessarCommand;
     if (!mounted) return;
-    if (command.error) {
-      final mensagem = ComunidadeView.mensagemErro(command.result);
-      command.clearResult();
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(mensagem))));
-    } else if (command.completed) {
-      command.clearResult();
+    for (final Command command in [_vm.acessarCommand, _vm.mapaCommand]) {
+      if (command.error) {
+        final mensagem = ComunidadeView.mensagemErro(command.result);
+        command.clearResult();
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(mensagem))));
+      } else if (command.completed) {
+        command.clearResult();
+      }
     }
   }
 
@@ -232,17 +238,35 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
 
   Widget _endereco(BuildContext context, ComunidadeEnderecoModel endereco) {
     final linhas = _vm.linhasDoEndereco(endereco);
-    final secundario = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return Padding(
-      padding: const EdgeInsets.only(left: 28, top: 4, bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(linhas.principal),
-          if (linhas.local != null) Text(linhas.local!, style: secundario),
-          Text('${AppLocalizations.of(context).translate('cep')} ${linhas.cep}', style: secundario),
-        ],
+    final scheme = Theme.of(context).colorScheme;
+    final secundario = Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
+    final strings = AppLocalizations.of(context);
+    final mapa = _vm.temMapa(endereco);
+    return InkWell(
+      key: ValueKey('detalheEnderecoMapa${endereco.cendId}'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: mapa && !_vm.mapaCommand.running ? () => _vm.mapaCommand.execute(endereco) : null,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 28, top: 4, bottom: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(linhas.principal),
+                  if (linhas.local != null) Text(linhas.local!, style: secundario),
+                  Text('${strings.translate('cep')} ${linhas.cep}', style: secundario),
+                ],
+              ),
+            ),
+            if (mapa)
+              Tooltip(
+                message: strings.translate('abrirNoMapa'),
+                child: _icone(ComunidadeDetalheDialog.iconeMapa, Icons.map_outlined, color: scheme.primary),
+              ),
+          ],
+        ),
       ),
     );
   }

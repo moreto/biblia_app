@@ -74,7 +74,7 @@ class _VozNarracaoViewState extends State<VozNarracaoView> {
           final paises = BibliaLeituraUseCase.paisesDasVozes(vozes, filtro.idioma);
           final daqui = BibliaLeituraUseCase.vozesDe(vozes, filtro.idioma, filtro.pais);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
             children: [
               CampoLista<String?>(
                 rotulo: strings.translate('idioma'),

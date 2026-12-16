@@ -186,7 +186,7 @@ class _DashboardViewState extends State<DashboardView> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewPaddingOf(context).bottom),
         children: [
           OracaoView(viewModel: widget.oracaoViewModel),
           const SizedBox(height: 16),

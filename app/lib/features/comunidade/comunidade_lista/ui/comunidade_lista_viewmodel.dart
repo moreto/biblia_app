@@ -8,6 +8,7 @@ import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
 import '../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
+import '../../comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
 import '../use_case/comunidade_lista_usecase.dart';
 
 /// Estado da tela "Encontrar comunidades": filtro por estado e cidade e as comunidades encontradas.
@@ -29,6 +30,9 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   late final Command0<void> estadosCommand = Command0(_carregarEstados);
   late final Command0<void> buscarCommand = Command0(_buscar);
   late final Command1<ComunidadeDetalhe, int> detalheCommand = Command1(_detalhe);
+  /// Abre um endereço do detalhe no mapa, fora do app.
+  late final Command1<void, ComunidadeEnderecoModel> mapaCommand = Command1(comunidadeListaUseCase.abrirMapa);
+
   late final Command1<void, (ContatoCampo, String)> acessarCommand = Command1(
     (item) => comunidadeListaUseCase.abrir(item.$1, item.$2),
   );
@@ -112,6 +116,9 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
 
   String exibicao(ContatoCampo campo, String valor) => ComunidadeContatoUseCase.exibicao(campo, valor);
 
+  /// O endereço pode ser aberto no mapa ([mapaCommand]).
+  bool temMapa(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.uriMapa(endereco) != null;
+
   bool acessivel(ContatoCampo campo, String valor) => ComunidadeContatoUseCase.uri(campo, valor) != null;
 
   ({String principal, String? local, String cep}) linhasDoEndereco(ComunidadeEnderecoModel endereco) =>
@@ -167,6 +174,7 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
     buscarCommand.dispose();
     detalheCommand.dispose();
     acessarCommand.dispose();
+    mapaCommand.dispose();
     super.dispose();
   }
 }

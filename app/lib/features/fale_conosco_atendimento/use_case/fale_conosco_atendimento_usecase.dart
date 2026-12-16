@@ -3,6 +3,9 @@ import 'package:service/service.dart';
 
 import '../../../data/model/configuracao/configuracao_model.dart';
 import '../../../data/model/fale_conosco/fale_conosco_atendimento_model.dart';
+import '../../comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
+import '../../comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
+import '../../dashboard/widgets/musica/use_case/musica_usecase.dart' show AbrirUrl;
 import '../../fale_conosco/use_case/fale_conosco_usecase.dart';
 import '../repository/fale_conosco_atendimento_repository.dart';
 
@@ -53,8 +56,24 @@ typedef FaleConoscoAtendimentoClassificacao = ({int categoria, int prioridade, i
 /// - [excluir] faz a exclusão lógica;
 /// - textos: [rotulo], [data], [duracao] do tempo de resposta e [nivelPrioridade] (posição da prioridade, para a cor).
 class FaleConoscoAtendimentoUseCase {
-  FaleConoscoAtendimentoUseCase({required this.faleConoscoAtendimentoRepository, int? Function()? usuarioId})
-    : _usuarioId = usuarioId ?? (() => null);
+  FaleConoscoAtendimentoUseCase({
+    required this.faleConoscoAtendimentoRepository,
+    int? Function()? usuarioId,
+    AbrirUrl? abrirUrl,
+  }) : _usuarioId = usuarioId ?? (() => null),
+       _abrirUrl = abrirUrl ?? ComunidadeEnderecoUseCase.abrirExterno;
+
+  final AbrirUrl _abrirUrl;
+
+  /// Contato do solicitante fora do app: e-mail ([ContatoCampo.email]), ligação ([ContatoCampo.celular]) ou
+  /// WhatsApp ([ContatoCampo.whatsapp]), com os mesmos endereços dos contatos da comunidade
+  /// ([ComunidadeContatoUseCase.uri]); `naoFoiPossivelAbrirLink` se não der.
+  Future<Result<void>> abrirContato(ContatoCampo campo, String valor) =>
+      ComunidadeEnderecoUseCase.abrirUri(_abrirUrl, ComunidadeContatoUseCase.uri(campo, valor));
+
+  /// O contato pode ser aberto ([abrirContato]).
+  static bool contatoAcessivel(ContatoCampo campo, String? valor) =>
+      valor != null && ComunidadeContatoUseCase.uri(campo, valor) != null;
 
   final FaleConoscoAtendimentoRepository faleConoscoAtendimentoRepository;
   final int? Function() _usuarioId;

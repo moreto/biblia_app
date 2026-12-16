@@ -226,8 +226,17 @@ void main() {
 
   setUp(() => repository = _FakeAtendimentoRepository());
 
-  FaleConoscoAtendimentoUseCase criarUseCase() =>
-      FaleConoscoAtendimentoUseCase(faleConoscoAtendimentoRepository: repository, usuarioId: () => _eu);
+  late List<Uri> abertos;
+  setUp(() => abertos = []);
+
+  FaleConoscoAtendimentoUseCase criarUseCase() => FaleConoscoAtendimentoUseCase(
+    faleConoscoAtendimentoRepository: repository,
+    usuarioId: () => _eu,
+    abrirUrl: (url) async {
+      abertos.add(url);
+      return true;
+    },
+  );
 
   FaleConoscoAtendimentoViewmodel criar() =>
       FaleConoscoAtendimentoViewmodel(faleConoscoAtendimentoUseCase: criarUseCase());
@@ -431,6 +440,20 @@ void main() {
       await montar(tester, criar());
       expect(find.text('acessoNegado'), findsOneWidget);
       expect(find.text('tentarNovamente'), findsOneWidget);
+    });
+
+    testWidgets('detalhe: e-mail, telefone e WhatsApp do solicitante abrem fora do app', (tester) async {
+      await montar(tester, criar());
+      await abrir(tester, 'Sugestão');
+
+      await tocarNoDetalhe(tester, find.byKey(const ValueKey('atendimentoEmail')));
+      await tocarNoDetalhe(tester, find.byKey(const ValueKey('atendimentoTelefone')));
+      await tocarNoDetalhe(tester, find.byKey(const ValueKey('atendimentoWhatsapp')));
+      expect(abertos.map((u) => u.toString()), [
+        'mailto:ana@exemplo.com',
+        'tel:11999990000',
+        'https://wa.me/5511999990000',
+      ]);
     });
 
     testWidgets('detalhe mostra a conversa com a nota interna; responder como nota grava', (tester) async {

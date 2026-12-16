@@ -141,8 +141,15 @@ void main() {
     }),
   );
 
+  late List<Uri> abertos;
+  setUp(() => abertos = []);
+
   ComunidadeEnderecoUseCase criarUseCase([List<ComunidadeModel> comunidades = const [_matriz, _capela]]) =>
       ComunidadeEnderecoUseCase(
+        abrirUrl: (url) async {
+          abertos.add(url);
+          return true;
+        },
         comunidadeEnderecoRepository: repository,
         comunidadeUseCase: ComunidadeUseCase(
           comunidadeRepository: _FakeComunidadeRepository(comunidades),
@@ -403,7 +410,46 @@ void main() {
     });
   });
 
+  group('mapa', () {
+    test('uriMapa busca endereço, bairro, município, CEP e país', () {
+      final uri = ComunidadeEnderecoUseCase.uriMapa(_se)!;
+      expect(uri.host, 'www.google.com');
+      expect(uri.path, '/maps/search/');
+      expect(uri.queryParameters['api'], '1');
+      expect(uri.queryParameters['query'], 'Praça da Sé, 1 - Sala 2, Sé, São Paulo - SP, 01001-000, Brasil');
+    });
+
+    test('uriMapa: sem logradouro não abre; sem CEP fica sem ele', () {
+      const vazio = ComunidadeEnderecoModel(comuId: 1, cendCep: '', cendLogradouro: '  ', muniId: 1);
+      expect(ComunidadeEnderecoUseCase.uriMapa(vazio), isNull);
+      const semCep = ComunidadeEnderecoModel(comuId: 1, cendCep: '', cendLogradouro: 'Rua A', muniId: 1);
+      expect(ComunidadeEnderecoUseCase.uriMapa(semCep)!.queryParameters['query'], 'Rua A, Brasil');
+    });
+
+    test('abrirMapa: erro naoFoiPossivelAbrirLink quando não abre', () async {
+      final useCase = ComunidadeEnderecoUseCase(
+        comunidadeEnderecoRepository: repository,
+        comunidadeUseCase: ComunidadeUseCase(
+          comunidadeRepository: _FakeComunidadeRepository(const [_matriz]),
+          usuarioLogado: () => 7,
+        ),
+        abrirUrl: (_) async => false,
+      );
+      final result = await useCase.abrirMapa(_se);
+      expect(result, isA<Error<void>>());
+      expect(((result as Error<void>).error as HandledException).message, 'naoFoiPossivelAbrirLink');
+    });
+  });
+
   group('ComunidadeEnderecoView', () {
+    testWidgets('o botão de mapa do card abre o endereço no mapa', (tester) async {
+      await montar(tester, criar()..selecionar(1));
+
+      await tester.tap(find.byKey(const ValueKey('enderecoMapa10')));
+      await tester.pumpAndSettle();
+      expect(abertos.single.queryParameters['query'], startsWith('Praça da Sé, 1 - Sala 2'));
+    });
+
     testWidgets('mostra a comunidade selecionada e os endereços dela', (tester) async {
       final viewModel = criar()..selecionar(1);
       await montar(tester, viewModel);

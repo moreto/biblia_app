@@ -7,6 +7,7 @@ import 'package:components/components.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/model/fale_conosco/fale_conosco_atendimento_model.dart';
+import '../../../comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/fale_conosco_atendimento_usecase.dart';
 import '../fale_conosco_atendimento_view.dart';
 import '../fale_conosco_atendimento_viewmodel.dart';
@@ -108,6 +109,7 @@ class _FaleConoscoAtendimentoDetalheDialogState extends State<FaleConoscoAtendim
     for (final c in _gravacoes) {
       c.addListener(_onGravar);
     }
+    _vm.contatoCommand.addListener(_onContato);
   }
 
   @override
@@ -115,6 +117,7 @@ class _FaleConoscoAtendimentoDetalheDialogState extends State<FaleConoscoAtendim
     for (final c in _gravacoes) {
       c.removeListener(_onGravar);
     }
+    _vm.contatoCommand.removeListener(_onContato);
     _resposta.dispose();
     super.dispose();
   }
@@ -150,6 +153,67 @@ class _FaleConoscoAtendimentoDetalheDialogState extends State<FaleConoscoAtendim
         });
       }
     }
+  }
+
+  /// Abrir o e-mail, a ligação ou o WhatsApp do solicitante: só o erro, no aviso.
+  void _onContato() {
+    final command = _vm.contatoCommand;
+    if (!mounted) return;
+    if (command.error) {
+      final mensagem = FaleConoscoAtendimentoView.mensagemErro(_vm, command.result);
+      command.clearResult();
+      setState(() => _aviso = (chave: mensagem, erro: true));
+    } else if (command.completed) {
+      command.clearResult();
+    }
+  }
+
+  /// Linha de contato tocável: [icone], [texto] e, opcionalmente, um botão extra ([extra]).
+  Widget _linhaContato({
+    required Key key,
+    required Widget icone,
+    required String texto,
+    required ContatoCampo campo,
+    Widget? extra,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final acessivel = _vm.contatoAcessivel(campo, texto);
+    return Row(
+      children: [
+        Flexible(
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(4),
+            onTap: acessivel ? () => _vm.contatoCommand.execute((campo, texto)) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icone,
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      texto,
+                      overflow: TextOverflow.ellipsis,
+                      style: acessivel
+                          ? textTheme.bodyMedium?.copyWith(
+                              color: scheme.primary,
+                              decoration: TextDecoration.underline,
+                              decorationColor: scheme.primary,
+                            )
+                          : textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        ?extra,
+      ],
+    );
   }
 
   void _responder() {
@@ -290,30 +354,42 @@ class _FaleConoscoAtendimentoDetalheDialogState extends State<FaleConoscoAtendim
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(chamado.fconNome, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        Row(
-          children: [
-            FaleConoscoAtendimentoView.icone(
-              FaleConoscoAtendimentoDetalheDialog.iconeContato,
-              Icons.mail_outline,
+        _linhaContato(
+          key: const ValueKey('atendimentoEmail'),
+          campo: ContatoCampo.email,
+          texto: chamado.fconEmail,
+          icone: FaleConoscoAtendimentoView.icone(
+            FaleConoscoAtendimentoDetalheDialog.iconeContato,
+            Icons.mail_outline,
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        if (telefone != null && telefone.isNotEmpty)
+          _linhaContato(
+            key: const ValueKey('atendimentoTelefone'),
+            campo: ContatoCampo.celular,
+            texto: telefone,
+            icone: FaleConoscoAtendimentoView.icone(
+              FaleConoscoAtendimentoDetalheDialog.iconeTelefone,
+              Icons.phone_outlined,
               size: 16,
               color: scheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 4),
-            Flexible(child: SelectableText(chamado.fconEmail, style: textTheme.bodyMedium)),
-          ],
-        ),
-        if (telefone != null && telefone.isNotEmpty)
-          Row(
-            children: [
-              FaleConoscoAtendimentoView.icone(
-                FaleConoscoAtendimentoDetalheDialog.iconeTelefone,
-                Icons.phone_outlined,
-                size: 16,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 4),
-              Flexible(child: SelectableText(telefone, style: textTheme.bodyMedium)),
-            ],
+            extra: _vm.contatoAcessivel(ContatoCampo.whatsapp, telefone)
+                ? IconButton(
+                    key: const ValueKey('atendimentoWhatsapp'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: strings.translate('whatsapp'),
+                    onPressed: () => _vm.contatoCommand.execute((ContatoCampo.whatsapp, telefone)),
+                    icon: FaleConoscoAtendimentoView.icone(
+                      ContatoCampo.whatsapp.icone,
+                      Icons.chat_outlined,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                  )
+                : null,
           ),
         const SizedBox(height: 4),
         for (final l in linhas) Text(l, style: secundario),

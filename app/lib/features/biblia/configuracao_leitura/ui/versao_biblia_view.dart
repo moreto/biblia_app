@@ -28,7 +28,7 @@ class VersaoBibliaView extends StatelessWidget {
               if (leitura.versaoCommand.running) const LinearProgressIndicator(),
               Expanded(
                 child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.only(top: 8, bottom: 8 + MediaQuery.viewPaddingOf(context).bottom),
                   itemCount: leitura.versoes.length,
                   separatorBuilder: (_, _) => const Divider(height: 1, indent: 76),
                   itemBuilder: (context, i) {

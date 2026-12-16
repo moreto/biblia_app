@@ -11,7 +11,8 @@ class Dialog {
   final Widget? widget;
   final double? height;
 
-  /// Abre o sheet dentro da área segura: não passa por baixo da status bar nem do notch.
+  /// Abre o sheet dentro da área segura: não passa por baixo da status bar nem do notch (padrão). A base (barra de
+  /// navegação/gestos) fica sempre protegida pelo `SafeArea` do corpo.
   final bool useSafeArea;
 
   /// Altura máxima do sheet; o conteúdo maior rola dentro dele. Nulo: até a altura da tela.
@@ -26,7 +27,7 @@ class Dialog {
     this.bottomSheetListener,
     this.widget,
     this.height,
-    this.useSafeArea = false,
+    this.useSafeArea = true,
     this.maxHeight,
   });
 }

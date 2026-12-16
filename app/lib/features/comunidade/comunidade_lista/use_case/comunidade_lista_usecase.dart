@@ -151,6 +151,10 @@ class ComunidadeListaUseCase {
     return Result.error(HandledException(message: 'naoFoiPossivelAbrirLink'));
   }
 
+  /// Abre um endereço do detalhe no mapa; `naoFoiPossivelAbrirLink` se não der.
+  Future<Result<void>> abrirMapa(ComunidadeEnderecoModel endereco) =>
+      ComunidadeEnderecoUseCase.abrirUri(_abrirUrl, ComunidadeEnderecoUseCase.uriMapa(endereco));
+
   /// Linhas de um endereço do detalhe: principal, local (bairro · cidade - UF) e CEP formatado.
   static ({String principal, String? local, String cep}) linhasDoEndereco(ComunidadeEnderecoModel endereco) => (
     principal: ComunidadeEnderecoUseCase.linhaPrincipal(endereco),

@@ -394,6 +394,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(abertos.single.toString(), 'https://wa.me/5561999994444');
 
+      await tester.tap(find.text('Quadra 10, 6'));
+      await tester.pumpAndSettle();
+      expect(abertos.last.host, 'www.google.com', reason: 'tocar no endereço abre o mapa');
+      expect(abertos.last.queryParameters['query'], 'Quadra 10, 6, Sobradinho, Brasília - DF, 73252-200, Brasil');
+
       await tester.tap(find.text('fechar'));
       await tester.pumpAndSettle();
       expect(dialog, findsNothing);

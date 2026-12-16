@@ -134,6 +134,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     view.contatoViewModel.salvarCommand,
     view.contatoViewModel.excluirCommand,
     view.contatoViewModel.acessarCommand,
+    view.enderecoViewModel.mapaCommand,
     view.usuarioViewModel.carregarCommand,
     view.usuarioViewModel.selecionarCommand,
     view.usuarioViewModel.adicionarCommand,
@@ -214,14 +215,15 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       }
     }
 
-    // Abrir contato fora do app: só o erro, em SnackBar.
-    final acessar = _contatoVm.acessarCommand;
-    if (acessar.error) {
-      final mensagem = ComunidadeView.mensagemErro(acessar.result);
-      acessar.clearResult();
-      _mostrarMensagem(mensagem);
-    } else if (acessar.completed) {
-      acessar.clearResult();
+    // Abrir contato ou endereço (mapa) fora do app: só o erro, em SnackBar.
+    for (final Command acessar in [_contatoVm.acessarCommand, _enderecoVm.mapaCommand]) {
+      if (acessar.error) {
+        final mensagem = ComunidadeView.mensagemErro(acessar.result);
+        acessar.clearResult();
+        _mostrarMensagem(mensagem);
+      } else if (acessar.completed) {
+        acessar.clearResult();
+      }
     }
 
     // Gravação e exclusão (comunidades, endereços, contatos e usuários): sucesso em SnackBar, erro no aviso de erro.

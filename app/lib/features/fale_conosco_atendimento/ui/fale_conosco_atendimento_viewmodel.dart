@@ -3,6 +3,7 @@ import 'package:commons/commons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/model/fale_conosco/fale_conosco_atendimento_model.dart';
+import '../../comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../fale_conosco/use_case/fale_conosco_usecase.dart';
 import '../use_case/fale_conosco_atendimento_usecase.dart';
 
@@ -42,6 +43,14 @@ class FaleConoscoAtendimentoViewmodel extends ChangeNotifier {
     ),
   );
   late final Command0<void> excluirCommand = Command0(_excluir);
+
+  /// Abre o e-mail, a ligação ou o WhatsApp do solicitante, fora do app.
+  late final Command1<void, (ContatoCampo, String)> contatoCommand = Command1(
+    (item) => faleConoscoAtendimentoUseCase.abrirContato(item.$1, item.$2),
+  );
+
+  bool contatoAcessivel(ContatoCampo campo, String? valor) =>
+      FaleConoscoAtendimentoUseCase.contatoAcessivel(campo, valor);
 
   FaleConoscoAtendimentoOpcoes? _opcoes;
   List<FaleConoscoAtendimentoModel>? _fila;
@@ -208,6 +217,7 @@ class FaleConoscoAtendimentoViewmodel extends ChangeNotifier {
     classificarCommand.dispose();
     acaoCommand.dispose();
     excluirCommand.dispose();
+    contatoCommand.dispose();
     super.dispose();
   }
 }

@@ -72,7 +72,7 @@ class _HomeViewState extends State<HomeView> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewPaddingOf(context).bottom),
         children: [
           // Leitura offline: o usuário já entrou e baixou uma versão, então lê sem login (e sem conexão).
           LeituraOfflineAtalho(

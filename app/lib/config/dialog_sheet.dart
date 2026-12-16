@@ -9,8 +9,9 @@ import 'package:material_ui/material_ui.dart';
 ///   `Container`, e `ListTile`/`InkWell` precisam de um `Material` para o toque).
 /// - Retorna o valor passado ao `Navigator.pop`, ou `null` ao fechar pelo X/arrastar.
 /// - [isDismissible] falso (formulários) impede fechar tocando fora/arrastando; o X continua fechando.
-/// - [abaixoDaAppBar] (listagens): o sheet fica na área segura e sua altura para abaixo da AppBar, que continua
-///   visível; uma lista maior rola dentro do sheet.
+/// - O sheet fica sempre na área segura: um conteúdo alto (ex.: detalhe da comunidade) para abaixo da status
+///   bar/notch e rola dentro do sheet; a base respeita a barra de navegação/gestos.
+/// - [abaixoDaAppBar] (listagens): a altura para também abaixo da AppBar, que continua visível.
 abstract final class DialogSheet {
   static Future<T?> show<T>(
     BuildContext context, {
@@ -23,7 +24,7 @@ abstract final class DialogSheet {
     return componentes.DialogBottomSheet(
       componentes.Dialog(
         isDismissible: isDismissible,
-        useSafeArea: abaixoDaAppBar,
+        useSafeArea: true,
         maxHeight: abaixoDaAppBar ? alturaAbaixoDaAppBar(context) : null,
         bottomSheetTitle:
             cabecalho ??

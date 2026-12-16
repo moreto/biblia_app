@@ -840,7 +840,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     return ListView.builder(
       // Enquanto há rolagem pendente, monta o capítulo inteiro para a linha do versículo existir.
       scrollCacheExtent: _rolarPara != null ? const ScrollCacheExtent.pixels(100000) : null,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, _espacoNavegacao),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, _espacoNavegacao + MediaQuery.viewPaddingOf(context).bottom),
       itemCount: versiculos.length + 1,
       itemBuilder: (_, index) {
         if (index == 0) {
@@ -988,7 +988,8 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     );
   }
 
-  /// Espaço no fim das listas da leitura para o último versículo não ficar sob a navegação flutuante.
+  /// Espaço no fim das listas da leitura para o último versículo não ficar sob a navegação flutuante (somado à área
+  /// segura inferior do aparelho).
   static const double _espacoNavegacao = 96;
 
   /// Texto do versículo no tamanho escolhido nas opções de leitura.
@@ -1679,7 +1680,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, _espacoNavegacao),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, _espacoNavegacao + MediaQuery.viewPaddingOf(context).bottom),
       itemCount: versiculos.length + 1,
       itemBuilder: (_, index) {
         if (index == 0) {

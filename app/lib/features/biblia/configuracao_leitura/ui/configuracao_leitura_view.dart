@@ -91,7 +91,7 @@ class _ConfiguracaoLeituraViewState extends State<ConfiguracaoLeituraView> {
       body: ListenableBuilder(
         listenable: Listenable.merge([_vm, _vm.versaoCommand, _vm.vozesCommand, widget.viewModel]),
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.viewPaddingOf(context).bottom),
           children: [
             _grupo(strings.translate('texto'), [
               _linha(

@@ -31,6 +31,7 @@ class ComunidadeEnderecoView extends StatelessWidget {
 
   /// Ícone de cada endereço, da aba e do campo CEP.
   static const iconeEndereco = 'map-marker-outline';
+  static const iconeMapa = 'map-search-outline';
 
   /// Ícone de [IconsMap.mdiIcons] pela chave; usa [fallback] se a chave não estiver mapeada.
   static Widget icone(String chave, IconData fallback, {Color? color, double? size}) =>
@@ -165,6 +166,13 @@ class ComunidadeEnderecoView extends StatelessWidget {
                   ],
                 ),
               ),
+              if (viewModel.temMapa(endereco))
+                IconButton(
+                  key: ValueKey('enderecoMapa${endereco.cendId}'),
+                  tooltip: strings.translate('abrirNoMapa'),
+                  onPressed: viewModel.mapaCommand.running ? null : () => viewModel.mapaCommand.execute(endereco),
+                  icon: icone(iconeMapa, Icons.map_outlined, color: scheme.primary),
+                ),
               PopupMenuButton<_Acao>(
                 tooltip: strings.translate('acoes'),
                 enabled: habilitado,
