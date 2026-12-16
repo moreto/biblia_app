@@ -15,7 +15,7 @@ import '../../../comunidade/ui/comunidade_view.dart';
 import '../../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
-import 'ligacao_hierarquia.dart';
+import 'lideranca_card.dart';
 import 'mensagem_lideranca_sheet.dart';
 import 'solicitar_entrada_sheet.dart';
 
@@ -23,8 +23,9 @@ import 'solicitar_entrada_sheet.dart';
 ///
 /// - Topo (já conhecido pela lista): ícone do tipo, nome, tipo e denominação.
 /// - Seções carregadas ao abrir (`detalheCommand`, em paralelo): membros ativos (só a quantidade), endereços (todos,
-///   com CEP), contatos (cada campo preenchido) e liderança (humanograma: cargo e nome, na estrutura hierárquica:
-///   cada pessoa abaixo do superior, recuada por nível).
+///   com CEP), contatos (cada campo preenchido) e liderança (humanograma: nome e cargo, na estrutura organizacional,
+///   no mesmo visual da aba "Liderança" e da tela de menus ([LiderancaCard]): cada pessoa abaixo do superior, ligada a
+///   ele; quem tem subordinados pode recolhê-los e expandi-los, com a quantidade).
 /// - Tudo que tem ação fica clicável e mostra o botão dela:
 ///   - endereço: tocar ou o botão de mapa abre o mapa (`mapaCommand`);
 ///   - contato: o valor aparece como link; tocar ou o botão da ação ([ContatoAcao]: ligar, WhatsApp, enviar e-mail ou
@@ -83,6 +84,9 @@ class ComunidadeDetalheDialog extends StatefulWidget {
 
 class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   ComunidadeListaViewmodel get _vm => widget.viewModel;
+
+  /// Pessoas da liderança com os subordinados recolhidos (só neste detalhe).
+  final _recolhidos = <int>{};
 
   @override
   void initState() {
@@ -294,6 +298,10 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
             child: Center(child: CircularProgressIndicator()),
           );
         }
+        final estrutura = detalhe.lideranca == null ? null : ComunidadeListaUseCase.hierarquia(detalhe.lideranca!);
+        final subordinados = estrutura == null
+            ? const <int, int>{}
+            : ComunidadeListaUseCase.subordinadosDiretos(estrutura);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -325,9 +333,9 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
               titulo: 'lideranca',
               icone: ComunidadeDetalheDialog.iconeLideranca,
               fallback: Icons.account_tree_outlined,
-              itens: detalhe.lideranca == null ? null : ComunidadeListaUseCase.hierarquia(detalhe.lideranca!),
+              itens: estrutura == null ? null : ComunidadeListaUseCase.visiveis(estrutura, _recolhidos),
               vazio: 'nenhumaLiderancaCadastrada',
-              item: (n) => _pessoa(context, n as LiderancaNo),
+              item: (n) => _pessoa(context, n as LiderancaNo, subordinados[n.pessoa.chumId] ?? 0),
             ),
             DialogSheet.acoes([
               if (widget.denunciaViewModel != null)
@@ -531,52 +539,35 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     );
   }
 
-  /// Recuo por nível da estrutura hierárquica da liderança (as linhas de ligação ficam no recuo).
-  static const kRecuoNivel = 20.0;
-
-  /// Pessoa da liderança: "Cargo: Nome", ligada ao superior ([LigacaoHierarquia]) e com o botão "Enviar mensagem"
-  /// (menos para o próprio usuário).
-  Widget _pessoa(BuildContext context, LiderancaNo no) {
+  /// Pessoa da liderança ([LiderancaCard]: nome e cargo, ligada ao superior), com o botão de recolher/expandir os
+  /// subordinados e o de "Enviar mensagem" (menos para o próprio usuário).
+  Widget _pessoa(BuildContext context, LiderancaNo no, int subordinados) {
     final pessoa = no.pessoa;
     final cargo = pessoa.chcaCargo?.trim();
-    final textTheme = Theme.of(context).textTheme;
     final strings = AppLocalizations.of(context);
-    final podeEnviar = _vm.podeEnviarMensagem(pessoa);
-    final margem = podeEnviar ? 0.0 : 6.0;
-    return LigacaoHierarquia(
+    final recolhido = _recolhidos.contains(pessoa.chumId);
+    return LiderancaCard(
       no: no,
-      inicio: 28,
-      recuo: kRecuoNivel,
-      margemInferior: margem,
-      child: Padding(
-        padding: EdgeInsets.only(top: margem, bottom: margem),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    if (cargo != null && cargo.isNotEmpty)
-                      TextSpan(
-                        text: '$cargo: ',
-                        style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    TextSpan(text: pessoa.nome),
-                  ],
-                ),
-              ),
-            ),
-            if (podeEnviar)
-              _botao(
-                MensagemLiderancaSheet.icone,
-                Icons.message_outlined,
-                strings.translate('enviarMensagem'),
-                _vm.mensagemLiderancaCommand.running ? null : () => _enviarMensagem(pessoa),
-                key: ValueKey('mensagemLideranca${pessoa.chumId}'),
-              ),
-          ],
-        ),
-      ),
+      margem: 0,
+      subtitulo: [if (cargo != null && cargo.isNotEmpty) cargo],
+      subordinados: subordinados,
+      recolhido: recolhido,
+      onAlternarRecolhido: switch (pessoa.chumId) {
+        null => null,
+        final id => () => setState(() {
+          if (!_recolhidos.remove(id)) _recolhidos.add(id);
+        }),
+      },
+      acoes: [
+        if (_vm.podeEnviarMensagem(pessoa))
+          _botao(
+            MensagemLiderancaSheet.icone,
+            Icons.message_outlined,
+            strings.translate('enviarMensagem'),
+            _vm.mensagemLiderancaCommand.running ? null : () => _enviarMensagem(pessoa),
+            key: ValueKey('mensagemLideranca${pessoa.chumId}'),
+          ),
+      ],
     );
   }
 }

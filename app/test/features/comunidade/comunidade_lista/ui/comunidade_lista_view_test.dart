@@ -466,7 +466,8 @@ void main() {
       expect(find.text('Quadra 10, 6'), findsOneWidget);
       expect(find.text('CEP 73252-200'.replaceFirst('CEP', 'cep')), findsOneWidget);
       expect(find.text('(61) 99999-4444'), findsOneWidget);
-      expect(find.text('Pároco: Padre João'), findsOneWidget);
+      expect(find.text('Padre João'), findsOneWidget);
+      expect(find.text('Pároco'), findsOneWidget);
 
       await tester.tap(find.text('(61) 99999-4444'));
       await tester.pumpAndSettle();
@@ -745,6 +746,19 @@ void main() {
       expect(zeca.dy, greaterThan(joao.dy));
       expect(zeca.dx, greaterThan(joao.dx));
       expect(find.byType(LigacaoHierarquia), findsNWidgets(2), reason: 'cada pessoa com a ligação ao superior');
+
+      // mesmo visual da aba "Liderança": recolher esconde o subordinado e mostra a quantidade
+      final botao = find.byKey(const ValueKey('recolherLideranca1'));
+      expect(find.descendant(of: botao, matching: find.text('1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('recolherLideranca2')), findsNothing, reason: 'sem subordinados');
+      await tester.ensureVisible(botao);
+      await tester.tap(botao);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Zeca'), findsNothing);
+      expect(find.byTooltip('expandir'), findsOneWidget);
+      await tester.tap(botao);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Zeca'), findsOneWidget);
     });
 
     test('mensagem à liderança: validação e quem pode receber', () async {
@@ -859,7 +873,8 @@ void main() {
       expect(find.descendant(of: dialog, matching: find.text('paróquia Matriz')), findsOneWidget);
       expect(find.text('membrosAtivos: 2'), findsOneWidget);
       expect(find.text('(61) 99999-4444'), findsOneWidget);
-      expect(find.text('Pároco: Padre João'), findsOneWidget);
+      expect(find.text('Padre João'), findsOneWidget);
+      expect(find.text('Pároco'), findsOneWidget);
       expect(find.text('voceParticipaComunidade'), findsOneWidget);
     });
 
