@@ -16,7 +16,7 @@ val temChaveUpload = propriedadesChave.getProperty("storeFile")?.let { file(it).
 
 android {
     namespace = "br.com.moreto.revelata.app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
