@@ -302,6 +302,45 @@ class ComunidadeListaUseCase {
     });
   }
 
+  /// Pessoas da [estrutura] (de [hierarquia]) que aparecem com as de [recolhidos] (`chumId`) recolhidas: os
+  /// subordinados de quem está recolhido, em todos os níveis, saem da lista, e o recolhido fica sem
+  /// [LiderancaNo.temSubordinados] (a linha para baixo some).
+  static List<LiderancaNo> visiveis(List<LiderancaNo> estrutura, Set<int> recolhidos) {
+    final resultado = <LiderancaNo>[];
+    int? ocultarAbaixoDe;
+    for (final no in estrutura) {
+      if (ocultarAbaixoDe != null) {
+        if (no.nivel > ocultarAbaixoDe) continue;
+        ocultarAbaixoDe = null;
+      }
+      final recolhido = no.temSubordinados && recolhidos.contains(no.pessoa.chumId);
+      if (!recolhido) {
+        resultado.add(no);
+        continue;
+      }
+      resultado.add((pessoa: no.pessoa, nivel: no.nivel, ultimo: no.ultimo, temSubordinados: false, linhas: no.linhas));
+      ocultarAbaixoDe = no.nivel;
+    }
+    return resultado;
+  }
+
+  /// Quantidade de subordinados diretos (um nível abaixo) de cada pessoa da [estrutura], por `chumId`; quem não tem
+  /// subordinados não aparece.
+  static Map<int, int> subordinadosDiretos(List<LiderancaNo> estrutura) {
+    final contagem = <int, int>{};
+    for (final (i, no) in estrutura.indexed) {
+      final chumId = no.pessoa.chumId;
+      if (chumId == null || !no.temSubordinados) continue;
+      var total = 0;
+      for (final abaixo in estrutura.skip(i + 1)) {
+        if (abaixo.nivel <= no.nivel) break;
+        if (abaixo.nivel == no.nivel + 1) total++;
+      }
+      contagem[chumId] = total;
+    }
+    return contagem;
+  }
+
   /// Estrutura hierárquica da liderança: cada pessoa vem logo depois do superior (`comuParentId` = `chumId` dele),
   /// com [LiderancaNo.nivel] um acima; no topo (nível 0) ficam quem não tem superior ou tem um superior fora da
   /// [lista]. Pessoas do mesmo nível seguem [ordenarLideranca]. Um ciclo (dado inválido) não trava: a pessoa já

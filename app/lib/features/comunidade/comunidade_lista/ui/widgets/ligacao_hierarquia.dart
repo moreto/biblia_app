@@ -9,9 +9,14 @@ import '../../use_case/comunidade_lista_usecase.dart';
 /// - linhas verticais dos níveis acima que continuam ao lado dela ([LiderancaNo.linhas]);
 /// - linha que desce do [child] até o fim da linha, quando ela tem subordinados.
 ///
-/// O [child] começa em [inicio] + [recuo] × nível. A coluna de cada nível fica no meio do recuo, então a linha que
-/// desce de uma pessoa passa por baixo do começo do [child] dela. [margemInferior] é o espaço vazio abaixo do
-/// [child] (margem do card), por onde a linha dos subordinados sai.
+/// Posições: no topo (nível 0) o [child] começa em [inicio]. A linha do nível 1 fica em [primeiraColuna] e a de cada
+/// nível seguinte [recuo] à direita; o [child] de um nível começa [cotovelo] depois da coluna dele. Sem
+/// [primeiraColuna] e [cotovelo], a coluna fica no meio do recuo e o [child] começa em [inicio] + [recuo] × nível
+/// (a linha que desce de uma pessoa passa por baixo do começo do [child] dela). Para a linha sair de baixo do ícone
+/// do card do superior (como na tela de menus), use a coluna no centro do ícone. [margemInferior] é o espaço vazio
+/// abaixo do [child] (margem do card), por onde a linha dos subordinados sai.
+///
+/// Linhas na cor `outlineVariant` do tema, com [espessura], como os conectores da tela de menus.
 class LigacaoHierarquia extends StatelessWidget {
   const LigacaoHierarquia({
     super.key,
@@ -20,6 +25,8 @@ class LigacaoHierarquia extends StatelessWidget {
     this.inicio = 16,
     this.recuo = 20,
     this.margemInferior = 4,
+    this.primeiraColuna,
+    this.cotovelo,
   });
 
   final LiderancaNo no;
@@ -27,9 +34,17 @@ class LigacaoHierarquia extends StatelessWidget {
   final double inicio;
   final double recuo;
   final double margemInferior;
+  final double? primeiraColuna;
+  final double? cotovelo;
 
-  /// Espessura das linhas.
-  static const espessura = 1.5;
+  /// Espessura das linhas (a mesma dos conectores da tela de menus).
+  static const espessura = 2.0;
+
+  /// Coluna (x) da linha do nível [nivel] (1 = subordinados de quem está no topo).
+  double coluna(int nivel) => (primeiraColuna ?? inicio + recuo / 2) + (nivel - 1) * recuo;
+
+  /// Começo (x) do [child] no nível [nivel].
+  double esquerda(int nivel) => nivel == 0 ? inicio : coluna(nivel) + (cotovelo ?? recuo / 2);
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -37,15 +52,14 @@ class LigacaoHierarquia extends StatelessWidget {
     child: CustomPaint(
       painter: _LigacaoPainter(
         no: no,
-        inicio: inicio,
-        recuo: recuo,
+        ligacao: this,
         margemInferior: margemInferior,
-        cor: Theme.of(context).colorScheme.outline,
+        cor: Theme.of(context).colorScheme.outlineVariant,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: inicio + recuo * no.nivel),
+          SizedBox(width: esquerda(no.nivel)),
           Expanded(child: child),
         ],
       ),
@@ -54,22 +68,14 @@ class LigacaoHierarquia extends StatelessWidget {
 }
 
 class _LigacaoPainter extends CustomPainter {
-  _LigacaoPainter({
-    required this.no,
-    required this.inicio,
-    required this.recuo,
-    required this.margemInferior,
-    required this.cor,
-  });
+  _LigacaoPainter({required this.no, required this.ligacao, required this.margemInferior, required this.cor});
 
   final LiderancaNo no;
-  final double inicio;
-  final double recuo;
+  final LigacaoHierarquia ligacao;
   final double margemInferior;
   final Color cor;
 
-  /// Coluna (x) do nível [nivel] (1 = subordinados de quem está no topo).
-  double _coluna(int nivel) => inicio + (nivel - 1) * recuo + recuo / 2;
+  double _coluna(int nivel) => ligacao.coluna(nivel);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -93,7 +99,7 @@ class _LigacaoPainter extends CustomPainter {
     if (no.nivel > 0) {
       final x = _coluna(no.nivel);
       canvas.drawLine(Offset(x, 0), Offset(x, no.ultimo ? meio : altura), tinta);
-      canvas.drawLine(Offset(x, meio), Offset(inicio + recuo * no.nivel, meio), tinta);
+      canvas.drawLine(Offset(x, meio), Offset(ligacao.esquerda(no.nivel), meio), tinta);
     }
 
     // linha que desce até os subordinados, saindo de baixo do child
@@ -107,7 +113,9 @@ class _LigacaoPainter extends CustomPainter {
   bool shouldRepaint(_LigacaoPainter old) =>
       old.no != no ||
       old.cor != cor ||
-      old.inicio != inicio ||
-      old.recuo != recuo ||
+      old.ligacao.inicio != ligacao.inicio ||
+      old.ligacao.recuo != ligacao.recuo ||
+      old.ligacao.primeiraColuna != ligacao.primeiraColuna ||
+      old.ligacao.cotovelo != ligacao.cotovelo ||
       old.margemInferior != margemInferior;
 }

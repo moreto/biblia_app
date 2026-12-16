@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:commons/commons.dart';
 import 'package:get_it/get_it.dart';
 
@@ -103,6 +105,7 @@ import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reac
 import '../features/bloqueio/use_case/bloqueio_usecase.dart';
 import 'app_config.dart';
 import 'biometria.dart';
+import 'idioma_usuario.dart';
 import 'bloqueio.dart';
 import 'lembrete_leitura.dart';
 import 'usuario_session.dart';
@@ -113,7 +116,11 @@ final GetIt locator = GetIt.instance;
 const kSorteioPublico = 'sorteioPublico';
 
 void configDependencies() {
-  locator.registerLazySingleton<AppConfig>(() => AppConfig());
+  // o idioma do app vai para a API (header x-idioma e configuração do usuário) para os e-mails e mensagens
+  locator.registerLazySingleton<IdiomaUsuario>(() => IdiomaUsuario(usuarioRepository: locator<UsuarioRepository>()));
+  locator.registerLazySingleton<AppConfig>(
+    () => AppConfig()..aoMudarIdioma = (locale) => unawaited(locator<IdiomaUsuario>().atualizar(locale)),
+  );
   locator.registerLazySingleton<LembreteLeitura>(() => LembreteLeituraNotificacao());
   // biometria: entrar sem a senha e desbloquear o app ao voltar do fundo (a preferência fica só neste aparelho)
   locator.registerLazySingleton<Bloqueio>(() => Bloqueio());

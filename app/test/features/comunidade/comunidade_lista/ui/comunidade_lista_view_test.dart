@@ -708,6 +708,28 @@ void main() {
       expect(ciclo, hasLength(2));
     });
 
+    test('use case: recolher esconde os descendentes e conta só os subordinados diretos', () {
+      ComunidadeHumanogramaModel p(int id, String nome, {int? superior}) =>
+          ComunidadeHumanogramaModel(chumId: id, comuId: 1, comuParentId: superior, usuaId: id, udetNome: nome);
+      final estrutura = ComunidadeListaUseCase.hierarquia([
+        p(1, 'Padre João'),
+        p(2, 'Ana', superior: 1),
+        p(3, 'Bia', superior: 2),
+        p(4, 'Zeca', superior: 1),
+        p(5, 'Fora'),
+      ]);
+      expect(ComunidadeListaUseCase.subordinadosDiretos(estrutura), {1: 2, 2: 1});
+      expect(ComunidadeListaUseCase.visiveis(estrutura, {}), estrutura);
+
+      String nomes(Set<int> recolhidos) => ComunidadeListaUseCase.visiveis(
+        estrutura,
+        recolhidos,
+      ).map((n) => '${n.pessoa.nome}${n.temSubordinados ? '+' : ''}').join(', ');
+      expect(nomes({2}), 'Fora, Padre João+, Ana, Zeca', reason: 'Ana recolhida: sem linha para baixo');
+      expect(nomes({1}), 'Fora, Padre João');
+      expect(nomes({1, 2}), 'Fora, Padre João');
+    });
+
     testWidgets('detalhe: liderança na estrutura hierárquica, subordinado recuado', (tester) async {
       repository.lideranca = const [
         ComunidadeHumanogramaModel(chumId: 1, comuId: 1, usuaId: 11, udetNome: 'Padre João', chcaCargo: 'Pároco'),

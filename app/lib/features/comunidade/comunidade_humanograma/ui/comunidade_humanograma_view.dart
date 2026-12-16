@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
 import '../../comunidade_lista/ui/widgets/ligacao_hierarquia.dart';
+import '../../comunidade_lista/use_case/comunidade_lista_usecase.dart';
 import 'comunidade_humanograma_viewmodel.dart';
 
 /// Ações do menu de cada pessoa.
@@ -16,11 +17,14 @@ enum _Acao { editar, excluir }
 /// (`/v1/comunidade-humanograma-dto/:comuId`), as pessoas com o cargo.
 ///
 /// - Topo: seleção da comunidade (as do usuário, na ordem de "Minhas comunidades").
-/// - Cada pessoa é um card com o nome e o cargo (`semCargo` se não tiver), na estrutura hierárquica
-///   (`ComunidadeListaUseCase.hierarquia`): abaixo do superior, recuado [kRecuoNivel] por nível e ligado a ele por
-///   linhas de organograma ([LigacaoHierarquia]); no mesmo nível, por cargo (sequência e nome) e nome da pessoa. Tocar no card edita
-///   ([onEditar]) e o menu tem editar e excluir ([onExcluir]). A inclusão é pelo botão "Adicionar à liderança" da
-///   parte inferior da tela.
+/// - Cada pessoa é um card com o nome e, abaixo, o cargo (`semCargo` se não tiver) e o `@usuario`, na estrutura
+///   hierárquica (`ComunidadeListaUseCase.hierarquia`), no mesmo visual da tela de menus (Admin › Menus): quem está
+///   no topo é um card elevado com o ícone maior em destaque e o nome em negrito; os subordinados são cards
+///   contornados e compactos, abaixo do superior, ligados a ele por linhas que saem de baixo do ícone dele
+///   ([LigacaoHierarquia]; recuo de [kRecuoNivel] por nível). No mesmo nível, por cargo (sequência e nome) e nome da
+///   pessoa. Quem tem subordinados tem o botão de recolher/expandir, com a quantidade de subordinados diretos.
+///   Tocar no card edita ([onEditar]) e o menu tem editar e excluir ([onExcluir]). A inclusão é pelo botão
+///   "Adicionar à liderança" da parte inferior da tela.
 /// - Primeiro carregamento: progresso; se falhar, mensagem com "Tentar novamente". Depois disso a lista é mantida e
 ///   a atualização, a troca de comunidade, a gravação e a exclusão mostram uma barra de progresso.
 /// - Sem liderança: `nenhumaLiderancaCadastrada`; sem comunidades: `nenhumaComunidadeCadastrada`.
@@ -83,7 +87,8 @@ class ComunidadeHumanogramaView extends StatelessWidget {
       return Center(child: Text(strings.translate('nenhumaComunidadeCadastrada')));
     }
 
-    final lideranca = viewModel.estrutura;
+    final lideranca = viewModel.estruturaVisivel;
+    final subordinados = viewModel.subordinados;
     return Column(
       children: [
         if (viewModel.ocupado) const LinearProgressIndicator(),
@@ -102,11 +107,21 @@ class ComunidadeHumanogramaView extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
                     itemCount: lideranca.length,
-                    itemBuilder: (context, index) => LigacaoHierarquia(
-                      no: lideranca[index],
-                      recuo: kRecuoNivel,
-                      child: _pessoa(context, strings, lideranca[index].pessoa),
-                    ),
+                    itemBuilder: (context, index) {
+                      final no = lideranca[index];
+                      return LigacaoHierarquia(
+                        no: no,
+                        inicio: kMargem,
+                        primeiraColuna: kColunaTopo,
+                        recuo: kRecuoNivel,
+                        cotovelo: kCotovelo,
+                        margemInferior: kEspaco,
+                        child: Padding(
+                          padding: EdgeInsets.only(top: no.nivel == 0 ? kEspaco + 5 : kEspaco, bottom: kEspaco),
+                          child: _pessoa(context, strings, no, subordinados[no.pessoa.chumId] ?? 0),
+                        ),
+                      );
+                    },
                   ),
           ),
         ),
@@ -149,77 +164,133 @@ class ComunidadeHumanogramaView extends StatelessWidget {
     );
   }
 
-  /// Recuo por nível da estrutura hierárquica (as linhas de ligação ficam no recuo).
-  static const kRecuoNivel = 24.0;
+  /// Margem lateral dos cards.
+  static const kMargem = 16.0;
 
-  Widget _pessoa(BuildContext context, AppLocalizations strings, ComunidadeHumanogramaModel pessoa) {
+  /// Espaço acima e abaixo de cada card (a linha para os subordinados sai pelo de baixo).
+  static const kEspaco = 3.0;
+
+  /// Raio do ícone de quem está no topo e dos subordinados (como na tela de menus).
+  static const kRaioTopo = 20.0;
+  static const kRaioSubordinado = 16.0;
+
+  /// Recuo do ícone dentro do card (padding do `ListTile`).
+  static const _paddingCard = 16.0;
+
+  /// Coluna da linha do nível 1: no centro do ícone do card de quem está no topo.
+  static const kColunaTopo = kMargem + _paddingCard + kRaioTopo;
+
+  /// Traço da linha até o card do subordinado.
+  static const kCotovelo = 14.0;
+
+  /// Recuo por nível: a linha de cada nível passa no centro do ícone do card do nível acima.
+  static const kRecuoNivel = _paddingCard + kRaioSubordinado + kCotovelo;
+
+  Widget _icone(BuildContext context, {required bool topo}) {
+    final scheme = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: topo ? kRaioTopo : kRaioSubordinado,
+      backgroundColor: topo ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+      foregroundColor: topo ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+      child: icone(
+        iconePessoa,
+        Icons.person_outline,
+        size: topo ? 22 : 18,
+        color: topo ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+      ),
+    );
+  }
+
+  /// Card da pessoa, no visual da tela de menus: no topo elevado e destacado; subordinado contornado e compacto.
+  Widget _pessoa(BuildContext context, AppLocalizations strings, LiderancaNo no, int qtdSubordinados) {
+    final pessoa = no.pessoa;
+    final topo = no.nivel == 0;
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final habilitado = !viewModel.ocupado;
     final cargo = pessoa.chcaCargo?.trim();
+    final usuario = pessoa.udetUsuario != null && pessoa.udetNome?.trim().isNotEmpty == true
+        ? '@${pessoa.udetUsuario}'
+        : null;
+    final recolhido = viewModel.isRecolhido(pessoa);
+    final secundario = (topo ? textTheme.bodyMedium : textTheme.bodySmall)?.copyWith(color: scheme.onSurfaceVariant);
 
     return Card(
       key: ValueKey('lideranca${pessoa.chumId}'),
-      margin: const EdgeInsets.only(right: 16, top: 4, bottom: 4),
+      margin: const EdgeInsets.only(right: kMargem),
+      elevation: topo ? 1 : 0,
+      shape: topo
+          ? null
+          : RoundedRectangleBorder(
+              side: BorderSide(color: scheme.outlineVariant),
+              borderRadius: BorderRadius.circular(12),
+            ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: habilitado ? () => onEditar(pessoa) : null,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                child: icone(iconePessoa, Icons.person_outline, color: scheme.onPrimaryContainer),
+      child: ListTile(
+        dense: !topo,
+        contentPadding: const EdgeInsets.only(left: _paddingCard, right: 4),
+        leading: _icone(context, topo: topo),
+        title: Text(pessoa.nome, style: topo ? textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) : null),
+        subtitle: Row(
+          children: [
+            Flexible(
+              child: Text(
+                cargo == null || cargo.isEmpty ? strings.translate('semCargo') : cargo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: secundario,
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(pessoa.nome, style: textTheme.titleMedium),
-                    if (pessoa.udetUsuario != null && pessoa.udetNome?.trim().isNotEmpty == true)
-                      Text(
-                        '@${pessoa.udetUsuario}',
-                        style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    const SizedBox(height: 2),
-                    Text(
-                      cargo == null || cargo.isEmpty ? strings.translate('semCargo') : cargo,
-                      style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              PopupMenuButton<_Acao>(
-                tooltip: strings.translate('acoes'),
-                enabled: habilitado,
-                icon: icone(ComunidadeView.iconeAcoes, Icons.more_vert),
-                onSelected: (acao) => switch (acao) {
-                  _Acao.editar => onEditar(pessoa),
-                  _Acao.excluir => onExcluir(pessoa),
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: _Acao.editar,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: icone(ComunidadeView.iconeEditar, Icons.edit_outlined),
-                      title: Text(strings.translate('editar')),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: _Acao.excluir,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: icone(ComunidadeView.iconeExcluir, Icons.delete_outline, color: scheme.error),
-                      title: Text(strings.translate('excluir')),
-                    ),
-                  ),
-                ],
+            ),
+            if (usuario != null) ...[
+              Text(' · ', style: secundario),
+              Flexible(
+                child: Text(usuario, maxLines: 1, overflow: TextOverflow.ellipsis, style: secundario),
               ),
             ],
-          ),
+          ],
+        ),
+        onTap: habilitado ? () => onEditar(pessoa) : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (qtdSubordinados > 0 || recolhido)
+              IconButton(
+                key: ValueKey('recolherLideranca${pessoa.chumId}'),
+                tooltip: strings.translate(recolhido ? 'expandir' : 'recolher'),
+                icon: Badge.count(
+                  count: qtdSubordinados,
+                  child: Icon(recolhido ? Icons.expand_more : Icons.expand_less),
+                ),
+                onPressed: () => viewModel.alternarRecolhido(pessoa),
+              ),
+            PopupMenuButton<_Acao>(
+              tooltip: strings.translate('acoes'),
+              enabled: habilitado,
+              icon: icone(ComunidadeView.iconeAcoes, Icons.more_vert),
+              onSelected: (acao) => switch (acao) {
+                _Acao.editar => onEditar(pessoa),
+                _Acao.excluir => onExcluir(pessoa),
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _Acao.editar,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: icone(ComunidadeView.iconeEditar, Icons.edit_outlined),
+                    title: Text(strings.translate('editar')),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: _Acao.excluir,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: icone(ComunidadeView.iconeExcluir, Icons.delete_outline, color: scheme.error),
+                    title: Text(strings.translate('excluir')),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -173,6 +173,12 @@ class Header {
   }
 
   static Map<String, String> buildHeaders() {
-    return {...header, 'x-access-interface': 'App', 'x-access-token': AppSession.instance.accessTokenId ?? kVazio};
+    final idioma = AppSession.instance.idioma;
+    return {
+      ...header,
+      'x-access-interface': 'App',
+      'x-access-token': AppSession.instance.accessTokenId ?? kVazio,
+      'x-idioma': ?idioma,
+    };
   }
 }

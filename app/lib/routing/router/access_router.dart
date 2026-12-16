@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import '../../config/app_config.dart';
 import '../../config/compartilhamento.dart';
+import '../../config/idioma_usuario.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -52,6 +55,7 @@ abstract final class AccessRouter {
     if (anterior != null && anterior != usuaId) await locator<LeituraLocalStore>().limparUsuario(anterior);
     locator<LeituraSincronizacao>().agendar();
     locator<MarcacaoSincronizacao>().agendar();
+    unawaited(locator<IdiomaUsuario>().aposLogin(locator<AppConfig>().locale));
   }
 
   static List<GoRoute> get routes => [

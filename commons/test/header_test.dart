@@ -5,6 +5,7 @@ void main() {
   setUp(() {
     AuthSession.instance.clear();
     AppSession.instance.clear();
+    AppSession.instance.setIdioma(null);
   });
   tearDown(() {
     AuthSession.instance.clear();
@@ -24,6 +25,19 @@ void main() {
 
     AppSession.instance.setConfiguracao(cryptKeyB64: 'chave', accessTokenId: 'tokenApi');
     expect(Header.getHeader(HeaderType.basicInfo)['x-access-token'], 'tokenApi');
+  });
+
+  test('x-idioma vai em todos os headers de acesso só depois de o app informar o idioma', () {
+    expect(Header.getHeader(HeaderType.basicInfo).containsKey('x-idioma'), isFalse);
+
+    AppSession.instance.setIdioma('en_us');
+    AuthSession.instance.setLoggedUser(token: 'tk', userId: 5);
+    for (final tipo in [HeaderType.basicInfo, HeaderType.loggedUser, HeaderType.loggedArea]) {
+      expect(Header.getHeader(tipo)['x-idioma'], 'en_us', reason: tipo.name);
+    }
+
+    AppSession.instance.setIdioma(null);
+    expect(Header.getHeader(HeaderType.basicInfo).containsKey('x-idioma'), isFalse);
   });
 
   test('loggedUser e loggedArea sem sessão lançam headerInvalido', () {
