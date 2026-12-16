@@ -1,6 +1,7 @@
 import 'package:app/config/command.dart';
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/comunidade/comunidade_contato_model.dart';
@@ -11,6 +12,7 @@ import '../../../../../data/model/moderacao/moderacao_model.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_sheet.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../../comunidade/ui/comunidade_view.dart';
+import '../../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
 import 'solicitar_entrada_sheet.dart';
@@ -19,8 +21,13 @@ import 'solicitar_entrada_sheet.dart';
 ///
 /// - Topo (já conhecido pela lista): ícone do tipo, nome, tipo e denominação.
 /// - Seções carregadas ao abrir (`detalheCommand`, em paralelo): membros ativos (só a quantidade), endereços (todos,
-///   com CEP; tocar abre o mapa pelo `mapaCommand`), contatos (cada campo preenchido; tocar abre o discador, WhatsApp, e-mail ou navegador pelo
-///   `acessarCommand`, erro em SnackBar) e liderança (humanograma: cargo e nome).
+///   com CEP), contatos (cada campo preenchido) e liderança (humanograma: cargo e nome).
+/// - Tudo que tem ação fica clicável e mostra o botão dela:
+///   - endereço: tocar ou o botão de mapa abre o mapa (`mapaCommand`);
+///   - contato: o valor aparece como link; tocar ou o botão da ação ([ContatoAcao]: ligar, WhatsApp, enviar e-mail ou
+///     abrir link) abre fora do app (`acessarCommand`); erro em SnackBar;
+///   - endereço e contato têm o botão "copiar" ([iconeCopiar]); o toque longo também copia. A cópia confirma em
+///     SnackBar (`copiadoAreaTransferencia`).
 /// - Seção que falhou mostra `naoFoiPossivelCarregar`; vazia, a mensagem própria (`nenhumEnderecoCadastrado`,
 ///   `nenhumContatoCadastrado`, `nenhumaLiderancaCadastrada`).
 ///
@@ -46,6 +53,7 @@ class ComunidadeDetalheDialog extends StatefulWidget {
   static const iconePedir = 'account-plus-outline';
   static const iconePendente = 'account-clock-outline';
   static const iconeParticipa = 'account-check-outline';
+  static const iconeCopiar = 'content-copy';
 
   static Future<void> show(
     BuildContext context, {
@@ -130,6 +138,32 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   void _snack(String chave) => ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(chave))));
+
+  /// Copia o [texto] e confirma em SnackBar.
+  Future<void> _copiar(String texto) async {
+    await Clipboard.setData(ClipboardData(text: texto));
+    if (mounted) _snack('copiadoAreaTransferencia');
+  }
+
+  /// Botão de ação de uma linha do detalhe, com tooltip: ícone de [kIconeAcao] e área de toque de 36.
+  Widget _botao(String chaveIcone, IconData fallback, String tooltip, VoidCallback? onPressed, {Key? key}) =>
+      IconButton(
+        key: key,
+        tooltip: tooltip,
+        iconSize: kIconeAcao,
+        padding: const EdgeInsets.all(8),
+        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        onPressed: onPressed,
+        icon: _icone(
+          chaveIcone,
+          fallback,
+          size: kIconeAcao,
+          color: onPressed == null ? null : Theme.of(context).colorScheme.primary,
+        ),
+      );
+
+  /// Tamanho dos ícones dos botões de ação (ligar, WhatsApp, e-mail, link, mapa e copiar).
+  static const kIconeAcao = 18.0;
 
   Future<void> _pedirParaEntrar() async {
     final mensagem = await SolicitarEntradaSheet.show(context, viewModel: _vm, comuNome: widget.comunidade.comuNome);
@@ -361,11 +395,15 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     final scheme = Theme.of(context).colorScheme;
     final secundario = Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
     final strings = AppLocalizations.of(context);
-    final mapa = _vm.temMapa(endereco);
+    final abrirMapa = _vm.temMapa(endereco) && !_vm.mapaCommand.running
+        ? () => _vm.mapaCommand.execute(endereco)
+        : null;
+    void copiar() => _copiar(_vm.enderecoCompleto(endereco));
     return InkWell(
       key: ValueKey('detalheEnderecoMapa${endereco.cendId}'),
       borderRadius: BorderRadius.circular(8),
-      onTap: mapa && !_vm.mapaCommand.running ? () => _vm.mapaCommand.execute(endereco) : null,
+      onTap: abrirMapa,
+      onLongPress: copiar,
       child: Padding(
         padding: const EdgeInsets.only(left: 28, top: 4, bottom: 4),
         child: Row(
@@ -374,17 +412,32 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(linhas.principal),
+                  Text(
+                    linhas.principal,
+                    style: abrirMapa == null
+                        ? null
+                        : TextStyle(color: scheme.primary, decoration: TextDecoration.underline),
+                  ),
                   if (linhas.local != null) Text(linhas.local!, style: secundario),
                   Text('${strings.translate('cep')} ${linhas.cep}', style: secundario),
                 ],
               ),
             ),
-            if (mapa)
-              Tooltip(
-                message: strings.translate('abrirNoMapa'),
-                child: _icone(ComunidadeDetalheDialog.iconeMapa, Icons.map_outlined, color: scheme.primary),
+            if (_vm.temMapa(endereco))
+              _botao(
+                ComunidadeDetalheDialog.iconeMapa,
+                Icons.map_outlined,
+                strings.translate('abrirNoMapa'),
+                abrirMapa,
+                key: ValueKey('mapaEndereco${endereco.cendId}'),
               ),
+            _botao(
+              ComunidadeDetalheDialog.iconeCopiar,
+              Icons.copy,
+              strings.translate('copiar'),
+              copiar,
+              key: ValueKey('copiarEndereco${endereco.cendId}'),
+            ),
           ],
         ),
       ),
@@ -399,14 +452,51 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
       child: Column(
         children: [
           for (final (campo, valor) in _vm.preenchidos(contato))
-            ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              leading: _icone(campo.icone, Icons.contact_page_outlined, color: scheme.primary),
-              title: Text(_vm.exibicao(campo, valor), overflow: TextOverflow.ellipsis),
-              subtitle: Text(strings.translate(campo.rotulo)),
-              onTap: !abrindo && _vm.acessivel(campo, valor) ? () => _vm.acessarCommand.execute((campo, valor)) : null,
+            Builder(
+              builder: (context) {
+                final exibido = _vm.exibicao(campo, valor);
+                final acao = _vm.acao(campo);
+                final abrir = !abrindo && _vm.acessivel(campo, valor)
+                    ? () => _vm.acessarCommand.execute((campo, valor))
+                    : null;
+                return ListTile(
+                  key: ValueKey('contato${contato.cconId}_${campo.name}'),
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  contentPadding: const EdgeInsets.only(left: 4),
+                  leading: _icone(campo.icone, Icons.contact_page_outlined, size: 20, color: scheme.primary),
+                  title: Text(
+                    exibido,
+                    overflow: TextOverflow.ellipsis,
+                    style: abrir == null
+                        ? null
+                        : TextStyle(color: scheme.primary, decoration: TextDecoration.underline),
+                  ),
+                  subtitle: Text(strings.translate(campo.rotulo)),
+                  onTap: abrir,
+                  onLongPress: () => _copiar(exibido),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_vm.acessivel(campo, valor))
+                        _botao(
+                          acao.icone,
+                          Icons.open_in_new,
+                          strings.translate(acao.rotulo),
+                          abrir,
+                          key: ValueKey('acaoContato${contato.cconId}_${campo.name}'),
+                        ),
+                      _botao(
+                        ComunidadeDetalheDialog.iconeCopiar,
+                        Icons.copy,
+                        strings.translate('copiar'),
+                        () => _copiar(exibido),
+                        key: ValueKey('copiarContato${contato.cconId}_${campo.name}'),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
         ],
       ),

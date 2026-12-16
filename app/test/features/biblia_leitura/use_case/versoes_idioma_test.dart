@@ -6,29 +6,10 @@ import 'package:commons/commons.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _arc = VersaoModel(
-  versaId: 1,
-  versaCodigo: 'ARC',
-  versaNome: 'Almeida',
-  versaIdioma: 'pt',
-);
-const _antiga = VersaoModel(
-  versaId: 2,
-  versaCodigo: 'NVI',
-  versaNome: 'Nova Versão',
-); // cache sem idioma
-const _bes = VersaoModel(
-  versaId: 3,
-  versaCodigo: 'BES',
-  versaNome: 'Biblia en Español Sencillo',
-  versaIdioma: 'es',
-);
-const _kjv = VersaoModel(
-  versaId: 4,
-  versaCodigo: 'KJV',
-  versaNome: 'King James Version',
-  versaIdioma: 'en',
-);
+const _arc = VersaoModel(versaId: 1, versaCodigo: 'ARC', versaNome: 'Almeida', versaIdioma: 'pt');
+const _antiga = VersaoModel(versaId: 2, versaCodigo: 'NVI', versaNome: 'Nova Versão'); // cache sem idioma
+const _bes = VersaoModel(versaId: 3, versaCodigo: 'BES', versaNome: 'Biblia en Español Sencillo', versaIdioma: 'es');
+const _kjv = VersaoModel(versaId: 4, versaCodigo: 'KJV', versaNome: 'King James Version', versaIdioma: 'en');
 
 class _FakeRepositorio extends Fake implements BibliaLeituraRepository {
   _FakeRepositorio(this.lista);
@@ -74,18 +55,13 @@ void main() {
   });
 
   test('sem preferência de idioma, oferece todas', () async {
-    final useCase = BibliaLeituraUseCase(
-      bibliaLeituraRepository: _FakeRepositorio(todas),
-    );
+    final useCase = BibliaLeituraUseCase(bibliaLeituraRepository: _FakeRepositorio(todas));
     expect((await useCase.versoes() as Ok<List<VersaoModel>>).value, todas);
   });
 
   test('idiomaDoApp: o escolhido; sem escolha, o do aparelho suportado; senão português', () {
     expect(idiomaDoApp(const Locale('es', 'ES'), const [Locale('en')]), 'es');
-    expect(
-      idiomaDoApp(null, const [Locale('fr', 'FR'), Locale('en', 'GB')]),
-      'en',
-    );
+    expect(idiomaDoApp(null, const [Locale('fr', 'FR'), Locale('en', 'GB')]), 'en');
     expect(idiomaDoApp(null, const [Locale('fr', 'FR')]), 'pt');
   });
 }

@@ -136,6 +136,11 @@ class IconsMap {
     // Detalhe da comunidade (ComunidadeDetalheDialog.iconeLideranca): seção de liderança (humanograma). Membros,
     // endereços e contatos usam 'account-multiple-outline', 'map-marker-outline' e 'card-account-phone-outline'.
     'sitemap-outline': MdiIcons.sitemapOutline,
+    // Ações do detalhe da comunidade (ContatoAcao.icone e ComunidadeDetalheDialog.iconeCopiar): enviar e-mail,
+    // abrir link e copiar. Ligar e WhatsApp usam 'phone-outline' e 'chat-outline' (já mapeados).
+    'email-arrow-right-outline': MdiIcons.emailArrowRightOutline,
+    'open-in-new': MdiIcons.openInNew,
+    'content-copy': MdiIcons.contentCopy,
     // Tela "Indicações recebidas" (VersiculoIndicadoView): comentário e data. Indicação ('thumb-up-outline', também
     // menu_icone de /versiculo-indicado), abrir na leitura ('book-open-variant') e quem indicou ('account-outline')
     // já mapeados acima.

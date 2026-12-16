@@ -13,7 +13,8 @@ import '../use_case/comunidade_lista_usecase.dart';
 
 /// Estado da tela "Encontrar comunidades": filtro por estado e cidade e as comunidades encontradas.
 ///
-/// - Ao criar, [estadosCommand] carrega os estados.
+/// - Ao criar, [estadosCommand] carrega os estados (com [carregarEstados] falso, não: a tela "Comunidades que
+///   participo" usa este viewmodel só para o detalhe).
 /// - [selecionarEstado] guarda o estado, limpa a cidade, carrega os municípios dele e busca as comunidades;
 ///   [selecionarCidade] (nula = todas as cidades) busca de novo. Se o filtro mudar durante uma busca, ela é
 ///   refeita com o filtro novo (só o resultado do filtro atual é mostrado).
@@ -23,8 +24,8 @@ import '../use_case/comunidade_lista_usecase.dart';
 /// - Pedido para entrar (no detalhe): [participacaoCommand] carrega a situação do usuário ([participacao]);
 ///   [solicitarCommand] pede para entrar e [cancelarCommand] desiste; os dois atualizam [participacao].
 class ComunidadeListaViewmodel extends ChangeNotifier {
-  ComunidadeListaViewmodel({required this.comunidadeListaUseCase}) {
-    estadosCommand.execute();
+  ComunidadeListaViewmodel({required this.comunidadeListaUseCase, bool carregarEstados = true}) {
+    if (carregarEstados) estadosCommand.execute();
   }
 
   final ComunidadeListaUseCase comunidadeListaUseCase;
@@ -148,6 +149,12 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   bool temMapa(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.uriMapa(endereco) != null;
 
   bool acessivel(ContatoCampo campo, String valor) => ComunidadeContatoUseCase.uri(campo, valor) != null;
+
+  /// Ação ao tocar no contato (ligar, WhatsApp, e-mail ou link).
+  ContatoAcao acao(ContatoCampo campo) => ComunidadeContatoUseCase.acao(campo);
+
+  /// Endereço numa linha, para copiar.
+  String enderecoCompleto(ComunidadeEnderecoModel endereco) => ComunidadeEnderecoUseCase.enderecoCompleto(endereco);
 
   ({String principal, String? local, String cep}) linhasDoEndereco(ComunidadeEnderecoModel endereco) =>
       ComunidadeListaUseCase.linhasDoEndereco(endereco);

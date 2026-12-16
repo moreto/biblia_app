@@ -13,6 +13,9 @@ import '../../features/comunidade/comunidade_lista/ui/comunidade_lista_view.dart
 import '../../features/comunidade/comunidade_lista/ui/comunidade_lista_viewmodel.dart';
 import '../../features/comunidade/comunidade_lista/use_case/comunidade_lista_usecase.dart';
 import '../../features/comunidade/comunidade/ui/comunidade_selecao.dart';
+import '../../features/comunidade/comunidade_participo/ui/comunidade_participo_view.dart';
+import '../../features/comunidade/comunidade_participo/ui/comunidade_participo_viewmodel.dart';
+import '../../features/comunidade/comunidade_participo/use_case/comunidade_participo_usecase.dart';
 import '../../features/comunidade/comunidade_usuario/repository/comunidade_usuario_repository.dart';
 import '../../features/comunidade/comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import '../../features/comunidade/comunidade_usuario/use_case/comunidade_usuario_usecase.dart';
@@ -66,6 +69,24 @@ class ComunidadeRouter {
         viewModel: ComunidadeListaViewmodel(
           comunidadeListaUseCase: ComunidadeListaUseCase(
             comunidadeListaRepository: locator<ComunidadeListaRepository>(),
+          ),
+        ),
+        denunciaViewModel: ModeracaoRouter.denuncia(),
+      ),
+    ),
+    GoRoute(
+      path: Routes.comunidadeParticipo,
+      builder: (context, state) => ComunidadeParticipoView(
+        viewModel: ComunidadeParticipoViewmodel(
+          comunidadeParticipoUseCase: ComunidadeParticipoUseCase(
+            comunidadeListaRepository: locator<ComunidadeListaRepository>(),
+          ),
+          // Detalhe igual ao de "Encontrar comunidades", sem o filtro de estados.
+          detalhe: ComunidadeListaViewmodel(
+            comunidadeListaUseCase: ComunidadeListaUseCase(
+              comunidadeListaRepository: locator<ComunidadeListaRepository>(),
+            ),
+            carregarEstados: false,
           ),
         ),
         denunciaViewModel: ModeracaoRouter.denuncia(),

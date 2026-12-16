@@ -147,10 +147,14 @@ class ComunidadeEnderecoUseCase {
   /// UF, CEP, Brasil". Nulo se o endereço não tem logradouro.
   static Uri? uriMapa(ComunidadeEnderecoModel endereco) {
     if (_texto(endereco.cendLogradouro) == null) return null;
+    return Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '${enderecoCompleto(endereco)}, Brasil'});
+  }
+
+  /// Endereço numa linha, para copiar e buscar no mapa: "principal, bairro, cidade - UF, CEP" (só o que houver).
+  static String enderecoCompleto(ComunidadeEnderecoModel endereco) {
     final local = linhaLocal(endereco)?.replaceAll(' · ', ', ');
     final cep = _digitos(endereco.cendCep).isEmpty ? null : cepFormatado(endereco.cendCep);
-    final busca = [linhaPrincipal(endereco), ?local, ?cep, 'Brasil'].join(', ');
-    return Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': busca});
+    return [linhaPrincipal(endereco), ?local, ?cep].join(', ');
   }
 
   /// Abre o endereço no mapa; `naoFoiPossivelAbrirLink` se não der.

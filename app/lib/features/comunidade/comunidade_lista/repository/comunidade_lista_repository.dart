@@ -20,6 +20,10 @@ abstract class ComunidadeListaRepository {
   /// (`GET /v1/comunidade?estaId=&muniId=`).
   Future<Result<List<ComunidadeLocalModel>>> comunidades({required int estaId, int? muniId});
 
+  /// Comunidades em que o usuário logado tem vínculo ativo, com tipo, denominação e o primeiro endereço
+  /// (`GET /v1/comunidade/participo`).
+  Future<Result<List<ComunidadeLocalModel>>> participo();
+
   /// Endereços da comunidade (`GET /v1/comunidade-endereco/:comuId`).
   Future<Result<List<ComunidadeEnderecoModel>>> enderecos(int comuId);
 

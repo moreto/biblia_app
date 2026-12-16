@@ -10,14 +10,19 @@ import 'package:app/data/model/comunidade/comunidade_usuario_model.dart';
 import 'package:app/data/model/localidade/estado_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
 import 'package:app/features/comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
+import 'package:app/features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
 import 'package:app/features/comunidade/comunidade_lista/repository/comunidade_lista_repository.dart';
 import 'package:app/features/comunidade/comunidade_lista/ui/comunidade_lista_view.dart';
 import 'package:app/features/comunidade/comunidade_lista/ui/comunidade_lista_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_lista/use_case/comunidade_lista_usecase.dart';
+import 'package:app/features/comunidade/comunidade_participo/ui/comunidade_participo_view.dart';
+import 'package:app/features/comunidade/comunidade_participo/ui/comunidade_participo_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_participo/use_case/comunidade_participo_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart' show DialogBottomSheetMainBody;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:service/service.dart';
@@ -87,6 +92,17 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
     return Result.ok([
       if (comuId == 1) const ComunidadeContatoModel(cconId: 1, comuId: 1, cconWhatsapp: '61999994444'),
       if (comuId == 1) const ComunidadeContatoModel(cconId: 2, comuId: 1, cconSite: ' '),
+      // comunidade 5: um contato de cada tipo de ação
+      if (comuId == 5)
+        const ComunidadeContatoModel(
+          cconId: 5,
+          comuId: 5,
+          cconTelefonePrincipal: '6133334444',
+          cconWhatsapp: '61999994444',
+          cconEmail: 'contato@matriz.org',
+          cconSite: 'matriz.org',
+          cconInstagram: '@matriz',
+        ),
     ]);
   }
 
@@ -149,6 +165,19 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
       if (estaId == 53) const MunicipioModel(muniId: 5300108, muniNome: 'Brasília', estaId: 53),
       if (estaId == 52) const MunicipioModel(muniId: 5208707, muniNome: 'Goiânia', estaId: 52),
     ]);
+  }
+
+  // comunidades com vínculo ativo do usuário logado ("Comunidades que participo")
+  List<ComunidadeLocalModel> participa = const [];
+  Exception? erroParticipo;
+  int chamadasParticipo = 0;
+
+  @override
+  Future<Result<List<ComunidadeLocalModel>>> participo() async {
+    chamadasParticipo++;
+    final erro = erroParticipo;
+    if (erro != null) return Result.error(erro);
+    return Result.ok(participa);
   }
 
   @override
@@ -559,6 +588,239 @@ void main() {
 
       expect(find.text('Capela'), findsOneWidget);
       expect(find.widgetWithText(SnackBar, 'erroGeralApi'), findsOneWidget);
+    });
+  });
+
+  group('ComunidadeParticipoView', () {
+    /// Comunidade sem endereço: a API devolve município e estado nulos.
+    const semEndereco = ComunidadeLocalModel(comuId: 4, comuNome: 'Grupo de oração');
+
+    ComunidadeParticipoViewmodel criarParticipo({int eu = 3}) => ComunidadeParticipoViewmodel(
+      comunidadeParticipoUseCase: ComunidadeParticipoUseCase(comunidadeListaRepository: repository),
+      detalhe: ComunidadeListaViewmodel(
+        comunidadeListaUseCase: ComunidadeListaUseCase(usuarioLogado: () => eu, comunidadeListaRepository: repository),
+        carregarEstados: false,
+      ),
+    );
+
+    Future<void> montarParticipo(WidgetTester tester, ComunidadeParticipoViewmodel viewModel) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+          home: ComunidadeParticipoView(viewModel: viewModel),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    test('fromJson aceita comunidade sem endereço (município e estado nulos)', () {
+      final c = ComunidadeLocalModel.fromJson({'comuId': 4, 'comuNome': 'Grupo', 'muniId': null, 'estaId': null});
+      expect((c.comuId, c.muniId, c.estaId), (4, null, null));
+    });
+
+    test('use case ordena pelo nome; 404 vira lista vazia; outro erro passa adiante', () async {
+      final useCase = ComunidadeParticipoUseCase(comunidadeListaRepository: repository);
+      repository.participa = const [_matriz, semEndereco, _capela];
+      expect((await useCase.comunidades() as Ok<List<ComunidadeLocalModel>>).value.map((c) => c.comuNome), [
+        'Capela',
+        'Grupo de oração',
+        'paróquia Matriz',
+      ]);
+
+      repository.erroParticipo = HttpServiceException(message: 'registroNaoEncontrado', code: 404);
+      expect((await useCase.comunidades() as Ok<List<ComunidadeLocalModel>>).value, isEmpty);
+
+      repository.erroParticipo = HttpServiceException(message: 'erroGeralApi', code: 500);
+      expect(await useCase.comunidades(), isA<Error<List<ComunidadeLocalModel>>>());
+    });
+
+    testWidgets('lista as comunidades que participo, sem carregar estados', (tester) async {
+      repository.participa = const [_matriz, semEndereco];
+      await montarParticipo(tester, criarParticipo());
+
+      expect(find.text('comunidadesQueParticipo'), findsOneWidget);
+      expect(find.text('paróquia Matriz'), findsOneWidget);
+      expect(find.text('Paróquia · Católica'), findsOneWidget);
+      expect(find.text('Quadra 10, 6 - Lote 2'), findsOneWidget);
+      expect(find.text('Grupo de oração'), findsOneWidget);
+      expect(repository.chamadasEstados, 0, reason: 'o detalhe não precisa do filtro de estados');
+    });
+
+    testWidgets('tocar abre o detalhe completo, com a participação do usuário', (tester) async {
+      repository.participa = const [_matriz];
+      await montarParticipo(tester, criarParticipo());
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(DialogBottomSheetMainBody);
+      expect(find.descendant(of: dialog, matching: find.text('paróquia Matriz')), findsOneWidget);
+      expect(find.text('membrosAtivos: 2'), findsOneWidget);
+      expect(find.text('(61) 99999-4444'), findsOneWidget);
+      expect(find.text('Pároco: Padre João'), findsOneWidget);
+      expect(find.text('voceParticipaComunidade'), findsOneWidget);
+    });
+
+    testWidgets('sem comunidades mostra a mensagem', (tester) async {
+      await montarParticipo(tester, criarParticipo());
+      expect(find.text('nenhumaComunidadeParticipo'), findsOneWidget);
+    });
+
+    testWidgets('erro no primeiro carregamento mostra tentar novamente', (tester) async {
+      repository.erroParticipo = HttpServiceException(message: 'erroGeralApi', code: 500);
+      await montarParticipo(tester, criarParticipo());
+      expect(find.text('erroGeralApi'), findsOneWidget);
+
+      repository
+        ..erroParticipo = null
+        ..participa = const [_capela];
+      await tester.tap(find.text('tentarNovamente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Capela'), findsOneWidget);
+    });
+
+    testWidgets('erro numa atualização mantém a lista e mostra SnackBar', (tester) async {
+      repository.participa = const [_capela];
+      await montarParticipo(tester, criarParticipo());
+      repository.erroParticipo = HttpServiceException(message: 'erroGeralApi', code: 500);
+      await tester.tap(find.byTooltip('atualizar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Capela'), findsOneWidget);
+      expect(find.widgetWithText(SnackBar, 'erroGeralApi'), findsOneWidget);
+      expect(repository.chamadasParticipo, 2);
+    });
+  });
+
+  group('Detalhe: ações clicáveis', () {
+    const completa = ComunidadeLocalModel(comuId: 5, comuNome: 'Matriz completa');
+
+    late List<String> copiados;
+    setUp(() {
+      copiados = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') copiados.add((call.arguments as Map)['text'] as String);
+          return null;
+        },
+      );
+    });
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    test('cada campo tem a ação certa', () {
+      expect(ComunidadeContatoUseCase.acao(ContatoCampo.telefonePrincipal), ContatoAcao.ligar);
+      expect(ComunidadeContatoUseCase.acao(ContatoCampo.celular), ContatoAcao.ligar);
+      expect(ComunidadeContatoUseCase.acao(ContatoCampo.whatsapp), ContatoAcao.whatsapp);
+      expect(ComunidadeContatoUseCase.acao(ContatoCampo.email), ContatoAcao.email);
+      for (final campo in [ContatoCampo.site, ContatoCampo.instagram, ContatoCampo.discord]) {
+        expect(ComunidadeContatoUseCase.acao(campo), ContatoAcao.link);
+      }
+    });
+
+    test('endereço completo numa linha (cópia e mapa)', () {
+      const endereco = ComunidadeEnderecoModel(
+        cendId: 1,
+        comuId: 1,
+        cendCep: '73252200',
+        cendLogradouro: 'Quadra 10',
+        cendNumero: '6',
+        cendBairro: 'Sobradinho',
+        muniId: 5300108,
+        muniNome: 'Brasília',
+        estaSigla: 'DF',
+      );
+      expect(
+        ComunidadeEnderecoUseCase.enderecoCompleto(endereco),
+        'Quadra 10, 6, Sobradinho, Brasília - DF, 73252-200',
+      );
+    });
+
+    Future<void> abrirDetalhe(WidgetTester tester, ComunidadeLocalModel comunidade) async {
+      repository.participa = [comunidade];
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+          home: ComunidadeParticipoView(
+            viewModel: ComunidadeParticipoViewmodel(
+              comunidadeParticipoUseCase: ComunidadeParticipoUseCase(comunidadeListaRepository: repository),
+              detalhe: ComunidadeListaViewmodel(comunidadeListaUseCase: criarUseCase(), carregarEstados: false),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(comunidade.comuNome));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tocar(WidgetTester tester, Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('telefone, WhatsApp, e-mail, site e rede social têm botão de ação com tooltip', (tester) async {
+      await abrirDetalhe(tester, completa);
+
+      expect(find.byTooltip('ligar'), findsOneWidget);
+      expect(find.byTooltip('abrirWhatsapp'), findsOneWidget);
+      expect(find.byTooltip('enviarEmail'), findsOneWidget);
+      expect(find.byTooltip('abrirLink'), findsNWidgets(2), reason: 'site e Instagram');
+
+      await tocar(tester, find.byKey(const ValueKey('acaoContato5_telefonePrincipal')));
+      await tocar(tester, find.byKey(const ValueKey('acaoContato5_whatsapp')));
+      await tocar(tester, find.byKey(const ValueKey('acaoContato5_email')));
+      await tocar(tester, find.byKey(const ValueKey('acaoContato5_site')));
+      await tocar(tester, find.byKey(const ValueKey('acaoContato5_instagram')));
+      expect(abertos.map((u) => u.toString()), [
+        'tel:6133334444',
+        'https://wa.me/5561999994444',
+        'mailto:contato@matriz.org',
+        'https://matriz.org',
+        'https://instagram.com/matriz',
+      ]);
+    });
+
+    testWidgets('tocar no valor do contato também abre', (tester) async {
+      await abrirDetalhe(tester, completa);
+      await tocar(tester, find.text('contato@matriz.org'));
+      expect(abertos.single.toString(), 'mailto:contato@matriz.org');
+    });
+
+    testWidgets('copiar contato pelo botão e pelo toque longo', (tester) async {
+      await abrirDetalhe(tester, completa);
+
+      await tocar(tester, find.byKey(const ValueKey('copiarContato5_telefonePrincipal')));
+      expect(copiados, ['(61) 3333-4444']);
+      expect(find.widgetWithText(SnackBar, 'copiadoAreaTransferencia'), findsOneWidget);
+
+      await tester.longPress(find.text('contato@matriz.org'));
+      await tester.pumpAndSettle();
+      expect(copiados.last, 'contato@matriz.org');
+      expect(abertos, isEmpty, reason: 'copiar não abre o contato');
+    });
+
+    testWidgets('endereço: botão de mapa abre e botão copiar copia a linha completa', (tester) async {
+      await abrirDetalhe(tester, _matriz);
+
+      expect(find.byTooltip('abrirNoMapa'), findsOneWidget);
+      await tocar(tester, find.byKey(const ValueKey('mapaEndereco1')));
+      expect(abertos.single.host, 'www.google.com');
+
+      await tocar(tester, find.byKey(const ValueKey('copiarEndereco1')));
+      expect(copiados, ['Quadra 10, 6, Sobradinho, Brasília - DF, 73252-200']);
     });
   });
 }

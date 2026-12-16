@@ -36,6 +36,20 @@ enum ContatoCampo {
   final int maximo;
 }
 
+/// Ação de abrir um contato fora do app ([ComunidadeContatoUseCase.acao]): rótulo (chave de tradução, usada também
+/// no tooltip) e ícone (em `IconsMap.mdiIcons`).
+enum ContatoAcao {
+  ligar('ligar', 'phone-outline'),
+  whatsapp('abrirWhatsapp', 'chat-outline'),
+  email('enviarEmail', 'email-arrow-right-outline'),
+  link('abrirLink', 'open-in-new');
+
+  const ContatoAcao(this.rotulo, this.icone);
+
+  final String rotulo;
+  final String icone;
+}
+
 /// Regras da aba "Contatos" (contatos da comunidade selecionada):
 /// - as comunidades selecionáveis são as do usuário, na ordem de "Minhas comunidades" (via [ComunidadeUseCase]);
 ///   a seleção ([selecionada]) mantém a atual se ela ainda existir, senão a primeira;
@@ -188,6 +202,14 @@ class ComunidadeContatoUseCase {
         };
     }
   }
+
+  /// Ação que [uri] faz com o [campo]: telefones ligam (o WhatsApp abre a conversa), e-mail envia e o resto abre
+  /// a página.
+  static ContatoAcao acao(ContatoCampo campo) => switch (campo.tipo) {
+    ContatoTipo.telefone => campo == ContatoCampo.whatsapp ? ContatoAcao.whatsapp : ContatoAcao.ligar,
+    ContatoTipo.email => ContatoAcao.email,
+    ContatoTipo.link => ContatoAcao.link,
+  };
 
   /// Abre o contato fora do app (discador, WhatsApp, e-mail ou navegador); `naoFoiPossivelAbrirLink` se não der.
   Future<Result<void>> abrir(ContatoCampo campo, String valor) async {

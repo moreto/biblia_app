@@ -1,7 +1,8 @@
 import '../biblia/json_reader.dart';
 
-/// Comunidade encontrada por estado/cidade (`GET /v1/comunidade?estaId=&muniId=`): dados da comunidade, do tipo
-/// (nome e ícone `ctip_icone`), da denominação e do endereço que atendeu ao filtro.
+/// Comunidade encontrada por estado/cidade (`GET /v1/comunidade?estaId=&muniId=`) ou da qual o usuário participa
+/// (`GET /v1/comunidade/participo`): dados da comunidade, do tipo (nome e ícone `ctip_icone`), da denominação e de um
+/// endereço (o que atendeu ao filtro ou, em "participo", o primeiro; sem endereço, os campos dele vêm nulos).
 class ComunidadeLocalModel {
   const ComunidadeLocalModel({
     required this.comuId,
@@ -15,9 +16,9 @@ class ComunidadeLocalModel {
     this.cendComplemento,
     this.cendBairro,
     this.cendCep,
-    required this.muniId,
+    this.muniId,
     this.muniNome,
-    required this.estaId,
+    this.estaId,
     this.estaSigla,
   });
 
@@ -38,9 +39,9 @@ class ComunidadeLocalModel {
   final String? cendComplemento;
   final String? cendBairro;
   final String? cendCep;
-  final int muniId;
+  final int? muniId;
   final String? muniNome;
-  final int estaId;
+  final int? estaId;
   final String? estaSigla;
 
   factory ComunidadeLocalModel.fromJson(Map<String, dynamic> json) => ComunidadeLocalModel(
@@ -55,9 +56,9 @@ class ComunidadeLocalModel {
     cendComplemento: JsonReader.textoOpcional(json, 'cendComplemento', 'cend_complemento'),
     cendBairro: JsonReader.textoOpcional(json, 'cendBairro', 'cend_bairro'),
     cendCep: JsonReader.textoOpcional(json, 'cendCep', 'cend_cep'),
-    muniId: JsonReader.inteiro(json, 'muniId', 'muni_id'),
+    muniId: JsonReader.inteiroOpcional(json, 'muniId', 'muni_id'),
     muniNome: JsonReader.textoOpcional(json, 'muniNome', 'muni_nome'),
-    estaId: JsonReader.inteiro(json, 'estaId', 'esta_id'),
+    estaId: JsonReader.inteiroOpcional(json, 'estaId', 'esta_id'),
     estaSigla: JsonReader.textoOpcional(json, 'estaSigla', 'esta_sigla'),
   );
 }

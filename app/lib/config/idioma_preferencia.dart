@@ -22,9 +22,7 @@ const kIdiomas = <({Locale locale, String nome})>[
 /// escolhido ou, sem escolha, o primeiro idioma do aparelho entre os de [kIdiomas]; senão o primeiro deles.
 String idiomaDoApp(Locale? escolhido, [List<Locale>? doAparelho]) {
   final suportados = {for (final i in kIdiomas) i.locale.languageCode};
-  final candidatos = escolhido != null
-      ? [escolhido]
-      : (doAparelho ?? PlatformDispatcher.instance.locales);
+  final candidatos = escolhido != null ? [escolhido] : (doAparelho ?? PlatformDispatcher.instance.locales);
   for (final locale in candidatos) {
     if (suportados.contains(locale.languageCode)) return locale.languageCode;
   }

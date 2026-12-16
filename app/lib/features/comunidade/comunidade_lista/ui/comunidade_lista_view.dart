@@ -9,6 +9,7 @@ import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
 import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import 'comunidade_lista_viewmodel.dart';
+import 'widgets/comunidade_card.dart';
 import 'widgets/comunidade_detalhe_dialog.dart';
 
 /// Tela "Encontrar comunidades" (`Routes.comunidadeLista`): todas as comunidades, de qualquer usuário, filtradas por
@@ -36,7 +37,7 @@ class ComunidadeListaView extends StatefulWidget {
   static const iconeEncontrar = 'map-search-outline';
 
   /// Ícone das linhas de endereço.
-  static const iconeEndereco = 'map-marker-outline';
+  static const iconeEndereco = ComunidadeCard.iconeEndereco;
 
   @override
   State<ComunidadeListaView> createState() => _ComunidadeListaViewState();
@@ -230,71 +231,13 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
     );
   }
 
-  Widget _comunidade(BuildContext context, ComunidadeLocalModel comunidade) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final secundario = textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
-    final descricao = _vm.descricao(comunidade);
-    final endereco = _vm.linhaEndereco(comunidade);
-    final local = _vm.linhaLocal(comunidade);
-
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => ComunidadeDetalheDialog.show(
-          context,
-          viewModel: _vm,
-          comunidade: comunidade,
-          denunciaViewModel: widget.denunciaViewModel,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                child: ComunidadeView.iconeDaComunidade(comunidade.ctipIcone, color: scheme.onPrimaryContainer),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(comunidade.comuNome, style: textTheme.titleMedium),
-                    if (descricao != null) ...[const SizedBox(height: 2), Text(descricao, style: secundario)],
-                    if (endereco != null || local != null) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _icone(
-                            ComunidadeListaView.iconeEndereco,
-                            Icons.place_outlined,
-                            size: 18,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (endereco != null) Text(endereco, style: textTheme.bodyMedium),
-                                if (local != null) Text(local, style: secundario),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _comunidade(BuildContext context, ComunidadeLocalModel comunidade) => ComunidadeCard(
+    comunidade: comunidade,
+    onTap: () => ComunidadeDetalheDialog.show(
+      context,
+      viewModel: _vm,
+      comunidade: comunidade,
+      denunciaViewModel: widget.denunciaViewModel,
+    ),
+  );
 }

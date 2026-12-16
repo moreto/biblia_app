@@ -94,4 +94,7 @@ abstract final class Routes {
 
   /// Todas as comunidades, filtradas por estado e cidade (tela "Encontrar comunidades").
   static const comunidadeLista = '/comunidade-lista';
+
+  /// Comunidades em que o usuário tem vínculo ativo, com o detalhe de cada uma (tela "Comunidades que participo").
+  static const comunidadeParticipo = '/comunidade-participo';
 }

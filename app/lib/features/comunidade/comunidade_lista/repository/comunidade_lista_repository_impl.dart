@@ -28,6 +28,12 @@ class ComunidadeListaRepositoryImpl implements ComunidadeListaRepository {
   );
 
   @override
+  Future<Result<List<ComunidadeLocalModel>>> participo() => _lista(
+    DioProvider.of(ApiCore.comunidade).request(verb: Verb.get, pathParam: 'participo'),
+    ComunidadeLocalModel.fromJson,
+  );
+
+  @override
   Future<Result<List<ComunidadeEnderecoModel>>> enderecos(int comuId) => _lista(
     DioProvider.of(ApiCore.comunidadeEndereco).request(verb: Verb.get, pathParam: comuId),
     ComunidadeEnderecoModel.fromJson,
