@@ -1,6 +1,7 @@
 import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/usuario/usuario_resumo_model.dart';
 import 'comunidade_usuario_repository.dart';
@@ -35,6 +36,26 @@ class ComunidadeUsuarioRepositoryImpl implements ComunidadeUsuarioRepository {
         case Error(error: final error):
           return Result.error(error);
       }
+    } catch (error) {
+      return Result.error(error is Exception ? error : Exception(error.toString()));
+    }
+  }
+
+  @override
+  Future<Result<List<ComunidadeSolicitacaoModel>>> pendentes(int comuId) => _lista(
+    DioProvider.of(ApiCore.comunidadeSolicitacao).request(verb: Verb.get, pathParam: comuId),
+    ComunidadeSolicitacaoModel.fromJson,
+  );
+
+  @override
+  Future<Result<void>> responder(int csolId, {required bool aprovar}) async {
+    try {
+      final response = await DioProvider.of(ApiCore.comunidadeSolicitacao)
+          .request(verb: Verb.put, body: {'csolId': csolId, 'aprovar': aprovar});
+      return switch (response) {
+        Ok() => const Result.ok(null),
+        Error(error: final error) => Result.error(error),
+      };
     } catch (error) {
       return Result.error(error is Exception ? error : Exception(error.toString()));
     }

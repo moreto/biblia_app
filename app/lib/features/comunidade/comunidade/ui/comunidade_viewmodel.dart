@@ -11,6 +11,8 @@ import '../use_case/comunidade_usecase.dart';
 ///
 /// Ao ser criado executa [minhasCommand], que carrega a aba "Minhas comunidades" e as opções do formulário.
 /// [salvarCommand] inclui ou altera e [excluirCommand] exclui; os dois recarregam a lista quando dão certo.
+/// Depois de carregar a lista, conta os pedidos para entrar de cada comunidade ([pedidos], [totalPedidos]);
+/// [atualizarPedidos] conta de novo (ex.: depois de aprovar ou recusar).
 /// Novas abas ganham o próprio comando aqui.
 class ComunidadeViewmodel extends ChangeNotifier {
   ComunidadeViewmodel({required this.comunidadeUseCase}) {
@@ -35,6 +37,20 @@ class ComunidadeViewmodel extends ChangeNotifier {
   List<ComunidadeDenominacaoModel> _denominacoes = const [];
   List<ComunidadeDenominacaoModel> get denominacoes => _denominacoes;
 
+  Map<int, int> _pedidos = const {};
+
+  /// Pedidos para entrar aguardando aprovação na comunidade [comuId] (0 se nenhum).
+  int pedidos(int? comuId) => _pedidos[comuId] ?? 0;
+
+  /// Pedidos para entrar aguardando aprovação em todas as comunidades do usuário.
+  int get totalPedidos => _pedidos.values.fold(0, (a, b) => a + b);
+
+  /// Conta de novo os pedidos para entrar das comunidades carregadas.
+  Future<void> atualizarPedidos() async {
+    _pedidos = await comunidadeUseCase.pedidosPendentes(_minhas ?? const []);
+    notifyListeners();
+  }
+
   /// Gravação ou exclusão em andamento.
   bool get gravando => salvarCommand.running || excluirCommand.running;
 
@@ -54,6 +70,7 @@ class ComunidadeViewmodel extends ChangeNotifier {
         _minhas = value.comunidades;
         _tipos = value.tipos;
         _denominacoes = value.denominacoes;
+        _pedidos = await comunidadeUseCase.pedidosPendentes(value.comunidades);
       case Error<MinhasComunidades>(error: final error):
         Log.print(error.toString(), name: kApp, title: 'Erro');
     }

@@ -1,6 +1,7 @@
 import 'package:app/data/model/comunidade/comunidade_denominacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_model.dart';
 import 'package:app/data/model/comunidade/comunidade_tipo_model.dart';
+import 'package:app/data/model/comunidade/comunidade_solicitacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_usuario_model.dart';
 import 'package:app/data/model/usuario/usuario_resumo_model.dart';
 import 'package:app/features/comunidade/comunidade/repository/comunidade_repository.dart';
@@ -12,6 +13,7 @@ import 'package:app/features/comunidade/comunidade_usuario/ui/widgets/comunidade
 import 'package:app/features/comunidade/comunidade_usuario/use_case/comunidade_usuario_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
+import 'package:components/components.dart' show AppTheme;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,9 @@ class _FakeComunidadeRepository implements ComunidadeRepository {
 
   @override
   Future<Result<List<ComunidadeModel>>> comunidadesDoUsuario(int usuaId) async => Result.ok(comunidades);
+
+  @override
+  Future<Result<int>> pedidosPendentes(int comuId) async => const Result.ok(0);
 
   @override
   Future<Result<List<ComunidadeTipoModel>>> tipos() async => const Result.ok([]);
@@ -69,6 +74,40 @@ class _FakeComunidadeUsuarioRepository implements ComunidadeUsuarioRepository {
   final alterados = <ComunidadeUsuarioModel>[];
   final excluidos = <int>[];
   int _proximoId = 50;
+
+  /// Pedidos pendentes por comunidade e as respostas dadas (csolId, aprovar).
+  final pedidos = <int, List<ComunidadeSolicitacaoModel>>{};
+  final respostas = <(int, bool)>[];
+  Exception? erroPedidos;
+
+  @override
+  Future<Result<List<ComunidadeSolicitacaoModel>>> pendentes(int comuId) async {
+    final erro = erroPedidos;
+    if (erro != null) return Result.error(erro);
+    return Result.ok(List.of(pedidos[comuId] ?? const []));
+  }
+
+  @override
+  Future<Result<void>> responder(int csolId, {required bool aprovar}) async {
+    respostas.add((csolId, aprovar));
+    for (final entrada in pedidos.entries) {
+      final pedido = entrada.value.where((p) => p.csolId == csolId).firstOrNull;
+      if (pedido == null) continue;
+      entrada.value.remove(pedido);
+      if (aprovar) {
+        (porComunidade[entrada.key] ??= []).add(
+          ComunidadeUsuarioModel(
+            cusuId: _proximoId++,
+            comuId: entrada.key,
+            usuaId: pedido.usuaId,
+            udetNome: pedido.udetNome,
+            udetUsuario: pedido.udetUsuario,
+          ),
+        );
+      }
+    }
+    return const Result.ok(null);
+  }
 
   @override
   Future<Result<List<ComunidadeUsuarioModel>>> usuarios(int comuId) async {
@@ -168,6 +207,8 @@ void main() {
     viewModel.abrir();
     await tester.pumpWidget(
       MaterialApp(
+        // Tema do app: os botões têm largura mínima infinita (Size.fromHeight); quebra numa Row sem Expanded.
+        theme: AppTheme.light,
         localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
         home: Builder(
           builder: (context) => Scaffold(
@@ -316,6 +357,59 @@ void main() {
 
       await viewModel.removerCommand.execute(_ana);
       expect(viewModel.usuarios.map((u) => u.usuaId), [4]);
+    });
+  });
+
+  group('pedidos para entrar', () {
+    const pedidoDavi = ComunidadeSolicitacaoModel(
+      csolId: 81,
+      comuId: 1,
+      usuaId: 8,
+      csolMensagem: 'Sou do coral.',
+      udetNome: 'Davi Rocha',
+      udetUsuario: 'davi',
+    );
+    const pedidoEva = ComunidadeSolicitacaoModel(csolId: 80, comuId: 1, usuaId: 9, udetUsuario: 'eva');
+
+    test('use case: pendentes do mais antigo; 403 e 404 viram vazio; responder devolve a decisão', () async {
+      repository.pedidos[1] = [pedidoDavi, pedidoEva];
+      final useCase = criarUseCase();
+      final pendentes = await useCase.pendentes(1) as Ok<List<ComunidadeSolicitacaoModel>>;
+      expect(pendentes.value.map((p) => p.csolId), [80, 81]);
+
+      repository.erroPedidos = HttpServiceException(message: 'acessoNegado', code: 403);
+      expect((await useCase.pendentes(1) as Ok<List<ComunidadeSolicitacaoModel>>).value, isEmpty);
+      repository.erroPedidos = HttpServiceException(message: 'registroNaoEncontrado', code: 404);
+      expect((await useCase.pendentes(1) as Ok<List<ComunidadeSolicitacaoModel>>).value, isEmpty);
+      repository.erroPedidos = HttpServiceException(message: 'erroGeralApi', code: 500);
+      expect(await useCase.pendentes(1), isA<Error<List<ComunidadeSolicitacaoModel>>>());
+
+      expect((await useCase.responder(pedidoDavi, aprovar: false) as Ok<bool>).value, isFalse);
+      expect(ComunidadeUsuarioUseCase.mensagemResposta(aprovada: true), 'solicitacaoAprovada');
+      expect(ComunidadeUsuarioUseCase.mensagemResposta(aprovada: false), 'solicitacaoRecusada');
+    });
+
+    testWidgets('mostra os pedidos no topo; aprovar vira membro e recusar some', (tester) async {
+      repository.pedidos[1] = [pedidoDavi, pedidoEva];
+      await montar(tester, criar(), comuId: 1);
+
+      expect(find.text('pedidosParaEntrar (2)'), findsOneWidget);
+      expect(find.text('membros'), findsOneWidget);
+      expect(find.text('Davi Rocha'), findsOneWidget);
+      expect(find.text('"Sou do coral."'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('aprovarPedido81')));
+      await tester.pumpAndSettle();
+      expect(repository.respostas, [(81, true)]);
+      expect(find.text('pedidosParaEntrar (1)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pedido81')), findsNothing);
+      expect(find.text('Davi Rocha'), findsOneWidget, reason: 'agora como membro');
+
+      await tester.tap(find.byKey(const ValueKey('recusarPedido80')));
+      await tester.pumpAndSettle();
+      expect(repository.respostas.last, (80, false));
+      expect(find.textContaining('pedidosParaEntrar'), findsNothing);
+      expect(find.text('membros'), findsNothing, reason: 'sem pedidos, sem títulos');
     });
   });
 

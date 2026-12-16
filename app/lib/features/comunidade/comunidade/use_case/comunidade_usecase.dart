@@ -41,6 +41,8 @@ typedef MinhasComunidades = ({
 /// - gravação ([salvar]): nome obrigatório (sem espaços nas pontas, até [kNomeMax]), tipo e denominação
 ///   obrigatórios ([validar]); sem `comuId` inclui, com `comuId` altera. A API grava o usuário do token;
 /// - exclusão ([excluir]) pelo `comuId`;
+/// - [pedidosPendentes]: quantos pedidos para entrar cada comunidade do usuário tem (ele é o criador); consulta
+///   que falha conta zero (só log);
 /// - sem usuário logado, `headerInvalido`.
 class ComunidadeUseCase {
   ComunidadeUseCase({required this.comunidadeRepository, int? Function()? usuarioLogado})
@@ -103,6 +105,24 @@ class ComunidadeUseCase {
       tipos: tipos,
       denominacoes: denominacoes,
     ));
+  }
+
+  /// Pedidos para entrar aguardando o criador, por `comuId` (só as comunidades com pedido), consultados em paralelo.
+  Future<Map<int, int>> pedidosPendentes(List<ComunidadeResumo> comunidades) async {
+    final ids = [for (final r in comunidades) ?r.comunidade.comuId];
+    final resultados = await Future.wait(ids.map(comunidadeRepository.pedidosPendentes));
+    final pedidos = <int, int>{};
+    for (var i = 0; i < ids.length; i++) {
+      switch (resultados[i]) {
+        case Ok(value: final quantidade) when quantidade > 0:
+          pedidos[ids[i]] = quantidade;
+        case Error(error: final error) when !_semRegistros(error):
+          Log.print(error.toString(), name: kApp, title: 'Erro');
+        default:
+          break;
+      }
+    }
+    return pedidos;
   }
 
   /// Chave de tradução do primeiro problema da [comunidade] a gravar; nula se ela pode ser gravada.

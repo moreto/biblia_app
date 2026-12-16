@@ -5,6 +5,7 @@ import 'package:app/data/model/comunidade/comunidade_contato_model.dart';
 import 'package:app/data/model/comunidade/comunidade_endereco_model.dart';
 import 'package:app/data/model/comunidade/comunidade_humanograma_model.dart';
 import 'package:app/data/model/comunidade/comunidade_local_model.dart';
+import 'package:app/data/model/comunidade/comunidade_solicitacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_usuario_model.dart';
 import 'package:app/data/model/localidade/estado_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
@@ -43,6 +44,10 @@ const _capela = ComunidadeLocalModel(
   estaId: 53,
   ctipIcone: 'cathedral',
 );
+
+/// Usuário logado nos testes (não é membro de nenhuma comunidade do fake).
+const _eu = 9;
+
 const _goiania = ComunidadeLocalModel(comuId: 3, comuNome: 'Igreja Goiânia', muniId: 5208707, estaId: 52);
 
 /// Comunidades por estado em memória; [espera] segura a próxima busca até ser completada.
@@ -102,6 +107,32 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
     if (comuId == 1) const ComunidadeUsuarioModel(cusuId: 3, comuId: 1, usuaId: 5),
   ]);
 
+  // pedidos para entrar do usuário logado
+  final minhas = <ComunidadeSolicitacaoModel>[];
+  final solicitados = <(int, String?)>[];
+  final cancelados = <int>[];
+  Exception? erroSolicitar;
+
+  @override
+  Future<Result<List<ComunidadeSolicitacaoModel>>> minhasSolicitacoes() async => Result.ok(List.of(minhas));
+
+  @override
+  Future<Result<ComunidadeSolicitacaoModel>> solicitar(int comuId, String? mensagem) async {
+    solicitados.add((comuId, mensagem));
+    final erro = erroSolicitar;
+    if (erro != null) return Result.error(erro);
+    final pedido = ComunidadeSolicitacaoModel(csolId: 70, comuId: comuId, usuaId: _eu, csolMensagem: mensagem);
+    minhas.add(pedido);
+    return Result.ok(pedido);
+  }
+
+  @override
+  Future<Result<void>> cancelarSolicitacao(int csolId) async {
+    cancelados.add(csolId);
+    minhas.removeWhere((p) => p.csolId == csolId);
+    return const Result.ok(null);
+  }
+
   @override
   Future<Result<List<EstadoModel>>> estados() async {
     chamadasEstados++;
@@ -160,6 +191,7 @@ void main() {
   setUp(() => abertos = []);
 
   ComunidadeListaUseCase criarUseCase() => ComunidadeListaUseCase(
+    usuarioLogado: () => _eu,
     comunidadeListaRepository: repository,
     abrirUrl: (url) async {
       abertos.add(url);
@@ -402,6 +434,107 @@ void main() {
       await tester.tap(find.text('fechar'));
       await tester.pumpAndSettle();
       expect(dialog, findsNothing);
+    });
+
+    test('participação: criador, membro ativo, último pedido pendente/recusado e livre', () async {
+      const membros = [
+        ComunidadeUsuarioModel(cusuId: 1, comuId: 1, usuaId: _eu),
+        ComunidadeUsuarioModel(cusuId: 2, comuId: 1, usuaId: 4, cusuAtivo: false),
+      ];
+      Participacao situacao({
+        List<ComunidadeUsuarioModel> m = const [],
+        List<ComunidadeSolicitacaoModel> p = const [],
+      }) => ComunidadeListaUseCase.situacaoDe(comuId: 1, eu: _eu, membros: m, pedidos: p);
+
+      expect(situacao(m: membros).situacao, ParticipacaoSituacao.membro);
+      expect(
+        ComunidadeListaUseCase.situacaoDe(comuId: 1, eu: 4, membros: membros, pedidos: const []).situacao,
+        ParticipacaoSituacao.livre,
+        reason: 'vínculo inativo não conta',
+      );
+      final recusadoDepoisPendente = [
+        const ComunidadeSolicitacaoModel(csolId: 1, comuId: 1, usuaId: _eu, situacao: SolicitacaoSituacao.recusada),
+        const ComunidadeSolicitacaoModel(csolId: 2, comuId: 1, usuaId: _eu),
+        const ComunidadeSolicitacaoModel(csolId: 3, comuId: 2, usuaId: _eu, situacao: SolicitacaoSituacao.recusada),
+      ];
+      expect(situacao(p: recusadoDepoisPendente), (situacao: ParticipacaoSituacao.pendente, csolId: 2));
+      expect(
+        situacao(
+          p: [
+            const ComunidadeSolicitacaoModel(csolId: 5, comuId: 1, usuaId: _eu, situacao: SolicitacaoSituacao.recusada),
+          ],
+        ).situacao,
+        ParticipacaoSituacao.recusada,
+      );
+      expect(
+        situacao(
+          p: [
+            const ComunidadeSolicitacaoModel(csolId: 5, comuId: 1, usuaId: _eu, situacao: SolicitacaoSituacao.aprovada),
+          ],
+        ).situacao,
+        ParticipacaoSituacao.livre,
+        reason: 'aprovado e depois removido pode pedir de novo',
+      );
+
+      final criador = await criarUseCase().participacao(
+        const ComunidadeLocalModel(comuId: 1, comuNome: 'X', usuaId: _eu, muniId: 1, estaId: 1),
+      );
+      expect((criador as Ok<Participacao>).value.situacao, ParticipacaoSituacao.criador);
+    });
+
+    test('solicitar: mensagem limpa, vazia vai nula e longa é recusada', () async {
+      final useCase = criarUseCase();
+      await useCase.solicitar(1, '  Oi!  ');
+      await useCase.solicitar(2, '   ');
+      expect(repository.solicitados, [(1, 'Oi!'), (2, null)]);
+
+      final longa = await useCase.solicitar(1, 'x' * (ComunidadeListaUseCase.kMensagemMax + 1));
+      expect(((longa as Error).error as HandledException).message, 'mensagemMuitoLonga');
+      expect(repository.solicitados, hasLength(2));
+    });
+
+    testWidgets('detalhe: pedir para entrar com mensagem e depois desistir', (tester) async {
+      await montar(tester, criar());
+      await escolher(tester, 'estado', 'DF · Distrito Federal');
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('pedirParaEntrar')));
+      await tester.tap(find.byKey(const ValueKey('pedirParaEntrar')));
+      await tester.pumpAndSettle();
+      expect(find.text('pedidoEntradaExplicacao'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('mensagemPedido')), 'Moro perto.');
+      await tester.tap(find.byKey(const ValueKey('enviarPedido')));
+      await tester.pumpAndSettle();
+
+      expect(repository.solicitados, [(1, 'Moro perto.')]);
+      expect(find.text('solicitacaoEnviada'), findsOneWidget);
+      expect(find.text('pedidoEnviadoAguardando'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pedirParaEntrar')), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('desistirDoPedido')));
+      await tester.tap(find.byKey(const ValueKey('desistirDoPedido')));
+      await tester.pumpAndSettle();
+      expect(repository.cancelados, [70]);
+      expect(find.text('solicitacaoCancelada'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pedirParaEntrar')), findsOneWidget);
+    });
+
+    testWidgets('detalhe: erro ao pedir aparece em SnackBar', (tester) async {
+      repository.erroSolicitar = HttpServiceException(message: 'solicitacaoJaEnviada', code: 409);
+      await montar(tester, criar());
+      await escolher(tester, 'estado', 'DF · Distrito Federal');
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('pedirParaEntrar')));
+      await tester.tap(find.byKey(const ValueKey('pedirParaEntrar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('enviarPedido')));
+      await tester.pumpAndSettle();
+      expect(repository.solicitados, [(1, null)]);
+      expect(find.text('solicitacaoJaEnviada'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pedirParaEntrar')), findsOneWidget, reason: 'continua podendo pedir');
     });
 
     testWidgets('detalhe: seção vazia e seção que falhou têm mensagem própria', (tester) async {

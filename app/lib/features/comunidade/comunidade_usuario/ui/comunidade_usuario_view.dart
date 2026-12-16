@@ -4,6 +4,7 @@ import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
 import 'comunidade_usuario_viewmodel.dart';
@@ -21,6 +22,8 @@ enum _Acao { ativar, remover }
 ///   da parte inferior da tela ([ComunidadeUsuarioAdicionarDialog]).
 /// - Primeiro carregamento: progresso; se falhar, mensagem com "Tentar novamente". Depois disso a lista é mantida e
 ///   a atualização, a troca de comunidade e as gravações mostram uma barra de progresso.
+/// - Pedidos para entrar (`viewModel.pendentes`) ficam no topo da lista, em "Pedidos para entrar (n)": nome,
+///   `@usuario`, a mensagem do pedido e os botões "Recusar" e "Aprovar" (`responderCommand`); depois vem "Membros".
 /// - Sem usuários: `nenhumUsuarioNaComunidade`; sem comunidades: `nenhumaComunidadeCadastrada`.
 ///
 /// Ícones (em [IconsMap.mdiIcons]): [iconeUsuarios], [iconeAtivar], [iconeDesativar] e [iconeRemover], além de
@@ -37,6 +40,7 @@ class ComunidadeUsuarioView extends StatelessWidget {
   static const iconeAtivar = 'account-check-outline';
   static const iconeDesativar = 'account-cancel-outline';
   static const iconeRemover = 'account-remove-outline';
+  static const iconePedidos = 'account-clock-outline';
 
   /// Ícone de [IconsMap.mdiIcons] pela chave; usa [fallback] se a chave não estiver mapeada.
   static Widget icone(String chave, IconData fallback, {Color? color, double? size}) =>
@@ -77,6 +81,17 @@ class ComunidadeUsuarioView extends StatelessWidget {
     }
 
     final usuarios = viewModel.usuarios;
+    final pendentes = viewModel.pendentes;
+    // Com pedidos, a lista começa por eles e separa os membros com um título.
+    final itens = <Widget Function(BuildContext)>[
+      if (pendentes.isNotEmpty) ...[
+        (context) => _titulo(context, '${strings.translate('pedidosParaEntrar')} (${pendentes.length})', iconePedidos),
+        for (final pedido in pendentes) (context) => _pedido(context, strings, pedido),
+        (context) => _titulo(context, strings.translate('membros'), iconeUsuarios),
+        if (usuarios.isEmpty) (context) => _vazio(context, strings),
+      ],
+      for (final membro in usuarios) (context) => _usuario(context, strings, membro),
+    ];
     return Column(
       children: [
         if (viewModel.ocupado) const LinearProgressIndicator(),
@@ -84,7 +99,7 @@ class ComunidadeUsuarioView extends StatelessWidget {
         Expanded(
           child: RefreshIndicator(
             onRefresh: command.execute,
-            child: usuarios.isEmpty
+            child: itens.isEmpty
                 ? LayoutBuilder(
                     builder: (context, constraints) => SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -94,8 +109,8 @@ class ComunidadeUsuarioView extends StatelessWidget {
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.only(top: 8, bottom: ViewBottomActions.margemInferior(context, 8)),
-                    itemCount: usuarios.length,
-                    itemBuilder: (context, index) => _usuario(context, strings, usuarios[index]),
+                    itemCount: itens.length,
+                    itemBuilder: (context, index) => itens[index](context),
                   ),
           ),
         ),
@@ -117,6 +132,98 @@ class ComunidadeUsuarioView extends StatelessWidget {
             OpcaoLista<int?>(resumo.comunidade.comuId, resumo.comunidade.comuNome),
         ],
         onChanged: viewModel.ocupado ? null : (comuId) => comuId == null ? null : viewModel.selecionar(comuId),
+      ),
+    );
+  }
+
+  /// Título de uma parte da lista ("Pedidos para entrar", "Membros").
+  Widget _titulo(BuildContext context, String texto, String chaveIcone) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
+      child: Row(
+        children: [
+          icone(chaveIcone, Icons.people_outline, size: 20, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              texto,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: scheme.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Pedido para entrar: quem pediu, a mensagem e os botões "Recusar" e "Aprovar".
+  Widget _pedido(BuildContext context, AppLocalizations strings, ComunidadeSolicitacaoModel pedido) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final habilitado = !viewModel.ocupado;
+    final nome = viewModel.nomeExibicao(udetNome: pedido.udetNome, udetUsuario: pedido.udetUsuario);
+    final usuario = pedido.udetUsuario?.trim();
+    final mensagem = pedido.csolMensagem?.trim();
+
+    return Card(
+      key: ValueKey('pedido${pedido.csolId}'),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: scheme.surface,
+                  foregroundColor: scheme.onSurface,
+                  child: Text(viewModel.iniciais(udetNome: pedido.udetNome, udetUsuario: pedido.udetUsuario)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(nome ?? '#${pedido.usuaId}', style: textTheme.titleMedium, overflow: TextOverflow.ellipsis),
+                      if (usuario != null && usuario.isNotEmpty && usuario != nome)
+                        Text('@$usuario', style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (mensagem != null && mensagem.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('"$mensagem"', style: textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+              ),
+            const SizedBox(height: 8),
+            // Expanded: o tema dá largura infinita aos botões (minimumSize: Size.fromHeight), o que quebra numa Row.
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    key: ValueKey('recusarPedido${pedido.csolId}'),
+                    onPressed: habilitado ? () => viewModel.responderCommand.execute((pedido, false)) : null,
+                    style: TextButton.styleFrom(foregroundColor: scheme.error),
+                    child: Text(strings.translate('recusar')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    key: ValueKey('aprovarPedido${pedido.csolId}'),
+                    onPressed: habilitado ? () => viewModel.responderCommand.execute((pedido, true)) : null,
+                    child: Text(strings.translate('aprovar')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

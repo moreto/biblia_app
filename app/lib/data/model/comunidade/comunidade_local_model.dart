@@ -6,6 +6,7 @@ class ComunidadeLocalModel {
   const ComunidadeLocalModel({
     required this.comuId,
     required this.comuNome,
+    this.usuaId,
     this.ctipNome,
     this.ctipIcone,
     this.cdenNome,
@@ -22,6 +23,9 @@ class ComunidadeLocalModel {
 
   final int comuId;
   final String comuNome;
+
+  /// Quem criou a comunidade (`comunidade.usua_id`); nulo se a API não devolver.
+  final int? usuaId;
   final String? ctipNome;
 
   /// Chave MDI do ícone do tipo (`IconsMap.mdiIcons`); nula se o tipo não tiver.
@@ -42,6 +46,7 @@ class ComunidadeLocalModel {
   factory ComunidadeLocalModel.fromJson(Map<String, dynamic> json) => ComunidadeLocalModel(
     comuId: JsonReader.inteiro(json, 'comuId', 'comu_id'),
     comuNome: JsonReader.texto(json, 'comuNome', 'comu_nome'),
+    usuaId: JsonReader.inteiroOpcional(json, 'usuaId', 'usua_id'),
     ctipNome: JsonReader.textoOpcional(json, 'ctipNome', 'ctip_nome'),
     ctipIcone: JsonReader.textoOpcional(json, 'ctipIcone', 'ctip_icone'),
     cdenNome: JsonReader.textoOpcional(json, 'cdenNome', 'cden_nome'),

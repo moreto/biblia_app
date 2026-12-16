@@ -1,6 +1,7 @@
 import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/usuario/usuario_resumo_model.dart';
 import '../../comunidade/use_case/comunidade_usecase.dart';
@@ -14,7 +15,9 @@ import '../repository/comunidade_usuario_repository.dart';
 /// - adicionar ([buscar] e [adicionar]): a busca exige ao menos [buscaMinimo] caracteres (abaixo disso não chama a
 ///   API) e não lista quem já está na comunidade; o mesmo usuário não entra duas vezes (`usuarioJaNaComunidade`; a
 ///   API também responde 409 `comunidadeUsuarioDuplicado`); o vínculo nasce ativo;
-/// - [alternarAtivo] ativa/desativa o vínculo (PUT) e [remover] o exclui (DELETE).
+/// - [alternarAtivo] ativa/desativa o vínculo (PUT) e [remover] o exclui (DELETE);
+/// - pedidos para entrar ([pendentes]): só o criador da comunidade os vê (a aba lista as comunidades dele); 404 e
+///   403 viram lista vazia. [responder] aprova (a API cria o vínculo ativo) ou recusa e devolve a decisão.
 class ComunidadeUsuarioUseCase {
   ComunidadeUsuarioUseCase({required this.comunidadeUsuarioRepository, required this.comunidadeUseCase});
 
@@ -116,6 +119,30 @@ class ComunidadeUsuarioUseCase {
     return comunidadeUsuarioRepository.excluir(cusuId);
   }
 
+  /// Pedidos pendentes da comunidade, do mais antigo ao mais novo; sem pedidos (ou sem acesso), lista vazia.
+  Future<Result<List<ComunidadeSolicitacaoModel>>> pendentes(int comuId) async {
+    final result = await comunidadeUsuarioRepository.pendentes(comuId);
+    switch (result) {
+      case Ok<List<ComunidadeSolicitacaoModel>>(value: final lista):
+        return Result.ok([...lista]..sort((a, b) => a.csolId.compareTo(b.csolId)));
+      case Error<List<ComunidadeSolicitacaoModel>>(error: final error):
+        if (_semRegistros(error) || _semAcesso(error)) return const Result.ok([]);
+        return result;
+    }
+  }
+
+  /// Aprova ([aprovar]) ou recusa o [pedido]; devolve a decisão para a mensagem de sucesso.
+  Future<Result<bool>> responder(ComunidadeSolicitacaoModel pedido, {required bool aprovar}) async {
+    final result = await comunidadeUsuarioRepository.responder(pedido.csolId, aprovar: aprovar);
+    return switch (result) {
+      Ok<void>() => Result.ok(aprovar),
+      Error<void>(error: final error) => Result.error(error),
+    };
+  }
+
+  /// Chave da mensagem de sucesso de [responder].
+  static String mensagemResposta({required bool aprovada}) => aprovada ? 'solicitacaoAprovada' : 'solicitacaoRecusada';
+
   /// Nome mostrado do usuário: o nome completo; sem ele, o nome de usuário; sem os dois, nulo.
   static String? nomeExibicao({String? udetNome, String? udetUsuario}) {
     final nome = udetNome?.trim() ?? '';
@@ -143,6 +170,9 @@ class ComunidadeUsuarioUseCase {
   static bool _semRegistros(Exception error) =>
       (error is HttpServiceException && error.message == kRegistroNaoEncontrado) ||
       (error is HandledException && error.message == kRegistroNaoEncontrado);
+
+  static bool _semAcesso(Exception error) =>
+      error is HttpServiceException && (error.message == 'acessoNegado' || error.code == 403);
 
   static const kRegistroNaoEncontrado = 'registroNaoEncontrado';
 }

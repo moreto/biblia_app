@@ -4,6 +4,7 @@ import 'package:app/data/model/comunidade/comunidade_contato_model.dart';
 import 'package:app/data/model/comunidade/comunidade_denominacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_model.dart';
 import 'package:app/data/model/comunidade/comunidade_tipo_model.dart';
+import 'package:app/data/model/comunidade/comunidade_solicitacao_model.dart';
 import 'package:app/data/model/comunidade/comunidade_usuario_model.dart';
 import 'package:app/data/model/usuario/usuario_resumo_model.dart';
 import 'package:app/data/model/localidade/estado_model.dart';
@@ -16,6 +17,7 @@ import 'package:app/features/comunidade/comunidade_endereco/repository/comunidad
 import 'package:app/features/comunidade/comunidade_endereco/ui/comunidade_endereco_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
 import 'package:app/features/comunidade/comunidade_usuario/repository/comunidade_usuario_repository.dart';
+import 'package:app/features/comunidade/comunidade_usuario/ui/comunidade_usuario_view.dart';
 import 'package:app/features/comunidade/comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_usuario/use_case/comunidade_usuario_usecase.dart';
 import 'package:app/features/comunidade/comunidade/repository/comunidade_repository.dart';
@@ -46,6 +48,12 @@ class _FakeComunidadeRepository implements ComunidadeRepository {
   final respostasLista = <Result<List<ComunidadeModel>>>[];
   final usuarios = <int>[];
   final gravados = <(String, ComunidadeModel)>[];
+
+  /// Pedidos para entrar por comunidade.
+  final pedidos = <int, int>{};
+
+  @override
+  Future<Result<int>> pedidosPendentes(int comuId) async => Result.ok(pedidos[comuId] ?? 0);
   final excluidos = <int>[];
   Exception? erroTipos;
   Exception? erroDenominacoes;
@@ -243,6 +251,12 @@ class _FakeComunidadeUsuarioRepository implements ComunidadeUsuarioRepository {
     }
     return const Result.ok(null);
   }
+
+  @override
+  Future<Result<List<ComunidadeSolicitacaoModel>>> pendentes(int comuId) async => const Result.ok([]);
+
+  @override
+  Future<Result<void>> responder(int csolId, {required bool aprovar}) async => const Result.ok(null);
 }
 
 class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -511,6 +525,20 @@ void main() {
       expect(find.text('Paróquia Matriz'), findsOneWidget);
       expect(find.text('Paróquia · Católica'), findsOneWidget);
       expect(find.byTooltip('novaComunidade'), findsOneWidget);
+    });
+
+    testWidgets('pedidos para entrar: aviso no card e número na aba "Usuários"; tocar abre a aba', (tester) async {
+      final repository = _FakeComunidadeRepository([_matriz, _capela])..pedidos[1] = 2;
+      await montar(tester, criar(repository));
+
+      expect(find.byKey(const ValueKey('pedidosComunidade1')), findsOneWidget);
+      expect(find.text('pedidosParaEntrar: 2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pedidosComunidade2')), findsNothing, reason: 'a capela não tem pedidos');
+      expect(find.descendant(of: find.byType(Tab), matching: find.text('2')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('pedidosComunidade1')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComunidadeUsuarioView), findsOneWidget);
     });
 
     testWidgets('a aba "Endereços" carrega só ao ser aberta, na primeira comunidade, com "Novo endereço"', (

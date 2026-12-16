@@ -4,6 +4,7 @@ import '../../../../data/model/comunidade/comunidade_contato_model.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
@@ -30,4 +31,13 @@ abstract class ComunidadeListaRepository {
 
   /// Usuários vinculados à comunidade (`GET /v1/comunidade-usuario/:comuId`); usado só para contar os ativos.
   Future<Result<List<ComunidadeUsuarioModel>>> usuarios(int comuId);
+
+  /// Pedidos para entrar feitos pelo usuário logado, do mais recente (`GET /v1/comunidade-solicitacao/minhas`).
+  Future<Result<List<ComunidadeSolicitacaoModel>>> minhasSolicitacoes();
+
+  /// Pede para entrar na comunidade (`POST /v1/comunidade-solicitacao`).
+  Future<Result<ComunidadeSolicitacaoModel>> solicitar(int comuId, String? mensagem);
+
+  /// Desiste do pedido pendente (`DELETE /v1/comunidade-solicitacao/:csolId`).
+  Future<Result<void>> cancelarSolicitacao(int csolId);
 }

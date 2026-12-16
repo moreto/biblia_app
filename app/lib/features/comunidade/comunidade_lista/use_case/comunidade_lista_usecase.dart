@@ -6,6 +6,8 @@ import '../../../../data/model/comunidade/comunidade_contato_model.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
+import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
 import '../../../dashboard/widgets/musica/use_case/musica_usecase.dart' show AbrirUrl;
@@ -28,6 +30,27 @@ typedef ComunidadeDetalhe = ({
   int? membrosAtivos,
 });
 
+/// Situação do usuário logado em relação a uma comunidade do detalhe ([ComunidadeListaUseCase.participacao]).
+enum ParticipacaoSituacao {
+  /// Criou a comunidade.
+  criador,
+
+  /// Tem vínculo ativo.
+  membro,
+
+  /// Tem pedido aguardando o criador (pode desistir).
+  pendente,
+
+  /// O último pedido foi recusado (pode pedir de novo).
+  recusada,
+
+  /// Pode pedir para entrar.
+  livre,
+}
+
+/// Participação do usuário na comunidade; [csolId] é o pedido pendente (só em [ParticipacaoSituacao.pendente]).
+typedef Participacao = ({ParticipacaoSituacao situacao, int? csolId});
+
 /// Regras da tela "Encontrar comunidades" (todas as comunidades, de qualquer usuário, por estado e cidade):
 /// - o estado é obrigatório para buscar (`selecioneEstado`, sem chamar a API); a cidade é opcional (sem ela, todas
 ///   as cidades do estado); uma cidade de outro estado é ignorada;
@@ -36,10 +59,20 @@ typedef ComunidadeDetalhe = ({
 /// - estados e municípios ficam em cache (municípios por estado);
 /// - textos do card: [descricao] (tipo · denominação), [linhaEndereco] e [linhaLocal];
 /// - detalhe ([detalhe]): endereços, contatos, liderança e quantidade de membros ativos, carregados juntos; um
-///   contato é aberto fora do app por [abrir] (discador, WhatsApp, e-mail ou navegador).
+///   contato é aberto fora do app por [abrir] (discador, WhatsApp, e-mail ou navegador);
+/// - pedido para entrar: [participacao] diz se o usuário criou, participa (vínculo ativo), tem pedido pendente, teve
+///   o último recusado ou pode pedir; [solicitar] envia o pedido (mensagem opcional, sem espaços nas pontas, até
+///   [kMensagemMax]; vazia vai nula) e [cancelar] desiste do pendente. Quem aprova é o criador da comunidade.
 class ComunidadeListaUseCase {
-  ComunidadeListaUseCase({required this.comunidadeListaRepository, AbrirUrl? abrirUrl})
-    : _abrirUrl = abrirUrl ?? _abrirExterno;
+  ComunidadeListaUseCase({required this.comunidadeListaRepository, AbrirUrl? abrirUrl, int? Function()? usuarioLogado})
+    : _abrirUrl = abrirUrl ?? _abrirExterno,
+      _usuarioLogado = usuarioLogado ?? (() => AuthSession.instance.userId);
+
+  /// Id do usuário logado; injetável para testes.
+  final int? Function() _usuarioLogado;
+
+  /// Tamanho máximo da mensagem do pedido para entrar (`csol_mensagem`).
+  static const kMensagemMax = 256;
 
   final AbrirUrl _abrirUrl;
 
@@ -126,6 +159,83 @@ class ComunidadeListaUseCase {
       lideranca: pessoas == null ? null : ordenarLideranca(pessoas),
       membrosAtivos: membros?.where((m) => m.cusuAtivo).length,
     );
+  }
+
+  /// Participação do usuário logado na [comunidade]: vínculos e pedidos consultados em paralelo (404 vira vazio).
+  Future<Result<Participacao>> participacao(ComunidadeLocalModel comunidade) async {
+    final eu = _usuarioLogado();
+    if (eu == null) return Result.error(HandledException(message: 'headerInvalido'));
+    if (comunidade.usuaId == eu) return const Result.ok((situacao: ParticipacaoSituacao.criador, csolId: null));
+
+    final (usuarios, pedidos) = await (
+      comunidadeListaRepository.usuarios(comunidade.comuId),
+      comunidadeListaRepository.minhasSolicitacoes(),
+    ).wait;
+    final List<ComunidadeUsuarioModel> membros;
+    switch (usuarios) {
+      case Ok(value: final value):
+        membros = value;
+      case Error(error: final error):
+        if (!_semRegistros(error)) return Result.error(error);
+        membros = const [];
+    }
+    final List<ComunidadeSolicitacaoModel> minhas;
+    switch (pedidos) {
+      case Ok(value: final value):
+        minhas = value;
+      case Error(error: final error):
+        if (!_semRegistros(error)) return Result.error(error);
+        minhas = const [];
+    }
+    return Result.ok(situacaoDe(comuId: comunidade.comuId, eu: eu, membros: membros, pedidos: minhas));
+  }
+
+  /// Situação pelos [membros] da comunidade e pelos [pedidos] do usuário: vínculo ativo é membro; senão vale o
+  /// pedido mais recente para a comunidade (pendente ou recusado); aprovado sem vínculo ativo (removido depois)
+  /// ou sem pedido, livre.
+  static Participacao situacaoDe({
+    required int comuId,
+    required int eu,
+    required List<ComunidadeUsuarioModel> membros,
+    required List<ComunidadeSolicitacaoModel> pedidos,
+  }) {
+    if (membros.any((m) => m.usuaId == eu && m.cusuAtivo)) {
+      return (situacao: ParticipacaoSituacao.membro, csolId: null);
+    }
+    ComunidadeSolicitacaoModel? ultimo;
+    for (final p in pedidos) {
+      if (p.comuId == comuId && (ultimo == null || p.csolId > ultimo.csolId)) ultimo = p;
+    }
+    return switch (ultimo?.situacao) {
+      SolicitacaoSituacao.pendente => (situacao: ParticipacaoSituacao.pendente, csolId: ultimo!.csolId),
+      SolicitacaoSituacao.recusada => (situacao: ParticipacaoSituacao.recusada, csolId: null),
+      _ => (situacao: ParticipacaoSituacao.livre, csolId: null),
+    };
+  }
+
+  /// Chave de tradução do problema da [mensagem] do pedido; nula se ela pode ser enviada.
+  static String? validarMensagem(String? mensagem) =>
+      (mensagem?.trim().length ?? 0) > kMensagemMax ? 'mensagemMuitoLonga' : null;
+
+  /// Pede para entrar na comunidade [comuId]; devolve a participação pendente com o id do pedido.
+  Future<Result<Participacao>> solicitar(int comuId, String? mensagem) async {
+    final erro = validarMensagem(mensagem);
+    if (erro != null) return Result.error(HandledException(message: erro));
+    final texto = mensagem?.trim();
+    final result = await comunidadeListaRepository.solicitar(comuId, (texto?.isEmpty ?? true) ? null : texto);
+    return switch (result) {
+      Ok(value: final pedido) => Result.ok((situacao: ParticipacaoSituacao.pendente, csolId: pedido.csolId)),
+      Error(error: final error) => Result.error(error),
+    };
+  }
+
+  /// Desiste do pedido pendente [csolId]; devolve a participação livre.
+  Future<Result<Participacao>> cancelar(int csolId) async {
+    final result = await comunidadeListaRepository.cancelarSolicitacao(csolId);
+    return switch (result) {
+      Ok() => const Result.ok((situacao: ParticipacaoSituacao.livre, csolId: null)),
+      Error(error: final error) => Result.error(error),
+    };
   }
 
   /// Liderança por cargo (sem cargo por último) e nome, sem diferenciar maiúsculas.

@@ -44,6 +44,9 @@ class _FakeComunidadeRepository implements ComunidadeRepository {
   Future<Result<List<ComunidadeModel>>> comunidadesDoUsuario(int usuaId) async => Result.ok(comunidades);
 
   @override
+  Future<Result<int>> pedidosPendentes(int comuId) async => const Result.ok(0);
+
+  @override
   Future<Result<List<ComunidadeTipoModel>>> tipos() async => const Result.ok([]);
 
   @override

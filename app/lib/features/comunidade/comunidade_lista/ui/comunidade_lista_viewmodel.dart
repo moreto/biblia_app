@@ -20,6 +20,8 @@ import '../use_case/comunidade_lista_usecase.dart';
 /// - [buscarCommand] busca com o filtro atual (atualizar); [comunidades] é nula até a primeira busca.
 /// - Detalhe (dialog ao tocar numa comunidade): [detalheCommand] carrega endereços, contatos, liderança e membros
 ///   ativos da comunidade ([detalhe]); [acessarCommand] abre um contato fora do app.
+/// - Pedido para entrar (no detalhe): [participacaoCommand] carrega a situação do usuário ([participacao]);
+///   [solicitarCommand] pede para entrar e [cancelarCommand] desiste; os dois atualizam [participacao].
 class ComunidadeListaViewmodel extends ChangeNotifier {
   ComunidadeListaViewmodel({required this.comunidadeListaUseCase}) {
     estadosCommand.execute();
@@ -30,12 +32,38 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   late final Command0<void> estadosCommand = Command0(_carregarEstados);
   late final Command0<void> buscarCommand = Command0(_buscar);
   late final Command1<ComunidadeDetalhe, int> detalheCommand = Command1(_detalhe);
+
   /// Abre um endereço do detalhe no mapa, fora do app.
   late final Command1<void, ComunidadeEnderecoModel> mapaCommand = Command1(comunidadeListaUseCase.abrirMapa);
 
   late final Command1<void, (ContatoCampo, String)> acessarCommand = Command1(
     (item) => comunidadeListaUseCase.abrir(item.$1, item.$2),
   );
+
+  late final Command1<void, ComunidadeLocalModel> participacaoCommand = Command1(_carregarParticipacao);
+
+  /// Pede para entrar na comunidade (comuId, mensagem opcional).
+  late final Command1<void, (int, String?)> solicitarCommand = Command1(
+    (item) => _atualizarParticipacao(item.$1, comunidadeListaUseCase.solicitar(item.$1, item.$2)),
+  );
+
+  /// Desiste do pedido pendente (comuId, csolId).
+  late final Command1<void, (int, int)> cancelarCommand = Command1(
+    (item) => _atualizarParticipacao(item.$1, comunidadeListaUseCase.cancelar(item.$2)),
+  );
+
+  int? _participacaoDe;
+  Participacao? _participacao;
+
+  /// Situação do usuário na comunidade [participacaoDe]; nula enquanto carrega ou se falhou.
+  Participacao? get participacao => _participacao;
+  int? get participacaoDe => _participacaoDe;
+
+  /// Pedido, desistência ou carregamento da participação em andamento.
+  bool get participacaoOcupada => participacaoCommand.running || solicitarCommand.running || cancelarCommand.running;
+
+  String? validarMensagem(String? mensagem) => ComunidadeListaUseCase.validarMensagem(mensagem);
+  int get mensagemMax => ComunidadeListaUseCase.kMensagemMax;
 
   int? _detalheDe;
   ComunidadeDetalhe? _detalheCarregado;
@@ -168,8 +196,33 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
     return Result.ok(detalhe);
   }
 
+  Future<Result<void>> _carregarParticipacao(ComunidadeLocalModel comunidade) async {
+    _participacaoDe = comunidade.comuId;
+    _participacao = null;
+    notifyListeners();
+    final result = await comunidadeListaUseCase.participacao(comunidade);
+    if (_participacaoDe == comunidade.comuId) {
+      if (result case Ok(value: final value)) _participacao = value;
+      if (result case Error(error: final error)) Log.print(error.toString(), name: kApp, title: 'Erro');
+    }
+    notifyListeners();
+    return result;
+  }
+
+  /// Pedido ou desistência: a nova situação vale se o detalhe ainda é o da comunidade [comuId].
+  Future<Result<void>> _atualizarParticipacao(int comuId, Future<Result<Participacao>> gravacao) async {
+    notifyListeners();
+    final result = await gravacao;
+    if (result case Ok(value: final value) when _participacaoDe == comuId) _participacao = value;
+    notifyListeners();
+    return result;
+  }
+
   @override
   void dispose() {
+    participacaoCommand.dispose();
+    solicitarCommand.dispose();
+    cancelarCommand.dispose();
     estadosCommand.dispose();
     buscarCommand.dispose();
     detalheCommand.dispose();

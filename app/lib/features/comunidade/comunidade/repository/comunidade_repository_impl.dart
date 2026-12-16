@@ -20,6 +20,20 @@ class ComunidadeRepositoryImpl implements ComunidadeRepository {
       _lista(ApiCore.comunidadeDenominacao, null, ComunidadeDenominacaoModel.fromJson);
 
   @override
+  Future<Result<int>> pedidosPendentes(int comuId) async {
+    try {
+      final response = await DioProvider.of(ApiCore.comunidadeSolicitacao).request(verb: Verb.get, pathParam: comuId);
+      return switch (response) {
+        Ok(value: final List<dynamic> lista) => Result.ok(lista.length),
+        Ok() => Result.error(HandledException(message: 'respostaApiInvalida')),
+        Error(error: final error) => Result.error(error),
+      };
+    } catch (error) {
+      return Result.error(error is Exception ? error : Exception(error.toString()));
+    }
+  }
+
+  @override
   Future<Result<ComunidadeModel>> incluir(ComunidadeModel comunidade) => _gravar(Verb.post, comunidade);
 
   @override

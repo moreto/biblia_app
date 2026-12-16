@@ -2,6 +2,7 @@ import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/usuario/usuario_resumo_model.dart';
 import '../../comunidade/ui/comunidade_selecao.dart';
@@ -16,6 +17,8 @@ import '../use_case/comunidade_usuario_usecase.dart';
 ///   carregamento (ex.: "Usuários" no menu da comunidade), guardando a escolha para quando carregar.
 /// - [buscar] procura usuários para adicionar (só a resposta da busca mais recente vale); [adicionarCommand],
 ///   [ativarCommand] (ativa/desativa) e [removerCommand] gravam e recarregam os usuários da selecionada.
+/// - [pendentes] são os pedidos para entrar na selecionada (carregados junto com os usuários; falha deixa a lista
+///   anterior). [responderCommand] aprova ou recusa um pedido e recarrega usuários e pedidos.
 /// - Uma atualização que falha mantém a última lista.
 class ComunidadeUsuarioViewmodel extends ChangeNotifier {
   ComunidadeUsuarioViewmodel({required this.comunidadeUsuarioUseCase, ComunidadeSelecao? selecao})
@@ -31,6 +34,14 @@ class ComunidadeUsuarioViewmodel extends ChangeNotifier {
   late final Command1<ComunidadeUsuarioModel, UsuarioResumoModel> adicionarCommand = Command1(_adicionar);
   late final Command1<ComunidadeUsuarioModel, ComunidadeUsuarioModel> ativarCommand = Command1(_ativar);
   late final Command1<void, ComunidadeUsuarioModel> removerCommand = Command1(_remover);
+
+  /// Aprova (`true`) ou recusa (`false`) um pedido para entrar; o resultado é a decisão.
+  late final Command1<bool, (ComunidadeSolicitacaoModel, bool)> responderCommand = Command1(_responder);
+
+  List<ComunidadeSolicitacaoModel> _pendentes = const [];
+
+  /// Pedidos pendentes para entrar na comunidade selecionada.
+  List<ComunidadeSolicitacaoModel> get pendentes => _pendentes;
 
   List<ComunidadeResumo>? _comunidades;
 
@@ -56,7 +67,8 @@ class ComunidadeUsuarioViewmodel extends ChangeNotifier {
       selecionarCommand.running ||
       adicionarCommand.running ||
       ativarCommand.running ||
-      removerCommand.running;
+      removerCommand.running ||
+      responderCommand.running;
 
   // busca de usuários para adicionar
 
@@ -155,6 +167,7 @@ class ComunidadeUsuarioViewmodel extends ChangeNotifier {
         _comunidades = comunidades;
         _selecionada = selecionada;
         _usuarios = (usuarios as Ok<List<ComunidadeUsuarioModel>>).value;
+        _pendentes = await _pendentesDe(selecionada) ?? const [];
         _comuIdPedido = null;
         _selecao.comuId ??= selecionada?.comunidade.comuId;
         _desatualizado = false;
@@ -177,6 +190,7 @@ class ComunidadeUsuarioViewmodel extends ChangeNotifier {
     if (result case Ok(value: final usuarios)) {
       _selecionada = selecionada;
       _usuarios = usuarios;
+      _pendentes = await _pendentesDe(selecionada) ?? const [];
     }
 
     notifyListeners();
@@ -211,11 +225,36 @@ class ComunidadeUsuarioViewmodel extends ChangeNotifier {
     return result;
   }
 
-  /// Recarrega os usuários da selecionada; falha mantém a lista atual.
+  Future<Result<bool>> _responder((ComunidadeSolicitacaoModel, bool) item) async {
+    notifyListeners();
+    final result = await comunidadeUsuarioUseCase.responder(item.$1, aprovar: item.$2);
+    if (result is Ok) await _recarregarUsuarios();
+    notifyListeners();
+    return result;
+  }
+
+  /// Recarrega os usuários e os pedidos da selecionada; falha mantém a lista atual.
   Future<void> _recarregarUsuarios() async {
     final result = await _usuariosDe(_selecionada);
     if (result case Ok(value: final usuarios)) _usuarios = usuarios;
+    _pendentes = await _pendentesDe(_selecionada) ?? _pendentes;
   }
+
+  /// Pedidos pendentes da comunidade; nulo se a consulta falhar (registrado no log).
+  Future<List<ComunidadeSolicitacaoModel>?> _pendentesDe(ComunidadeResumo? resumo) async {
+    final comuId = resumo?.comunidade.comuId;
+    if (comuId == null) return const [];
+    final result = await comunidadeUsuarioUseCase.pendentes(comuId);
+    switch (result) {
+      case Ok(value: final pendentes):
+        return pendentes;
+      case Error(error: final error):
+        Log.print(error.toString(), name: kApp, title: 'Erro');
+        return null;
+    }
+  }
+
+  String mensagemResposta({required bool aprovada}) => ComunidadeUsuarioUseCase.mensagemResposta(aprovada: aprovada);
 
   Future<Result<List<ComunidadeUsuarioModel>>> _usuariosDe(ComunidadeResumo? resumo) async {
     final comuId = resumo?.comunidade.comuId;
@@ -232,6 +271,7 @@ class ComunidadeUsuarioViewmodel extends ChangeNotifier {
     adicionarCommand.dispose();
     ativarCommand.dispose();
     removerCommand.dispose();
+    responderCommand.dispose();
     super.dispose();
   }
 }

@@ -22,4 +22,7 @@ abstract class ComunidadeRepository {
 
   /// Exclui a comunidade (`DELETE /v1/comunidade/:comuId`).
   Future<Result<void>> excluir(int comuId);
+
+  /// Quantos pedidos para entrar a comunidade tem aguardando o criador (`GET /v1/comunidade-solicitacao/:comuId`).
+  Future<Result<int>> pedidosPendentes(int comuId);
 }

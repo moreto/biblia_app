@@ -131,6 +131,8 @@ class IconsMap {
     // Tela "Encontrar comunidades" (ComunidadeListaView.iconeEncontrar; também serve de menu_icone da rota
     // /comunidade-lista). Endereço usa 'map-marker-outline' (já mapeado).
     'map-search-outline': MdiIcons.mapSearchOutline,
+    // Pedidos para entrar na comunidade (aba "Usuários" e detalhe em "Encontrar comunidades").
+    'account-clock-outline': MdiIcons.accountClockOutline,
     // Detalhe da comunidade (ComunidadeDetalheDialog.iconeLideranca): seção de liderança (humanograma). Membros,
     // endereços e contatos usam 'account-multiple-outline', 'map-marker-outline' e 'card-account-phone-outline'.
     'sitemap-outline': MdiIcons.sitemapOutline,

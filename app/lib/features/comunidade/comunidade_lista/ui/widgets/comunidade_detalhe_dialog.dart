@@ -11,7 +11,9 @@ import '../../../../../data/model/moderacao/moderacao_model.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_sheet.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../../comunidade/ui/comunidade_view.dart';
+import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
+import 'solicitar_entrada_sheet.dart';
 
 /// Detalhe de uma comunidade da tela "Encontrar comunidades", aberto ao tocar no card (no `DialogBottomSheet`, [show]).
 ///
@@ -22,6 +24,9 @@ import '../comunidade_lista_viewmodel.dart';
 /// - Seção que falhou mostra `naoFoiPossivelCarregar`; vazia, a mensagem própria (`nenhumEnderecoCadastrado`,
 ///   `nenhumContatoCadastrado`, `nenhumaLiderancaCadastrada`).
 ///
+/// - Participação (logo abaixo dos membros, `participacaoCommand`): quem criou ou participa vê a situação; com pedido
+///   pendente, "Desistir do pedido"; senão "Pedir para entrar" ([SolicitarEntradaSheet], mensagem opcional; o criador
+///   aprova). Pedido e desistência mostram SnackBar.
 /// - Com [denunciaViewModel], a ação "Denunciar" ([DenunciaSheet]) ao lado de "Fechar" denuncia o nome da comunidade.
 ///
 /// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca], o
@@ -38,6 +43,9 @@ class ComunidadeDetalheDialog extends StatefulWidget {
   static const iconeContato = 'card-account-phone-outline';
   static const iconeLideranca = 'sitemap-outline';
   static const iconeMapa = 'map-search-outline';
+  static const iconePedir = 'account-plus-outline';
+  static const iconePendente = 'account-clock-outline';
+  static const iconeParticipa = 'account-check-outline';
 
   static Future<void> show(
     BuildContext context, {
@@ -66,9 +74,13 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
     super.initState();
     _vm.acessarCommand.addListener(_onAcessar);
     _vm.mapaCommand.addListener(_onAcessar);
+    _vm.solicitarCommand.addListener(_onPedido);
+    _vm.cancelarCommand.addListener(_onPedido);
     // Depois do primeiro frame: o comando notifica a tela da lista, que está em build quando o dialog abre.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _vm.detalheCommand.execute(widget.comunidade.comuId);
+      if (!mounted) return;
+      _vm.detalheCommand.execute(widget.comunidade.comuId);
+      _vm.participacaoCommand.execute(widget.comunidade);
     });
   }
 
@@ -76,6 +88,8 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   void dispose() {
     _vm.acessarCommand.removeListener(_onAcessar);
     _vm.mapaCommand.removeListener(_onAcessar);
+    _vm.solicitarCommand.removeListener(_onPedido);
+    _vm.cancelarCommand.removeListener(_onPedido);
     super.dispose();
   }
 
@@ -93,6 +107,111 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
         command.clearResult();
       }
     }
+  }
+
+  /// Pedido para entrar ou desistência: sucesso e erro em SnackBar.
+  void _onPedido() {
+    if (!mounted) return;
+    for (final (command, sucesso) in [
+      (_vm.solicitarCommand, 'solicitacaoEnviada'),
+      (_vm.cancelarCommand, 'solicitacaoCancelada'),
+    ]) {
+      if (command.error) {
+        final mensagem = ComunidadeView.mensagemErro(command.result);
+        command.clearResult();
+        _snack(mensagem);
+      } else if (command.completed) {
+        command.clearResult();
+        _snack(sucesso);
+      }
+    }
+  }
+
+  void _snack(String chave) => ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(chave))));
+
+  Future<void> _pedirParaEntrar() async {
+    final mensagem = await SolicitarEntradaSheet.show(context, viewModel: _vm, comuNome: widget.comunidade.comuNome);
+    if (mensagem == null || !mounted) return;
+    _vm.solicitarCommand.execute((widget.comunidade.comuId, mensagem));
+  }
+
+  /// Situação do usuário na comunidade e a ação possível (pedir, pedir de novo ou desistir).
+  Widget _participacao(BuildContext context, AppLocalizations strings) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final comuId = widget.comunidade.comuId;
+    final participacao = _vm.participacaoDe == comuId ? _vm.participacao : null;
+    final ocupado = _vm.participacaoOcupada;
+    if (participacao == null) {
+      if (!ocupado) return const SizedBox.shrink();
+      return const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator());
+    }
+
+    Widget linha(String chaveIcone, IconData fallback, String texto, {Color? cor}) => Row(
+      children: [
+        _icone(chaveIcone, fallback, size: 20, color: cor ?? scheme.primary),
+        const SizedBox(width: 8),
+        Expanded(child: Text(texto, style: textTheme.bodyMedium)),
+      ],
+    );
+
+    final pedir = FilledButton.icon(
+      key: const ValueKey('pedirParaEntrar'),
+      onPressed: ocupado ? null : _pedirParaEntrar,
+      icon: _icone(ComunidadeDetalheDialog.iconePedir, Icons.person_add_alt, color: scheme.onPrimary),
+      label: Text(
+        strings.translate(
+          participacao.situacao == ParticipacaoSituacao.recusada ? 'pedirNovamente' : 'pedirParaEntrar',
+        ),
+      ),
+    );
+
+    final conteudo = switch (participacao.situacao) {
+      ParticipacaoSituacao.criador => linha(
+        ComunidadeDetalheDialog.iconeParticipa,
+        Icons.verified_user_outlined,
+        strings.translate('voceCriouComunidade'),
+      ),
+      ParticipacaoSituacao.membro => linha(
+        ComunidadeDetalheDialog.iconeParticipa,
+        Icons.how_to_reg_outlined,
+        strings.translate('voceParticipaComunidade'),
+      ),
+      ParticipacaoSituacao.pendente => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          linha(ComunidadeDetalheDialog.iconePendente, Icons.schedule, strings.translate('pedidoEnviadoAguardando')),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('desistirDoPedido'),
+              onPressed: ocupado || participacao.csolId == null
+                  ? null
+                  : () => _vm.cancelarCommand.execute((comuId, participacao.csolId!)),
+              child: Text(strings.translate('desistirDoPedido')),
+            ),
+          ),
+        ],
+      ),
+      ParticipacaoSituacao.recusada => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          linha(
+            ComunidadeDetalheDialog.iconePendente,
+            Icons.schedule,
+            strings.translate('pedidoRecusadoAnterior'),
+            cor: scheme.error,
+          ),
+          const SizedBox(height: 8),
+          pedir,
+        ],
+      ),
+      ParticipacaoSituacao.livre => pedir,
+    };
+
+    return Padding(padding: const EdgeInsets.only(top: 12), child: conteudo);
   }
 
   static Widget _icone(String chave, IconData fallback, {Color? color, double? size}) =>
@@ -117,6 +236,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _membros(context, strings, detalhe.membrosAtivos),
+            _participacao(context, strings),
             _secao(
               context,
               strings,

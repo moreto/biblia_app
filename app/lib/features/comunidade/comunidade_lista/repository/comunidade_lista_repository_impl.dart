@@ -5,6 +5,7 @@ import '../../../../data/model/comunidade/comunidade_contato_model.dart';
 import '../../../../data/model/comunidade/comunidade_endereco_model.dart';
 import '../../../../data/model/comunidade/comunidade_humanograma_model.dart';
 import '../../../../data/model/comunidade/comunidade_local_model.dart';
+import '../../../../data/model/comunidade/comunidade_solicitacao_model.dart';
 import '../../../../data/model/comunidade/comunidade_usuario_model.dart';
 import '../../../../data/model/localidade/estado_model.dart';
 import '../../../../data/model/localidade/municipio_model.dart';
@@ -49,6 +50,48 @@ class ComunidadeListaRepositoryImpl implements ComunidadeListaRepository {
     DioProvider.of(ApiCore.comunidadeUsuarioVinculo).request(verb: Verb.get, pathParam: comuId),
     ComunidadeUsuarioModel.fromJson,
   );
+
+  @override
+  Future<Result<List<ComunidadeSolicitacaoModel>>> minhasSolicitacoes() => _lista(
+    DioProvider.of(ApiCore.comunidadeSolicitacao).request(verb: Verb.get, pathParam: 'minhas'),
+    ComunidadeSolicitacaoModel.fromJson,
+  );
+
+  @override
+  Future<Result<ComunidadeSolicitacaoModel>> solicitar(int comuId, String? mensagem) async {
+    try {
+      final response = await DioProvider.of(ApiCore.comunidadeSolicitacao)
+          .request(verb: Verb.post, body: {'comuId': comuId, 'csolMensagem': mensagem});
+      switch (response) {
+        case Ok(value: final value) when value is Map:
+          return Result.ok(ComunidadeSolicitacaoModel.fromJson(Map<String, dynamic>.from(value)));
+        case Error(error: final error):
+          return Result.error(error);
+        default:
+          return Result.error(HandledException(message: 'respostaApiInvalida'));
+      }
+    } on FormatException {
+      return Result.error(HandledException(message: kFormatoInvalido));
+    } on TypeError {
+      return Result.error(HandledException(message: kFormatoInvalido));
+    } catch (error) {
+      return Result.error(error is Exception ? error : Exception(error.toString()));
+    }
+  }
+
+  @override
+  Future<Result<void>> cancelarSolicitacao(int csolId) async {
+    try {
+      final response = await DioProvider.of(ApiCore.comunidadeSolicitacao)
+          .request(verb: Verb.delete, pathParam: csolId);
+      return switch (response) {
+        Ok() => const Result.ok(null),
+        Error(error: final error) => Result.error(error),
+      };
+    } catch (error) {
+      return Result.error(error is Exception ? error : Exception(error.toString()));
+    }
+  }
 
   /// GET que devolve uma lista de objetos, convertidos por [fromJson]. Item fora do formato devolve
   /// [kFormatoInvalido].

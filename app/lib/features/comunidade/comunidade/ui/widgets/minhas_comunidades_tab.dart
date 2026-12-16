@@ -136,6 +136,24 @@ class MinhasComunidadesTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(comunidade.comuNome, style: textTheme.titleMedium),
+                    if (viewModel.pedidos(comunidade.comuId) case final quantidade when quantidade > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: ActionChip(
+                          key: ValueKey('pedidosComunidade${comunidade.comuId}'),
+                          avatar: ComunidadeView.icone(
+                            'account-clock-outline',
+                            Icons.schedule,
+                            size: 18,
+                            color: scheme.onTertiaryContainer,
+                          ),
+                          backgroundColor: scheme.tertiaryContainer,
+                          labelStyle: TextStyle(color: scheme.onTertiaryContainer),
+                          visualDensity: VisualDensity.compact,
+                          label: Text('${strings.translate('pedidosParaEntrar')}: $quantidade'),
+                          onPressed: () => onUsuarios(comunidade),
+                        ),
+                      ),
                     if (descricao != null) ...[
                       const SizedBox(height: 4),
                       Text(descricao, style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),

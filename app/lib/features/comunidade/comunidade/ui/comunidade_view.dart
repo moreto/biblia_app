@@ -140,6 +140,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     view.usuarioViewModel.adicionarCommand,
     view.usuarioViewModel.ativarCommand,
     view.usuarioViewModel.removerCommand,
+    view.usuarioViewModel.responderCommand,
   ];
 
   @override
@@ -190,6 +191,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
 
   void _onResult() {
     if (!mounted) return;
+    _onResponderPedido();
 
     // Atualização da lista: só o erro com lista já carregada vira SnackBar; o do primeiro carregamento fica na aba.
     final minhas = _vm.minhasCommand;
@@ -252,6 +254,21 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
         }
         _mostrarMensagem(sucesso);
       }
+    }
+  }
+
+  /// Resposta a um pedido para entrar: sucesso ("aprovado"/"recusado") em SnackBar, erro no aviso de erro.
+  void _onResponderPedido() {
+    final responder = _usuarioVm.responderCommand;
+    if (responder.error) {
+      final mensagem = ComunidadeView.mensagemErro(responder.result);
+      responder.clearResult();
+      _mostrarErro(mensagem);
+    } else if (responder.completed) {
+      final aprovada = (responder.result as Ok<bool>).value;
+      responder.clearResult();
+      _vm.atualizarPedidos();
+      _mostrarMensagem(_usuarioVm.mensagemResposta(aprovada: aprovada));
     }
   }
 
@@ -520,7 +537,19 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
           tabAlignment: TabAlignment.start,
           tabs: [
             for (final aba in abas)
-              Tab(icon: ComunidadeView.icone(aba.icone, Icons.groups_outlined), text: strings.translate(aba.rotulo)),
+              Tab(
+                icon: ComunidadeView.icone(aba.icone, Icons.groups_outlined),
+                child: ListenableBuilder(
+                  listenable: _vm,
+                  builder: (context, _) {
+                    final pedidos = aba == ComunidadeAba.usuarios ? _vm.totalPedidos : 0;
+                    final rotulo = Text(strings.translate(aba.rotulo));
+                    return pedidos == 0
+                        ? rotulo
+                        : Badge.count(count: pedidos, offset: const Offset(14, -6), child: rotulo);
+                  },
+                ),
+              ),
           ],
         ),
       ),
