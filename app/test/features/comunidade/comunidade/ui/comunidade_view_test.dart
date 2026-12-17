@@ -32,6 +32,13 @@ import 'package:app/features/comunidade/comunidade/ui/comunidade_selecao.dart';
 import 'package:app/features/comunidade/comunidade/ui/comunidade_view.dart';
 import 'package:app/features/comunidade/comunidade/ui/comunidade_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade/use_case/comunidade_usecase.dart';
+import 'package:app/config/agenda_dispositivo.dart';
+import 'package:app/config/compartilhamento.dart';
+import 'package:app/data/model/comunidade/comunidade_evento_model.dart';
+import 'package:app/features/comunidade/comunidade_evento/repository/comunidade_evento_repository.dart';
+import 'package:app/features/comunidade/comunidade_evento/ui/comunidade_evento_aba_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_evento/ui/comunidade_evento_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_evento/use_case/comunidade_evento_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart' show DialogBottomSheetMainBody;
@@ -48,6 +55,52 @@ const _eu = UsuarioResumoModel(usuaId: 99, udetNome: 'Eu Teste', udetUsuario: 'e
 const _matriz = ComunidadeModel(comuId: 1, comuNome: 'Paróquia Matriz', ctipId: 1, cdenId: 2, usuaId: _usuario);
 const _capela = ComunidadeModel(comuId: 2, comuNome: 'capela São José', ctipId: 9, usuaId: _usuario);
 const _grupo = ComunidadeModel(comuId: 3, comuNome: 'Grupo de Oração', usuaId: _usuario);
+
+/// Agenda em memória: um evento por comunidade, com o nome dela no título; guarda as comunidades listadas.
+class _FakeEventoRepository implements ComunidadeEventoRepository {
+  final listadas = <int>[];
+
+  @override
+  Future<Result<EventosComunidadeModel>> listar(int comuId, {DateTime? de, DateTime? ate}) async {
+    listadas.add(comuId);
+    final inicio = DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String();
+    return Result.ok(
+      EventosComunidadeModel(
+        gerencia: true,
+        participa: true,
+        eventos: [
+          EventoOcorrenciaModel.fromJson({
+            'ceveId': comuId,
+            'comuId': comuId,
+            'ceveTitulo': 'Evento da $comuId',
+            'ceveInicio': inicio,
+            'ocorrencia': inicio,
+            'inicio': inicio,
+          }),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<Result<EventoResumoModel>> resumo(int comuId) async => const Result.ok(EventoResumoModel());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeAgenda implements AgendaDispositivo {
+  @override
+  Future<Set<int>> lembretes() async => const {};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeCompartilhamento implements Compartilhamento {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Banco em memória: a lista começa com [comunidades]; incluir, alterar e excluir mexem nela como a API.
 /// [respostasLista], se preenchida, substitui em ordem as respostas da listagem.
@@ -413,9 +466,25 @@ void main() {
     _FakeComunidadeContatoRepository? contatos,
     _FakeComunidadeUsuarioRepository? usuarios,
     _FakeComunidadeHumanogramaRepository? lideranca,
+    _FakeEventoRepository? eventos,
   }) async {
     // Como na rota: as abas compartilham a comunidade escolhida.
     final selecao = ComunidadeSelecao();
+    final eventoAbaViewModel = eventos == null
+        ? null
+        : ComunidadeEventoAbaViewmodel(
+            selecao: selecao,
+            abrirLink: (_) async {},
+            criar: (comuId, nome) => ComunidadeEventoViewmodel(
+              comunidadeEventoUseCase: ComunidadeEventoUseCase(
+                comunidadeEventoRepository: eventos,
+                agendaDispositivo: _FakeAgenda(),
+                compartilhamento: _FakeCompartilhamento(),
+              ),
+              comuId: comuId,
+              comuNome: nome,
+            ),
+          );
     final usuarioViewModel = ComunidadeUsuarioViewmodel(
       comunidadeUsuarioUseCase: ComunidadeUsuarioUseCase(
         comunidadeUsuarioRepository: usuarios ?? _FakeComunidadeUsuarioRepository(),
@@ -459,6 +528,7 @@ void main() {
           contatoViewModel: contatoViewModel,
           humanogramaViewModel: humanogramaViewModel,
           usuarioViewModel: usuarioViewModel,
+          eventoAbaViewModel: eventoAbaViewModel,
         ),
       ),
     );
@@ -1333,6 +1403,33 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('dadosInvalidos'), findsOneWidget);
+    });
+
+    testWidgets('sem o viewmodel da agenda, a aba "Eventos" não aparece', (tester) async {
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz])));
+      expect(find.widgetWithText(Tab, 'eventos'), findsNothing);
+    });
+
+    testWidgets('aba "Eventos": agenda da comunidade escolhida; o menu da comunidade abre a aba com ela', (
+      tester,
+    ) async {
+      final eventos = _FakeEventoRepository();
+      await montar(tester, criar(_FakeComunidadeRepository([_matriz, _grupo])), eventos: eventos);
+
+      await abrirAba(tester, 'eventos');
+      expect(find.text('Evento da 3'), findsOneWidget, reason: 'a primeira por nome é "Grupo de Oração"');
+      expect(find.byTooltip('novoEvento'), findsOneWidget, reason: 'quem gerencia cria eventos');
+
+      await escolher(tester, 'comunidade', 'Paróquia Matriz');
+      expect(find.text('Evento da 1'), findsOneWidget);
+      expect(eventos.listadas, [3, 1]);
+
+      await abrirAba(tester, 'minhasComunidades');
+      await tester.tap(find.byTooltip('acoes').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('eventos').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Evento da 3'), findsOneWidget, reason: 'o menu do "Grupo de Oração" escolhe ele');
     });
 
     testWidgets('excluir pelo menu do card pede confirmação e remove', (tester) async {

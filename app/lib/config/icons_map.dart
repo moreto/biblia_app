@@ -234,6 +234,23 @@ class IconsMap {
     // ('delete-outline'), ações ('dots-vertical') e atualizar ('refresh') já mapeados acima.
     'book-account-outline': MdiIcons.bookAccountOutline,
     'calendar-month-outline': MdiIcons.calendarMonthOutline,
+    // Agenda da comunidade (ComunidadeEventoView.icone*, card "Próximos eventos").
+    'calendar-plus': MdiIcons.calendarPlus,
+    'calendar-remove-outline': MdiIcons.calendarRemoveOutline,
+    'calendar-edit': MdiIcons.calendarEdit,
+    'calendar-refresh': MdiIcons.calendarRefresh,
+    'calendar-export': MdiIcons.calendarExport,
+    'calendar-star': MdiIcons.calendarStar,
+    'bell-ring-outline': MdiIcons.bellRingOutline,
+    'share-variant-outline': MdiIcons.shareVariantOutline,
+    'clipboard-check-outline': MdiIcons.clipboardCheckOutline,
+    'help-circle-outline': MdiIcons.helpCircleOutline,
+    // Arquivos dos eventos (EventoArquivosSecao.icone*).
+    'image-plus': MdiIcons.imagePlus,
+    'file-pdf-box': MdiIcons.filePdfBox,
+    'star': MdiIcons.star,
+    // Foto do perfil (UsuarioView.iconeFoto / iconeEscolherFoto; 'camera-outline' e 'delete-outline' acima).
+    'image-outline': MdiIcons.imageOutline,
     'calendar-clock-outline': MdiIcons.calendarClockOutline,
     'calendar-blank-outline': MdiIcons.calendarBlankOutline,
     'format-list-checks': MdiIcons.formatListChecks,

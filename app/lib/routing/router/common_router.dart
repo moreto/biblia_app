@@ -20,6 +20,7 @@ import '../../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart
 import '../../features/biblia/biblia_leitura/repository/biblia_leitura_repository.dart';
 import '../../features/biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import '../../features/dashboard/widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
+import '../../features/dashboard/widgets/eventos/ui/proximos_eventos_viewmodel.dart';
 import '../../features/dashboard/widgets/historico_leitura/ui/historico_resumo_viewmodel.dart';
 import '../../features/dashboard/widgets/marcacoes/ui/marcacoes_resumo_viewmodel.dart';
 import '../../features/dashboard/widgets/marcacoes/use_case/marcacoes_resumo_usecase.dart';
@@ -38,6 +39,7 @@ import '../../features/historico_leitura/repository/historico_leitura_repository
 import '../../features/historico_leitura/use_case/historico_leitura_usecase.dart';
 import '../../features/plano/use_case/plano_usecase.dart';
 import '../routes.dart';
+import 'comunidade_router.dart';
 import 'route_once.dart';
 
 abstract final class CommonRouter {
@@ -119,6 +121,8 @@ abstract final class CommonRouter {
         sincronizacao: locator<MarcacaoSincronizacao>(),
       ),
     );
+    // Próximas datas da agenda das comunidades.
+    final eventosViewModel = ProximosEventosViewmodel(comunidadeEventoUseCase: ComunidadeRouter.eventoUseCase());
     return DashboardView(
       viewModel: viewModel,
       oracaoViewModel: oracaoViewModel,
@@ -127,6 +131,7 @@ abstract final class CommonRouter {
       historicoViewModel: historicoViewModel,
       anotacoesViewModel: anotacoesViewModel,
       marcacoesViewModel: marcacoesViewModel,
+      eventosViewModel: eventosViewModel,
     );
   }
 }

@@ -33,7 +33,7 @@ abstract final class AvisoPlano {
     _ => null,
   };
 
-  /// O recurso é do plano da comunidade (membros e liderança).
+  /// O recurso é do plano da comunidade (membros, liderança e eventos).
   static bool daComunidade(String recurso) => kPlanoRecursosComunidade.contains(recurso);
 
   /// Mostra o aviso do [limite]. "Ver planos" abre "Meu plano" ou, nos recursos da comunidade, o plano da comunidade

@@ -15,6 +15,7 @@ typedef UsuarioDadosForm = ({String nome, String usuario});
 /// - [carregarCommand] (executado ao criar) busca o detalhe e a configuração; uma atualização que falha mantém os
 ///   últimos valores. Recarregar descarta as alterações de configuração ainda não salvas.
 /// - [salvarDadosCommand] grava nome e nome de usuário e troca o [detalhe] pelo devolvido.
+/// - [fotoCommand] escolhe na galeria (false) ou tira com a câmera (true) e grava a foto do perfil e [removerFotoCommand] a remove; os dois trocam o [detalhe].
 /// - [configuracaoEditada] guarda as escolhas da aba "Configurações" até [salvarConfiguracaoCommand] gravá-las.
 class UsuarioViewmodel extends ChangeNotifier {
   UsuarioViewmodel({required this.usuarioUseCase}) {
@@ -26,6 +27,10 @@ class UsuarioViewmodel extends ChangeNotifier {
   late final Command0<UsuarioDados> carregarCommand = Command0(_carregar);
   late final Command1<UsuarioDetalheModel, UsuarioDadosForm> salvarDadosCommand = Command1(_salvarDados);
   late final Command0<UsuarioConfiguracaoModel> salvarConfiguracaoCommand = Command0(_salvarConfiguracao);
+  late final Command1<UsuarioDetalheModel?, bool> fotoCommand = Command1(
+    (camera) => _foto(() => usuarioUseCase.trocarFoto(camera: camera)),
+  );
+  late final Command0<UsuarioDetalheModel?> removerFotoCommand = Command0(() => _foto(usuarioUseCase.removerFoto));
 
   List<UsuarioAba> get abas => UsuarioAba.values;
 
@@ -49,7 +54,14 @@ class UsuarioViewmodel extends ChangeNotifier {
 
   bool get configuracaoAlterada => UsuarioUseCase.configuracaoAlterada(_configuracao, _configuracaoEditada);
 
-  bool get gravando => salvarDadosCommand.running || salvarConfiguracaoCommand.running;
+  bool get gravando =>
+      salvarDadosCommand.running ||
+      salvarConfiguracaoCommand.running ||
+      fotoCommand.running ||
+      removerFotoCommand.running;
+
+  /// A foto do perfil está sendo escolhida, reduzida ou gravada (ou removida).
+  bool get gravandoFoto => fotoCommand.running || removerFotoCommand.running;
 
   bool get ocupado => carregarCommand.running || gravando;
 
@@ -126,6 +138,19 @@ class UsuarioViewmodel extends ChangeNotifier {
     return result;
   }
 
+  Future<Result<UsuarioDetalheModel?>> _foto(Future<Result<UsuarioDetalheModel?>> Function() gravar) async {
+    notifyListeners();
+    final result = await gravar();
+    switch (result) {
+      case Ok<UsuarioDetalheModel?>(value: final value):
+        if (value != null) _detalhe = value;
+      case Error<UsuarioDetalheModel?>(error: final error):
+        Log.print(error.toString(), name: kApp, title: 'Erro');
+    }
+    notifyListeners();
+    return result;
+  }
+
   Future<Result<UsuarioConfiguracaoModel>> _salvarConfiguracao() async {
     final editada = _configuracaoEditada;
     if (editada == null) return Result.error(HandledException(message: kDefaultAppError));
@@ -147,6 +172,8 @@ class UsuarioViewmodel extends ChangeNotifier {
     carregarCommand.dispose();
     salvarDadosCommand.dispose();
     salvarConfiguracaoCommand.dispose();
+    fotoCommand.dispose();
+    removerFotoCommand.dispose();
     super.dispose();
   }
 }

@@ -62,6 +62,8 @@ import '../features/comunidade/comunidade_lista/repository/comunidade_lista_repo
 import '../features/comunidade/comunidade_usuario/repository/comunidade_usuario_repository.dart';
 import '../features/comunidade/comunidade_usuario/repository/comunidade_usuario_repository_impl.dart';
 import '../features/comunidade/comunidade_endereco/repository/comunidade_endereco_repository_impl.dart';
+import '../features/comunidade/comunidade_evento/repository/comunidade_evento_repository.dart';
+import '../features/comunidade/comunidade_evento/repository/comunidade_evento_repository_impl.dart';
 import '../features/dashboard/repository/dashboard_repository.dart';
 import '../features/dicionario/repository/dicionario_repository.dart';
 import '../features/dicionario/repository/dicionario_repository_impl.dart';
@@ -112,8 +114,10 @@ import 'app_config.dart';
 import 'biometria.dart';
 import 'idioma_usuario.dart';
 import 'bloqueio.dart';
+import 'agenda_dispositivo.dart';
 import 'lembrete_leitura.dart';
 import 'usuario_session.dart';
+import 'seletor_arquivo.dart';
 
 final GetIt locator = GetIt.instance;
 
@@ -176,6 +180,9 @@ void configDependencies() {
   locator.registerLazySingleton<VersiculoRenomadoRepository>(() => VersiculoRenomadoRepositoryImpl());
   locator.registerLazySingleton<ComunidadeRepository>(() => ComunidadeRepositoryImpl());
   locator.registerLazySingleton<ComunidadeEnderecoRepository>(() => ComunidadeEnderecoRepositoryImpl());
+  locator.registerLazySingleton<ComunidadeEventoRepository>(() => ComunidadeEventoRepositoryImpl());
+  locator.registerLazySingleton<AgendaDispositivo>(() => AgendaDispositivoSistema());
+  locator.registerLazySingleton<SeletorArquivo>(() => const SeletorArquivoSistema());
   locator.registerLazySingleton<ComunidadeContatoRepository>(() => ComunidadeContatoRepositoryImpl());
   locator.registerLazySingleton<ComunidadeHumanogramaRepository>(() => ComunidadeHumanogramaRepositoryImpl());
   locator.registerLazySingleton<ComunidadeUsuarioRepository>(() => ComunidadeUsuarioRepositoryImpl());

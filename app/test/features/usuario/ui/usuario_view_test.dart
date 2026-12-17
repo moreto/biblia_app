@@ -1,3 +1,4 @@
+import 'package:app/config/seletor_arquivo.dart';
 import 'package:app/config/usuario_session.dart';
 import 'package:app/data/model/usuario/usuario_configuracao_model.dart';
 import 'package:app/data/model/usuario/usuario_detalhe_model.dart';
@@ -13,11 +14,44 @@ import 'package:service/service.dart';
 
 import '../usuario_fakes.dart';
 
+/// Galeria em memória: devolve [escolhido] (null = a pessoa desistiu).
+class _FakeSeletor implements SeletorArquivo {
+  ArquivoEscolhido? escolhido;
+  int pedidos = 0;
+
+  /// Câmeras pedidas por [tirarFoto] (true = frontal), em ordem; [erroCamera] simula a falta de permissão.
+  final cameras = <bool>[];
+  Exception? erroCamera;
+
+  @override
+  Future<ArquivoEscolhido?> escolher({required bool imagem}) async {
+    pedidos++;
+    return escolhido;
+  }
+
+  @override
+  Future<ArquivoEscolhido?> tirarFoto({bool frontal = false}) async {
+    cameras.add(frontal);
+    final e = erroCamera;
+    if (e != null) throw e;
+    return escolhido;
+  }
+}
+
+final _foto = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+final _comprimida = ImagemComprimida(imagem: Uint8List.fromList([1, 2]), miniatura: Uint8List.fromList([3]));
+
 void main() {
   late FakeUsuarioRepository repository;
+  late _FakeSeletor seletor;
+  late List<Uint8List> comprimidas;
+  Object? erroCompressao;
 
   setUp(() {
     repository = FakeUsuarioRepository();
+    seletor = _FakeSeletor();
+    comprimidas = [];
+    erroCompressao = null;
     AppSession.instance.clear();
     UsuarioSession.instance.clear();
   });
@@ -25,6 +59,13 @@ void main() {
   UsuarioUseCase criarUseCase() => UsuarioUseCase(
     usuarioRepository: repository,
     configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: FakeConfiguracaoAppRepository()),
+    seletorArquivo: seletor,
+    comprimirImagem: (bytes) async {
+      comprimidas.add(bytes);
+      final e = erroCompressao;
+      if (e != null) throw e;
+      return _comprimida;
+    },
   );
 
   UsuarioViewmodel criar() => UsuarioViewmodel(usuarioUseCase: criarUseCase());
@@ -68,6 +109,20 @@ void main() {
         (8, 'b@c.com', '', '', false),
       );
       expect(() => UsuarioDetalheModel.fromJson({'usuaEmail': 'x'}), throwsFormatException);
+    });
+
+    test('UsuarioDetalheModel lê as URLs da foto (vazias viram null) e possuiFoto', () {
+      final com = UsuarioDetalheModel.fromJson({
+        'usuaId': 7,
+        'usuaEmail': 'a@b.com',
+        'usuaImagem': 'https://s/f.jpg',
+        'usua_miniatura': 'https://s/m.jpg',
+      });
+      expect((com.usuaImagem, com.usuaMiniatura, com.possuiFoto), ('https://s/f.jpg', 'https://s/m.jpg', true));
+      expect(com.toJson()['usuaMiniatura'], 'https://s/m.jpg');
+
+      final sem = UsuarioDetalheModel.fromJson({'usuaId': 7, 'usuaEmail': 'a@b.com', 'usuaImagem': ''});
+      expect((sem.usuaImagem, sem.usuaMiniatura, sem.possuiFoto), (null, null, false));
     });
 
     test('UsuarioConfiguracaoModel lê e grava o campo com o nome real da API (Notificacacao)', () {
@@ -130,6 +185,61 @@ void main() {
       expect(dados.configuracao.uconId, isNull);
       expect(dados.configuracao.mesmosValores(UsuarioUseCase.configuracaoPadrao), isTrue);
       expect(UsuarioSession.instance.usuarioDetalhe?.usuaEmail, 'maria@biblia.com');
+    });
+
+    test('trocarFoto: desistência não grava; escolhida é reduzida, gravada e atualiza a sessão', () async {
+      final useCase = criarUseCase();
+      expect(await useCase.trocarFoto(), isA<Ok<UsuarioDetalheModel?>>());
+      expect(repository.imagens, isEmpty);
+      expect(comprimidas, isEmpty);
+
+      seletor.escolhido = (nome: 'foto.jpg', tamanho: _foto.length, ler: () async => _foto);
+      final result = await useCase.trocarFoto();
+      expect((result as Ok<UsuarioDetalheModel?>).value?.usuaMiniatura, 'https://storage/miniatura.jpg');
+      expect(comprimidas.single, _foto);
+      expect(repository.imagens.single, same(_comprimida));
+      expect(UsuarioSession.instance.usuarioDetalhe?.possuiFoto, isTrue);
+    });
+
+    test('trocarFoto com câmera usa a frontal e repassa a falta de permissão', () async {
+      final useCase = criarUseCase();
+      seletor.escolhido = (nome: 'camera.jpg', tamanho: _foto.length, ler: () async => _foto);
+      expect(await useCase.trocarFoto(camera: true), isA<Ok<UsuarioDetalheModel?>>());
+      expect(seletor.cameras, [true]);
+      expect(seletor.pedidos, 0);
+      expect(repository.imagens.single, same(_comprimida));
+
+      seletor.erroCamera = HandledException(message: 'cameraSemPermissao');
+      final result = await useCase.trocarFoto(camera: true);
+      expect(UsuarioUseCase.mensagemErro((result as Error).error), 'cameraSemPermissao');
+      expect(repository.imagens, hasLength(1));
+    });
+
+    test('trocarFoto: imagem grande demais ou não reconhecida não chega à API', () async {
+      final useCase = criarUseCase();
+      seletor.escolhido = (nome: 'f.jpg', tamanho: UsuarioUseCase.fotoOriginalMaxBytes + 1, ler: () async => _foto);
+      expect(UsuarioUseCase.mensagemErro((await useCase.trocarFoto() as Error).error), 'fotoMuitoGrande');
+      expect(comprimidas, isEmpty);
+
+      seletor.escolhido = (nome: 'f.heic', tamanho: _foto.length, ler: () async => _foto);
+      erroCompressao = const FormatException('imagemInvalida');
+      expect(UsuarioUseCase.mensagemErro((await useCase.trocarFoto() as Error).error), 'imagemInvalida');
+      expect(repository.imagens, isEmpty);
+    });
+
+    test('removerFoto envia a remoção e devolve o detalhe sem foto', () async {
+      repository.usuario = UsuarioDetalheModel(
+        usuaId: 7,
+        usuaUuid: 'u',
+        usuaEmail: 'maria@biblia.com',
+        usuaAtivo: true,
+        udetNome: 'Maria',
+        udetUsuario: 'maria',
+        usuaMiniatura: 'https://storage/m.jpg',
+      );
+      final result = await criarUseCase().removerFoto();
+      expect((result as Ok<UsuarioDetalheModel>).value.possuiFoto, isFalse);
+      expect(repository.imagens, [null]);
     });
 
     test('carregar devolve o erro do detalhe', () async {
@@ -290,6 +400,50 @@ void main() {
       expect(repository.detalhesGravados.single.udetUsuario, 'maria.souza');
       expect(find.text('dadosSalvos'), findsOneWidget);
       expect(find.text('@maria.souza'), findsOneWidget);
+    });
+
+    testWidgets('foto: escolhe pelo avatar, avisa fotoAtualizada e depois remove (fotoRemovida)', (tester) async {
+      seletor.escolhido = (nome: 'foto.jpg', tamanho: _foto.length, ler: () async => _foto);
+      await montar(tester, criar());
+
+      await tester.tap(find.byTooltip('fotoPerfil'));
+      await tester.pumpAndSettle();
+      expect(find.text('removerFoto'), findsNothing);
+      await tester.tap(find.text('escolherFoto'));
+      await tester.pumpAndSettle();
+      expect(repository.imagens.single, same(_comprimida));
+      expect(find.text('fotoAtualizada'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('fotoPerfil'));
+      await tester.pumpAndSettle();
+      expect(find.text('trocarFoto'), findsOneWidget);
+      await tester.tap(find.text('removerFoto'));
+      await tester.pumpAndSettle();
+      expect(repository.imagens.last, isNull);
+      expect(find.text('fotoRemovida'), findsOneWidget);
+    });
+
+    testWidgets('foto: tira com a câmera e avisa fotoAtualizada', (tester) async {
+      seletor.escolhido = (nome: 'camera.jpg', tamanho: _foto.length, ler: () async => _foto);
+      await montar(tester, criar());
+
+      await tester.tap(find.byTooltip('fotoPerfil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('tirarFoto'));
+      await tester.pumpAndSettle();
+      expect(seletor.cameras, [true]);
+      expect(find.text('fotoAtualizada'), findsOneWidget);
+    });
+
+    testWidgets('foto: desistir da escolha não grava nem avisa', (tester) async {
+      await montar(tester, criar());
+      await tester.tap(find.byTooltip('fotoPerfil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('escolherFoto'));
+      await tester.pumpAndSettle();
+      expect(seletor.pedidos, 1);
+      expect(repository.imagens, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('nome de usuário inválido mostra o erro no campo e não grava', (tester) async {

@@ -7,7 +7,7 @@ import '../../use_case/usuario_usecase.dart';
 import '../usuario_view.dart';
 import '../usuario_viewmodel.dart';
 
-/// Aba "Dados cadastrais" da tela "Meus dados": cabeçalho (iniciais, nome, `@usuario` e situação da conta), e-mail e
+/// Aba "Dados cadastrais" da tela "Meus dados": cabeçalho (foto ou iniciais, nome, `@usuario` e situação da conta), e-mail e
 /// identificador só leitura, e o formulário de nome completo e nome de usuário. Os campos ficam na
 /// [UsuarioView], que grava pelo botão inferior ou pelo "concluir" do teclado ([onSalvar]).
 class UsuarioDadosTab extends StatelessWidget {
@@ -139,14 +139,7 @@ class UsuarioDadosTab extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: scheme.primary,
-              child: Text(
-                viewModel.iniciais,
-                style: textTheme.titleLarge?.copyWith(color: scheme.onPrimary, fontWeight: FontWeight.bold),
-              ),
-            ),
+            _avatar(context, strings),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -176,6 +169,125 @@ class UsuarioDadosTab extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Foto do perfil (miniatura) ou as iniciais, com o selo de câmera que abre as opções da foto.
+  Widget _avatar(BuildContext context, AppLocalizations strings) {
+    final detalhe = viewModel.detalhe!;
+    final scheme = Theme.of(context).colorScheme;
+    final iniciais = Text(
+      viewModel.iniciais,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: scheme.onPrimary, fontWeight: FontWeight.bold),
+    );
+    final url = detalhe.usuaMiniatura ?? detalhe.usuaImagem;
+    final ocupado = viewModel.gravandoFoto;
+    final habilitado = !viewModel.ocupado;
+
+    return Tooltip(
+      message: strings.translate('fotoPerfil'),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: habilitado ? () => _opcoesFoto(context, strings) : null,
+        child: SizedBox(
+          width: 64,
+          height: 64,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CircleAvatar(
+                  backgroundColor: scheme.primary,
+                  child: url == null
+                      ? iniciais
+                      : ClipOval(
+                          child: Image.network(
+                            url,
+                            key: ValueKey(url),
+                            width: 64,
+                            height: 64,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Center(child: iniciais),
+                          ),
+                        ),
+                ),
+              ),
+              if (ocupado)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: scheme.scrim.withValues(alpha: 0.4), shape: BoxShape.circle),
+                    child: const Center(
+                      child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ),
+                  ),
+                ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.primaryContainer, width: 2),
+                  ),
+                  child: UsuarioView.icone(
+                    UsuarioView.iconeFoto,
+                    Icons.photo_camera_outlined,
+                    size: 14,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opções da foto: tirar com a câmera, escolher (ou trocar) na galeria e, se houver foto, remover.
+  Future<void> _opcoesFoto(BuildContext context, AppLocalizations strings) async {
+    final possuiFoto = viewModel.detalhe?.possuiFoto ?? false;
+    final opcao = await showModalBottomSheet<_OpcaoFoto>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: UsuarioView.icone(UsuarioView.iconeFoto, Icons.photo_camera_outlined),
+              title: Text(strings.translate('tirarFoto')),
+              onTap: () => Navigator.of(context).pop(_OpcaoFoto.camera),
+            ),
+            ListTile(
+              leading: UsuarioView.icone(UsuarioView.iconeEscolherFoto, Icons.photo_library_outlined),
+              title: Text(strings.translate(possuiFoto ? 'trocarFoto' : 'escolherFoto')),
+              onTap: () => Navigator.of(context).pop(_OpcaoFoto.galeria),
+            ),
+            if (possuiFoto)
+              ListTile(
+                leading: UsuarioView.icone(
+                  UsuarioView.iconeRemoverFoto,
+                  Icons.delete_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(strings.translate('removerFoto')),
+                onTap: () => Navigator.of(context).pop(_OpcaoFoto.remover),
+              ),
+          ],
+        ),
+      ),
+    );
+    switch (opcao) {
+      case null:
+        return;
+      case _OpcaoFoto.camera:
+        viewModel.fotoCommand.execute(true);
+      case _OpcaoFoto.galeria:
+        viewModel.fotoCommand.execute(false);
+      case _OpcaoFoto.remover:
+        viewModel.removerFotoCommand.execute();
+    }
   }
 
   /// Etiqueta "Ativo" / "Inativo" da conta.
@@ -254,3 +366,6 @@ class UsuarioDadosTab extends StatelessWidget {
     );
   }
 }
+
+/// Opções da folha da foto do perfil.
+enum _OpcaoFoto { camera, galeria, remover }

@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/comunidade/comunidade_model.dart';
 import '../../use_case/comunidade_usecase.dart';
+import '../../../comunidade_evento/ui/comunidade_evento_view.dart';
 import '../comunidade_view.dart';
 import '../comunidade_viewmodel.dart';
 
 /// Ações do menu de cada comunidade.
-enum _Acao { editar, enderecos, contatos, lideranca, usuarios, plano, excluir }
+enum _Acao { editar, enderecos, contatos, lideranca, usuarios, eventos, plano, excluir }
 
 /// Aba "Minhas comunidades": comunidades cadastradas pelo usuário, com tipo e denominação.
 ///
@@ -17,7 +18,8 @@ enum _Acao { editar, enderecos, contatos, lideranca, usuarios, plano, excluir }
 /// - Tocar no card edita ([onEditar]); o menu do card tem editar, endereços ([onEnderecos], abre a aba "Endereços"
 ///   com a comunidade selecionada), contatos ([onContatos], idem na aba "Contatos"), liderança ([onLideranca],
 ///   idem na aba "Liderança"),
-///   usuários ([onUsuarios], abre a aba "Participantes" com ela selecionada), o plano da comunidade ([onPlano],
+///   usuários ([onUsuarios], abre a aba "Participantes" com ela selecionada), a agenda de eventos ([onEventos]), o
+///   plano da comunidade ([onPlano],
 ///   cobrado à parte do plano do usuário) e excluir ([onExcluir]).
 class MinhasComunidadesTab extends StatelessWidget {
   const MinhasComunidadesTab({
@@ -30,6 +32,7 @@ class MinhasComunidadesTab extends StatelessWidget {
     required this.onLideranca,
     required this.onUsuarios,
     required this.onPlano,
+    required this.onEventos,
   });
 
   final ComunidadeViewmodel viewModel;
@@ -40,6 +43,7 @@ class MinhasComunidadesTab extends StatelessWidget {
   final ValueChanged<ComunidadeModel> onLideranca;
   final ValueChanged<ComunidadeModel> onUsuarios;
   final ValueChanged<ComunidadeModel> onPlano;
+  final ValueChanged<ComunidadeModel> onEventos;
 
   /// Item "Plano da comunidade" do menu.
   static const iconePlano = 'crown-outline';
@@ -180,6 +184,7 @@ class MinhasComunidadesTab extends StatelessWidget {
                   _Acao.contatos => onContatos(comunidade),
                   _Acao.lideranca => onLideranca(comunidade),
                   _Acao.usuarios => onUsuarios(comunidade),
+                  _Acao.eventos => onEventos(comunidade),
                   _Acao.plano => onPlano(comunidade),
                   _Acao.excluir => onExcluir(comunidade),
                 },
@@ -222,6 +227,14 @@ class MinhasComunidadesTab extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: ComunidadeView.icone(ComunidadeView.iconeUsuarios, Icons.people_outline),
                       title: Text(strings.translate('participantes')),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: _Acao.eventos,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: ComunidadeView.icone(ComunidadeEventoView.icone, Icons.event_outlined),
+                      title: Text(strings.translate('eventos')),
                     ),
                   ),
                   PopupMenuItem(

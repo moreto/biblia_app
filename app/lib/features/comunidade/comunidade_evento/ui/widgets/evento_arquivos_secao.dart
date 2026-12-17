@@ -1,0 +1,223 @@
+import 'package:app/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../data/model/comunidade/comunidade_evento_model.dart';
+import '../../use_case/comunidade_evento_usecase.dart';
+import '../comunidade_evento_viewmodel.dart';
+import 'evento_card.dart';
+
+/// Ações de um arquivo que a tela executa (abrir fora do app ou confirmar a exclusão).
+enum EventoArquivoAcao { abrir, excluir }
+
+/// Seção "Arquivos" do detalhe do evento (folhetos de leitura, imagem de divulgação etc.):
+/// - imagens em miniatura (a capa marcada) e PDFs em lista; tocar abre o arquivo fora do app ([onAcao]);
+/// - liderança ([ComunidadeEventoViewmodel.gerencia]): adicionar imagem ou PDF (até [kEventoArquivosMax], de até
+///   10 MB), tornar uma imagem a capa (ou deixar de ser) e excluir ([onAcao], que confirma).
+///
+/// Carrega os arquivos ao abrir, se o evento tiver algum ou se o usuário gerencia; sem arquivos e sem gerência, a
+/// seção não aparece.
+class EventoArquivosSecao extends StatefulWidget {
+  const EventoArquivosSecao({super.key, required this.viewModel, required this.data, required this.onAcao});
+
+  final ComunidadeEventoViewmodel viewModel;
+  final EventoOcorrenciaModel data;
+  final void Function(EventoArquivoAcao acao, EventoArquivoModel arquivo) onAcao;
+
+  static const iconeImagem = 'image-plus';
+  static const iconePdf = 'file-pdf-box';
+  static const iconeCapa = 'star';
+  static const iconeMenu = 'dots-vertical';
+
+  @override
+  State<EventoArquivosSecao> createState() => _EventoArquivosSecaoState();
+}
+
+class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
+  ComunidadeEventoViewmodel get _vm => widget.viewModel;
+
+  bool get _mostrar => _vm.gerencia || widget.data.arquivos > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // depois do primeiro quadro: o comando avisa os ouvintes, e o detalhe ainda está sendo montado
+    if (_mostrar) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _vm.arquivosCommand.execute(widget.data.ceveId);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_vm, _vm.arquivosCommand, ..._vm.alteracoesArquivos]),
+      builder: (context, _) => _mostrar ? _conteudo(context) : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _conteudo(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final ceveId = widget.data.ceveId;
+    final arquivos = _vm.arquivosDe(ceveId);
+    final carregando = _vm.arquivosCommand.running && arquivos == null;
+    final imagens = [...?arquivos?.where((a) => a.imagem)];
+    final pdfs = [...?arquivos?.where((a) => !a.imagem)];
+    final gerencia = _vm.gerencia;
+    final ocupado = _vm.gravandoArquivo;
+    final cheio = (arquivos?.length ?? 0) >= kEventoArquivosMax;
+
+    return Column(
+      key: const Key('eventoArquivos'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 24),
+        Text(
+          gerencia && arquivos != null
+              ? '${strings.translate('eventoArquivos')} (${arquivos.length}/$kEventoArquivosMax)'
+              : strings.translate('eventoArquivos'),
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 4),
+        if (carregando)
+          const LinearProgressIndicator()
+        else if (arquivos == null && _vm.arquivosCommand.error)
+          Text(strings.translate('eventoArquivosErro'), style: theme.textTheme.bodySmall?.copyWith(color: scheme.error))
+        else if (arquivos != null && arquivos.isEmpty)
+          Text(
+            strings.translate('eventoArquivosNenhum'),
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        if (imagens.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in imagens) _miniatura(context, strings, a)]),
+        ],
+        for (final a in pdfs)
+          ListTile(
+            key: ValueKey('eventoArquivo${a.cearId}'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: EventoCard.icone(EventoArquivosSecao.iconePdf, Icons.picture_as_pdf_outlined, color: scheme.error),
+            title: Text(a.nome, maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: Text(ComunidadeEventoUseCase.tamanhoArquivo(a.tamanho)),
+            trailing: gerencia ? _menu(strings, a) : null,
+            onTap: a.url == null ? null : () => widget.onAcao(EventoArquivoAcao.abrir, a),
+          ),
+        if (gerencia && _vm.podeAdicionarArquivo && arquivos != null) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ActionChip(
+                key: const Key('eventoAdicionarImagem'),
+                avatar: EventoCard.icone(EventoArquivosSecao.iconeImagem, Icons.add_photo_alternate_outlined, size: 18),
+                label: Text(strings.translate('eventoAdicionarImagem')),
+                onPressed: ocupado || cheio
+                    ? null
+                    : () => _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: true)),
+              ),
+              ActionChip(
+                key: const Key('eventoAdicionarPdf'),
+                avatar: EventoCard.icone(EventoArquivosSecao.iconePdf, Icons.picture_as_pdf_outlined, size: 18),
+                label: Text(strings.translate('eventoAdicionarPdf')),
+                onPressed: ocupado || cheio
+                    ? null
+                    : () => _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: false)),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              strings.translate(cheio ? 'eventoArquivosMaximo' : 'eventoArquivosDica'),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          if (ocupado) const Padding(padding: EdgeInsets.only(top: 6), child: LinearProgressIndicator()),
+        ],
+      ],
+    );
+  }
+
+  Widget _miniatura(BuildContext context, AppLocalizations strings, EventoArquivoModel arquivo) {
+    final scheme = Theme.of(context).colorScheme;
+    const lado = 96.0;
+    final url = arquivo.url;
+    return SizedBox(
+      key: ValueKey('eventoArquivo${arquivo.cearId}'),
+      width: lado,
+      height: lado,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Material(
+              color: scheme.surfaceContainerHighest,
+              child: InkWell(
+                onTap: url == null ? null : () => widget.onAcao(EventoArquivoAcao.abrir, arquivo),
+                child: url == null
+                    ? Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant)
+                    : Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        semanticLabel: arquivo.nome,
+                        errorBuilder: (_, _, _) => Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant),
+                      ),
+              ),
+            ),
+          ),
+          if (arquivo.capa)
+            Positioned(
+              left: 4,
+              top: 4,
+              child: Tooltip(
+                message: strings.translate('eventoCapa'),
+                child: CircleAvatar(
+                  radius: 12,
+                  backgroundColor: scheme.primary,
+                  child: EventoCard.icone(EventoArquivosSecao.iconeCapa, Icons.star, size: 14, color: scheme.onPrimary),
+                ),
+              ),
+            ),
+          if (_vm.gerencia)
+            Positioned(
+              right: 0,
+              top: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: scheme.surface.withValues(alpha: 0.8), shape: BoxShape.circle),
+                child: _menu(strings, arquivo),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Menu do arquivo para a liderança: capa (só imagens) e excluir.
+  Widget _menu(AppLocalizations strings, EventoArquivoModel arquivo) => PopupMenuButton<String>(
+    key: ValueKey('eventoArquivoMenu${arquivo.cearId}'),
+    enabled: !_vm.gravandoArquivo,
+    padding: EdgeInsets.zero,
+    iconSize: 20,
+    icon: EventoCard.icone(EventoArquivosSecao.iconeMenu, Icons.more_vert, size: 20),
+    onSelected: (opcao) {
+      if (opcao == 'excluir') {
+        widget.onAcao(EventoArquivoAcao.excluir, arquivo);
+      } else {
+        _vm.capaCommand.execute((arquivo: arquivo, capa: !arquivo.capa));
+      }
+    },
+    itemBuilder: (context) => [
+      if (arquivo.imagem)
+        PopupMenuItem(
+          value: 'capa',
+          child: Text(strings.translate(arquivo.capa ? 'eventoRemoverCapa' : 'eventoDefinirCapa')),
+        ),
+      PopupMenuItem(value: 'excluir', child: Text(strings.translate('eventoExcluirArquivo'))),
+    ],
+  );
+}

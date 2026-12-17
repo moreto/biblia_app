@@ -65,7 +65,8 @@ WITH v (ordem, func_nome, func_descricao, func_icone, func_rota) AS (
 
     -- Planos
     (28, 'Meu Plano', 'Plano Grátis com a leitura completa sempre liberada e o Premium por assinatura nas lojas, sem limites para anotações, marcações, tags, grupos de leitura e versões offline; mostra o uso de cada limite.', 'crown-outline', '/planos'),
-    (29, 'Plano da Comunidade', 'Plano cobrado à parte para cada comunidade, assinado por quem a criou, que libera membros e liderança sem limite.', 'crown-outline', '')
+    (29, 'Plano da Comunidade', 'Plano cobrado à parte para cada comunidade, assinado por quem a criou, que libera membros, liderança e eventos sem limite.', 'crown-outline', ''),
+    (30, 'Eventos da Comunidade', 'Agenda da comunidade com eventos únicos ou recorrentes, local, link, vagas com lista de espera; confirmação de presença, check-in pela liderança, aviso aos membros, lembrete no aparelho, adicionar à agenda e arquivos do evento (folhetos em PDF e imagens, com a imagem de capa).', 'calendar-month-outline', '')
 ),
 atualizadas AS (
   UPDATE public.funcionalidade f

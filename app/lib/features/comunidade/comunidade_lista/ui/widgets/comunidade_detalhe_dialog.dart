@@ -2,6 +2,7 @@ import 'package:app/config/command.dart';
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/comunidade/comunidade_contato_model.dart';
@@ -12,6 +13,7 @@ import '../../../../../data/model/moderacao/moderacao_model.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_sheet.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../../comunidade/ui/comunidade_view.dart';
+import '../../../comunidade_evento/ui/comunidade_evento_view.dart';
 import '../../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
@@ -42,6 +44,7 @@ import 'solicitar_entrada_sheet.dart';
 ///   pendente, "Desistir do pedido"; senão "Pedir para entrar" ([SolicitarEntradaSheet], mensagem opcional; o criador
 ///   aprova). O erro do pedido (inclusive da moderação) aparece no próprio sheet, que continua aberto; pedido enviado
 ///   e desistência mostram SnackBar.
+/// - "Eventos" (abaixo da participação) fecha o detalhe e abre a agenda da comunidade ([ComunidadeEventoView]).
 /// - Com [denunciaViewModel], a ação "Denunciar" ([DenunciaSheet]) ao lado de "Fechar" denuncia o nome da comunidade.
 ///
 /// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca], o
@@ -204,6 +207,27 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
   }
 
   /// Situação do usuário na comunidade e a ação possível (pedir, pedir de novo ou desistir).
+  /// Agenda de eventos da comunidade: fecha o detalhe e abre a tela (membros veem todos; os demais, os públicos).
+  Widget _eventos(BuildContext context, AppLocalizations strings) {
+    final comunidade = widget.comunidade;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const Key('eventosComunidade'),
+          onPressed: () {
+            final router = GoRouter.of(context);
+            Navigator.of(context).pop();
+            router.push(ComunidadeEventoView.caminho(comunidade.comuId, comunidade.comuNome));
+          },
+          icon: _icone(ComunidadeEventoView.icone, Icons.event_outlined, size: kIconeAcao),
+          label: Text(strings.translate('eventos')),
+        ),
+      ),
+    );
+  }
+
   Widget _participacao(BuildContext context, AppLocalizations strings) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -307,6 +331,7 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
           children: [
             _membros(context, strings, detalhe.membrosAtivos),
             _participacao(context, strings),
+            _eventos(context, strings),
             _secao(
               context,
               strings,

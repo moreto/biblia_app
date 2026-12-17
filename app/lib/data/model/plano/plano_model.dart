@@ -37,7 +37,7 @@ const kPlanoRecursosUsuario = [
 ];
 
 /// Recursos do plano da comunidade (contados por comunidade).
-const kPlanoRecursosComunidade = ['membros', 'lideranca'];
+const kPlanoRecursosComunidade = ['membros', 'lideranca', 'eventos'];
 
 /// Gerenciar (cancelar, trocar o período) a assinatura na loja: Google Play (com o pacote) e App Store.
 const kPlanoGerenciarGoogle = 'https://play.google.com/store/account/subscriptions?package=br.com.moreto.revelata.app';

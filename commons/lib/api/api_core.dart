@@ -58,6 +58,18 @@ enum ApiCore {
   comunidadeHumanogramaMensagem('/v1/comunidade-humanograma/mensagem', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeHumanogramaDto('/v1/comunidade-humanograma-dto', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeEndereco('/v1/comunidade-endereco', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Agenda da comunidade: listagem (`/:comuId`), resumo (`/:comuId/resumo`), inclusão, alteração e exclusão
+  // (`/:ceveId`); próximas datas do usuário; cancelar o evento; cancelar/remarcar uma data; responder e ver as
+  // presenças (`/presenca/:ceveId?ocorrencia=`); check-in.
+  comunidadeEvento('/v1/comunidade-evento', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoProximos('/v1/comunidade-evento/proximos', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoCancelar('/v1/comunidade-evento/cancelar', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoData('/v1/comunidade-evento/data', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoPresenca('/v1/comunidade-evento/presenca', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoCheckin('/v1/comunidade-evento/checkin', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoArquivo('/v1/comunidade-evento-arquivo', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoArquivoEnvio('/v1/comunidade-evento-arquivo/envio', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoArquivoCapa('/v1/comunidade-evento-arquivo/capa', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeTipo('/v1/comunidade-tipo', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuario('/v1/comunidade/usuario', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuarioVinculo('/v1/comunidade-usuario', kDesHost, kPrdHost, HeaderType.loggedArea),
@@ -114,6 +126,8 @@ enum ApiCore {
   // Meus dados: alteração do nome completo e do nome de usuário (PUT), da senha (PUT) e das configurações do
   // usuário do token (GET, POST e PUT).
   usuarioDetalheAlterar('/v1/usuario/usuario-detalhe', kDesHost, kPrdHost, HeaderType.loggedUser),
+  // Foto do perfil (PUT, base64 da foto e da miniatura; vazios removem).
+  usuarioImagem('/v1/usuario/imagem', kDesHost, kPrdHost, HeaderType.loggedUser),
   acessoSenha('/v1/acesso/senha', kDesHost, kPrdHost, HeaderType.loggedUser),
   usuarioConfiguracao('/v1/usuario-configuracao', kDesHost, kPrdHost, HeaderType.loggedUser),
   usuarioConsentimento('/v1/usuario-consentimento', kDesHost, kPrdHost, HeaderType.loggedUser),

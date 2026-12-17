@@ -12,6 +12,8 @@ import '../../../data/model/menu/menu_model.dart';
 import '../use_case/dashboard_usecase.dart';
 import '../widgets/anotacoes/ui/anotacoes_resumo_view.dart';
 import '../widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
+import '../widgets/eventos/ui/proximos_eventos_view.dart';
+import '../widgets/eventos/ui/proximos_eventos_viewmodel.dart';
 import '../widgets/historico_leitura/ui/historico_resumo_view.dart';
 import '../widgets/marcacoes/ui/marcacoes_resumo_view.dart';
 import '../widgets/marcacoes/ui/marcacoes_resumo_viewmodel.dart';
@@ -39,6 +41,7 @@ class DashboardView extends StatefulWidget {
     required this.historicoViewModel,
     required this.anotacoesViewModel,
     required this.marcacoesViewModel,
+    this.eventosViewModel,
   });
 
   final DashboardViewmodel viewModel;
@@ -63,6 +66,9 @@ class DashboardView extends StatefulWidget {
 
   /// Viewmodel do card de resumo do marca-texto da leitura.
   final MarcacoesResumoViewmodel marcacoesViewModel;
+
+  /// Viewmodel do card "Próximos eventos" (agenda das comunidades); nulo esconde o card.
+  final ProximosEventosViewmodel? eventosViewModel;
 
   @override
   State<DashboardView> createState() => _DashboardViewState();
@@ -95,12 +101,14 @@ class _DashboardViewState extends State<DashboardView> {
 
   void _atualizarNaoLidas() => widget.viewModel.naoLidasCommand.execute();
 
-  /// Ao retomar o app ou voltar de uma tela: não lidas, histórico de leitura, anotações e marcações podem ter mudado.
+  /// Ao retomar o app ou voltar de uma tela: não lidas, histórico de leitura, anotações, marcações e próximos eventos
+  /// podem ter mudado.
   void _atualizar() {
     _atualizarNaoLidas();
     widget.historicoViewModel.atualizar();
     widget.anotacoesViewModel.atualizar();
     widget.marcacoesViewModel.atualizar();
+    widget.eventosViewModel?.atualizar();
   }
 
   void _onResult() {
@@ -212,6 +220,10 @@ class _DashboardViewState extends State<DashboardView> {
     DashboardCards.musica => MusicaView(viewModel: widget.musicaViewModel),
     DashboardCards.anotacoes => AnotacoesResumoView(viewModel: widget.anotacoesViewModel),
     DashboardCards.marcacoes => MarcacoesResumoView(viewModel: widget.marcacoesViewModel),
+    DashboardCards.eventos => switch (widget.eventosViewModel) {
+      final vm? => ProximosEventosView(viewModel: vm),
+      null => null,
+    },
     _ => null,
   };
 

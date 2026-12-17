@@ -48,6 +48,9 @@ class UsuarioView extends StatefulWidget {
   static const iconeAvisosEmail = 'email-fast-outline';
   static const iconeHistorico = 'history';
   static const iconeAtualizar = 'refresh';
+  static const iconeFoto = 'camera-outline';
+  static const iconeEscolherFoto = 'image-outline';
+  static const iconeRemoverFoto = 'delete-outline';
 
   /// Ícone de [IconsMap.mdiIcons] pela chave; usa [fallback] se a chave não estiver mapeada.
   static Widget icone(String chave, IconData fallback, {Color? color, double? size}) =>
@@ -81,6 +84,8 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
   Map<Command, String> _gravacoes(UsuarioViewmodel vm) => {
     vm.salvarDadosCommand: UsuarioUseCase.kDadosSalvos,
     vm.salvarConfiguracaoCommand: UsuarioUseCase.kConfiguracoesSalvas,
+    vm.fotoCommand: UsuarioUseCase.kFotoAtualizada,
+    vm.removerFotoCommand: UsuarioUseCase.kFotoRemovida,
   };
 
   List<Command> _comandos(UsuarioViewmodel vm) => [vm.carregarCommand, ..._gravacoes(vm).keys];
@@ -144,8 +149,13 @@ class _UsuarioViewState extends State<UsuarioView> with SingleTickerProviderStat
         command.clearResult();
         _mensagem(mensagem);
       } else if (command.completed) {
+        // Escolha da foto desistida (Ok com null): nada gravado, nada a avisar.
+        final desistiu = switch (command.result) {
+          Ok(value: null) => true,
+          _ => false,
+        };
         command.clearResult();
-        _mensagem(sucesso);
+        if (!desistiu) _mensagem(sucesso);
       }
     }
   }

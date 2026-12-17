@@ -106,4 +106,8 @@ abstract final class Routes {
 
   /// Comunidades em que o usuário tem vínculo ativo, com o detalhe de cada uma (tela "Comunidades que participo").
   static const comunidadeParticipo = '/comunidade-participo';
+
+  /// Agenda de uma comunidade: `/comunidade-eventos/:comuId?nome=` (menu da comunidade em "Minhas comunidades", detalhe
+  /// da comunidade e card "Próximos eventos" da Dashboard).
+  static const comunidadeEventos = '/comunidade-eventos';
 }

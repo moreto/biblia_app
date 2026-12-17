@@ -12,6 +12,10 @@ abstract class UsuarioRepository {
   /// 409 `nomeUsuarioDuplicado` se o nome de usuário for de outro usuário.
   Future<Result<UsuarioDetalheModel>> alterarDetalhe(UsuarioDetalheBodyModel body);
 
+  /// Grava a foto do perfil ([imagem] já comprimida, com a miniatura) ou a remove (nula) e devolve o detalhe
+  /// atualizado (`PUT /v1/usuario/imagem`); 400 `imagemInvalida` se a API não reconhecer a imagem.
+  Future<Result<UsuarioDetalheModel>> alterarImagem(ImagemComprimida? imagem);
+
   /// Troca a senha (`PUT /v1/acesso/senha`), com as duas senhas já criptografadas; 401 `senhaAtualInvalida` e 400
   /// `novaSenhaIgualAtual`.
   Future<Result<void>> alterarSenha({required String senhaAtual, required String novaSenha});

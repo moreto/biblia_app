@@ -98,6 +98,28 @@ class FakeUsuarioRepository implements UsuarioRepository {
     return Result.ok(configuracao);
   }
 
+  /// Fotos gravadas por [alterarImagem], em ordem (null = remoção).
+  final imagens = <ImagemComprimida?>[];
+  Exception? erroImagem;
+
+  @override
+  Future<Result<UsuarioDetalheModel>> alterarImagem(ImagemComprimida? imagem) async {
+    imagens.add(imagem);
+    final e = erroImagem;
+    if (e != null) return Result.error(e);
+    usuario = UsuarioDetalheModel(
+      usuaId: usuario.usuaId,
+      usuaUuid: usuario.usuaUuid,
+      usuaEmail: usuario.usuaEmail,
+      usuaAtivo: usuario.usuaAtivo,
+      udetNome: usuario.udetNome,
+      udetUsuario: usuario.udetUsuario,
+      usuaImagem: imagem == null ? null : 'https://storage/foto.jpg',
+      usuaMiniatura: imagem == null ? null : 'https://storage/miniatura.jpg',
+    );
+    return Result.ok(usuario);
+  }
+
   /// Idiomas gravados por [gravarIdioma], em ordem.
   final idiomas = <String>[];
 

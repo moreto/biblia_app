@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 
@@ -13,6 +15,19 @@ class UsuarioRepositoryImpl implements UsuarioRepository {
   @override
   Future<Result<UsuarioDetalheModel>> alterarDetalhe(UsuarioDetalheBodyModel body) => _mapa(
     DioProvider.of(ApiCore.usuarioDetalheAlterar).request(verb: Verb.put, body: body.toJson()),
+    UsuarioDetalheModel.fromJson,
+  );
+
+  /// Vai em base64 no corpo; para remover, os dois campos vazios (o cliente HTTP descarta os nulos).
+  @override
+  Future<Result<UsuarioDetalheModel>> alterarImagem(ImagemComprimida? imagem) => _mapa(
+    DioProvider.of(ApiCore.usuarioImagem).request(
+      verb: Verb.put,
+      body: {
+        'usuaImagem': imagem == null ? kVazio : base64Encode(imagem.imagem),
+        'usuaMiniatura': imagem == null ? kVazio : base64Encode(imagem.miniatura),
+      },
+    ),
     UsuarioDetalheModel.fromJson,
   );
 

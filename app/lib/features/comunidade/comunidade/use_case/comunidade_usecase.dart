@@ -13,7 +13,8 @@ enum ComunidadeAba {
   enderecos(rotulo: 'enderecos', icone: 'map-marker-outline'),
   contatos(rotulo: 'contatos', icone: 'card-account-phone-outline'),
   lideranca(rotulo: 'lideranca', icone: 'sitemap-outline'),
-  usuarios(rotulo: 'participantes', icone: 'account-multiple-outline');
+  usuarios(rotulo: 'participantes', icone: 'account-multiple-outline'),
+  eventos(rotulo: 'eventos', icone: 'calendar-month-outline');
 
   const ComunidadeAba({required this.rotulo, required this.icone});
 

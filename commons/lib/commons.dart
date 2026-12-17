@@ -6,5 +6,6 @@ export 'storage/secure_storage_model.dart';
 export 'util/constants.dart';
 export 'util/encrypt.dart';
 export 'util/handed_exception.dart';
+export 'util/imagem.dart';
 export 'util/log.dart';
 export 'util/result.dart';

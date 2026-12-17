@@ -1,4 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../config/agenda_dispositivo.dart';
+import '../../config/compartilhamento.dart';
+import '../../config/seletor_arquivo.dart';
 
 import '../../config/dependencies.dart';
 import '../../features/comunidade/comunidade/repository/comunidade_repository.dart';
@@ -25,8 +30,15 @@ import '../../features/comunidade/comunidade_usuario/use_case/comunidade_usuario
 import '../../features/comunidade/comunidade_endereco/repository/comunidade_endereco_repository.dart';
 import '../../features/comunidade/comunidade_endereco/ui/comunidade_endereco_viewmodel.dart';
 import '../../features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
+import '../../features/comunidade/comunidade_evento/repository/comunidade_evento_repository.dart';
+import '../../features/comunidade/comunidade_evento/ui/comunidade_evento_aba_viewmodel.dart';
+import '../../features/comunidade/comunidade_evento/ui/comunidade_evento_view.dart';
+import '../../features/comunidade/comunidade_evento/ui/comunidade_evento_viewmodel.dart';
+import '../../features/comunidade/comunidade_evento/use_case/comunidade_evento_usecase.dart';
 import '../routes.dart';
 import 'moderacao_router.dart';
+import 'plano_router.dart';
+import 'route_once.dart';
 
 class ComunidadeRouter {
   static Set<GoRoute> get routes => {
@@ -65,8 +77,16 @@ class ComunidadeRouter {
           ),
           selecao: selecao,
         );
+        // Aba "Eventos": a agenda da comunidade escolhida (a mesma seleção das outras abas).
+        final eventoAbaViewModel = ComunidadeEventoAbaViewmodel(
+          selecao: selecao,
+          abrirLink: PlanoRouter.abrirLink,
+          criar: (comuId, nome) =>
+              ComunidadeEventoViewmodel(comunidadeEventoUseCase: eventoUseCase(), comuId: comuId, comuNome: nome),
+        );
         return ComunidadeView(
           viewModel: viewModel,
+          eventoAbaViewModel: eventoAbaViewModel,
           enderecoViewModel: enderecoViewModel,
           contatoViewModel: contatoViewModel,
           humanogramaViewModel: humanogramaViewModel,
@@ -103,5 +123,32 @@ class ComunidadeRouter {
         denunciaViewModel: ModeracaoRouter.denuncia(),
       ),
     ),
+    GoRoute(
+      path: '${Routes.comunidadeEventos}/:comuId',
+      builder: (context, state) {
+        final comuId = int.tryParse(state.pathParameters['comuId'] ?? '') ?? 0;
+        final nome = state.uri.queryParameters['nome'];
+        return RouteOnce(
+          key: ValueKey(comuId),
+          create: () => ComunidadeEventoView(
+            viewModel: ComunidadeEventoViewmodel(
+              comunidadeEventoUseCase: eventoUseCase(),
+              comuId: comuId,
+              comuNome: nome == null || nome.isEmpty ? null : nome,
+            ),
+            abrirLink: PlanoRouter.abrirLink,
+          ),
+        );
+      },
+    ),
   };
+
+  /// Regras da agenda da comunidade (tela de eventos e card "Próximos eventos" da Dashboard).
+  static ComunidadeEventoUseCase eventoUseCase() => ComunidadeEventoUseCase(
+    comunidadeEventoRepository: locator<ComunidadeEventoRepository>(),
+    agendaDispositivo: locator<AgendaDispositivo>(),
+    compartilhamento: const CompartilhamentoSistema(),
+    comunidadeEnderecoRepository: locator<ComunidadeEnderecoRepository>(),
+    seletorArquivo: locator<SeletorArquivo>(),
+  );
 }

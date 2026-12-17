@@ -27,6 +27,9 @@ import '../../comunidade_usuario/ui/comunidade_usuario_view.dart';
 import '../../comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import '../../comunidade_usuario/ui/widgets/comunidade_usuario_adicionar_dialog.dart';
 import '../../../../routing/routes.dart';
+import '../../comunidade_evento/ui/comunidade_evento_aba_viewmodel.dart';
+import '../../comunidade_evento/ui/comunidade_evento_view.dart';
+import '../../comunidade_evento/ui/widgets/comunidade_eventos_tab.dart';
 import '../use_case/comunidade_usecase.dart';
 import 'comunidade_viewmodel.dart';
 import 'widgets/comunidade_form_dialog.dart';
@@ -75,6 +78,7 @@ class ComunidadeView extends StatefulWidget {
     required this.contatoViewModel,
     required this.humanogramaViewModel,
     required this.usuarioViewModel,
+    this.eventoAbaViewModel,
   });
 
   final ComunidadeViewmodel viewModel;
@@ -90,6 +94,9 @@ class ComunidadeView extends StatefulWidget {
 
   /// Aba "Participantes".
   final ComunidadeUsuarioViewmodel usuarioViewModel;
+
+  /// Aba "Eventos" (agenda da comunidade escolhida); nula esconde a aba.
+  final ComunidadeEventoAbaViewmodel? eventoAbaViewModel;
 
   /// Ícone de cada comunidade e da lista vazia.
   static const iconeComunidade = 'church';
@@ -134,7 +141,15 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
   ComunidadeHumanogramaViewmodel get _humanogramaVm => widget.humanogramaViewModel;
   ComunidadeUsuarioViewmodel get _usuarioVm => widget.usuarioViewModel;
 
-  late final TabController _tabs = TabController(length: _vm.abas.length, vsync: this);
+  ComunidadeEventoAbaViewmodel? get _eventoVm => widget.eventoAbaViewModel;
+
+  /// Abas mostradas: as do use case, sem "Eventos" quando a tela não recebeu o viewmodel dela.
+  late final List<ComunidadeAba> _abas = [
+    for (final aba in _vm.abas)
+      if (aba != ComunidadeAba.eventos || widget.eventoAbaViewModel != null) aba,
+  ];
+
+  late final TabController _tabs = TabController(length: _abas.length, vsync: this);
 
   /// Comandos das abas; o erro de uma atualização vira SnackBar.
   List<Command> _comandos(ComunidadeView view) => [
@@ -197,7 +212,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
 
   /// Abas com carregamento sob demanda carregam ao serem abertas.
   void _onAba() {
-    switch (_vm.abas[_tabs.index]) {
+    switch (_abas[_tabs.index]) {
       case ComunidadeAba.minhas:
         break;
       case ComunidadeAba.enderecos:
@@ -208,6 +223,9 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
         _humanogramaVm.abrir();
       case ComunidadeAba.usuarios:
         _usuarioVm.abrir();
+      case ComunidadeAba.eventos:
+        final minhas = _vm.minhas;
+        if (minhas != null) _eventoVm?.abrir(minhas);
     }
   }
 
@@ -331,6 +349,20 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     if (comuId != null) context.push('${Routes.planoComunidade}/$comuId');
   }
 
+  /// Agenda de eventos da comunidade, pelo menu da comunidade em "Minhas comunidades": abre a aba "Eventos" com
+  /// ela escolhida (sem a aba, a tela de eventos).
+  void _verEventos(ComunidadeModel comunidade) {
+    final comuId = comunidade.comuId;
+    if (comuId == null) return;
+    final eventos = _eventoVm;
+    if (eventos == null) {
+      context.push(ComunidadeEventoView.caminho(comuId, comunidade.comuNome));
+      return;
+    }
+    eventos.selecionar(comuId, comunidade.comuNome);
+    _tabs.animateTo(_abas.indexOf(ComunidadeAba.eventos));
+  }
+
   void _mostrarErro(String mensagem) {
     final strings = AppLocalizations.of(context);
     DialogBottomSheetWarning(
@@ -383,7 +415,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     final comuId = comunidade.comuId;
     if (comuId == null) return;
     _enderecoVm.selecionar(comuId);
-    _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.enderecos));
+    _tabs.animateTo(_abas.indexOf(ComunidadeAba.enderecos));
   }
 
   /// Abre a aba "Contatos" com a [comunidade] selecionada.
@@ -391,7 +423,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     final comuId = comunidade.comuId;
     if (comuId == null) return;
     _contatoVm.selecionar(comuId);
-    _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.contatos));
+    _tabs.animateTo(_abas.indexOf(ComunidadeAba.contatos));
   }
 
   /// Abre a aba "Liderança" com a [comunidade] selecionada.
@@ -399,7 +431,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     final comuId = comunidade.comuId;
     if (comuId == null) return;
     _humanogramaVm.selecionar(comuId);
-    _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.lideranca));
+    _tabs.animateTo(_abas.indexOf(ComunidadeAba.lideranca));
   }
 
   /// Abre a aba "Participantes" com a [comunidade] selecionada.
@@ -407,7 +439,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     final comuId = comunidade.comuId;
     if (comuId == null) return;
     _usuarioVm.selecionar(comuId);
-    _tabs.animateTo(_vm.abas.indexOf(ComunidadeAba.usuarios));
+    _tabs.animateTo(_abas.indexOf(ComunidadeAba.usuarios));
   }
 
   /// Inclui (sem [endereco]) ou altera endereço da comunidade selecionada na aba "Endereços".
@@ -554,8 +586,8 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
 
   // layout
 
-  /// Botão inferior da aba aberta: "Nova comunidade", "Novo endereço", "Novo contato", "Adicionar à liderança" ou
-  /// "Adicionar usuário".
+  /// Botão inferior da aba aberta: "Nova comunidade", "Novo endereço", "Novo contato", "Adicionar à liderança",
+  /// "Adicionar usuário" ou "Novo evento" (só para quem gerencia a agenda).
   ViewBottomAction _botaoAdicionar(ComunidadeAba aba, AppLocalizations strings) {
     final icone = IconsMap.mdiIcons[ComunidadeView.iconeAdicionar] ?? Icons.add;
     return switch (aba) {
@@ -589,6 +621,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
         isEnabled: _usuarioVm.selecionada != null && !_usuarioVm.ocupado,
         onPressed: _adicionarUsuario,
       ),
+      ComunidadeAba.eventos => ComunidadeEventoPainel.botaoNovo(context, _eventoVm?.agenda),
     };
   }
 
@@ -598,6 +631,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     ComunidadeAba.contatos => _contatoVm.carregarCommand,
     ComunidadeAba.lideranca => _humanogramaVm.carregarCommand,
     ComunidadeAba.usuarios => _usuarioVm.carregarCommand,
+    ComunidadeAba.eventos => _eventoVm?.agenda?.carregarCommand ?? _vm.minhasCommand,
   };
 
   Widget _conteudo(ComunidadeAba aba) => switch (aba) {
@@ -610,6 +644,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       onLideranca: _verLideranca,
       onUsuarios: _verUsuarios,
       onPlano: _verPlano,
+      onEventos: _verEventos,
     ),
     ComunidadeAba.enderecos => ComunidadeEnderecoView(
       viewModel: _enderecoVm,
@@ -627,11 +662,12 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       onExcluir: _excluirLideranca,
     ),
     ComunidadeAba.usuarios => ComunidadeUsuarioView(viewModel: _usuarioVm, onRemover: _removerUsuario),
+    ComunidadeAba.eventos => ComunidadeEventosTab(viewModel: _eventoVm!, comunidades: _vm),
   };
 
   Widget _screen() {
     final strings = AppLocalizations.of(context);
-    final abas = _vm.abas;
+    final abas = _abas;
     final aba = abas[_tabs.index];
     final atual = _comandoDa(aba);
 
@@ -685,7 +721,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_vm, _enderecoVm, _contatoVm, _humanogramaVm, _usuarioVm, _tabs]),
+      listenable: Listenable.merge([_vm, _enderecoVm, _contatoVm, _humanogramaVm, _usuarioVm, ?_eventoVm, _tabs]),
       builder: (context, child) => _screen(),
     );
   }

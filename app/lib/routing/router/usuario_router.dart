@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../config/dependencies.dart';
+import '../../config/seletor_arquivo.dart';
 import '../../features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import '../../features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
 import '../../features/usuario/repository/usuario_repository.dart';
@@ -14,6 +15,7 @@ class UsuarioRouter {
   static UsuarioUseCase usuarioUseCase() => UsuarioUseCase(
     usuarioRepository: locator<UsuarioRepository>(),
     configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: locator<ConfiguracaoAppRepository>()),
+    seletorArquivo: locator<SeletorArquivo>(),
   );
 
   static Set<GoRoute> get routes => {

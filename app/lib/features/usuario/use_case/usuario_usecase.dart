@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:commons/commons.dart';
 import 'package:intl/intl.dart';
 import 'package:service/service.dart';
 
+import '../../../config/seletor_arquivo.dart';
 import '../../../config/usuario_session.dart';
 import '../../../data/model/usuario/usuario_configuracao_model.dart';
 import '../../../data/model/usuario/usuario_detalhe_model.dart';
@@ -75,15 +78,20 @@ typedef UsuarioDados = ({UsuarioDetalheModel detalhe, UsuarioConfiguracaoModel c
 ///   (`senhaAtualInvalida`) e avisa o usuário por e-mail;
 /// - [salvarConfiguracao] inclui (POST) a primeira configuração e altera (PUT) a existente. Se o POST responder 409
 ///   `usuarioConfiguracaoDuplicada` (gravada em outro aparelho), lê a existente e altera. Quantidades de 0 a
-///   [quantidadeMaxima], escolhidas entre as [opcoesQuantidade].
+///   [quantidadeMaxima], escolhidas entre as [opcoesQuantidade];
+/// - [trocarFoto] escolhe uma imagem na galeria ou tira uma foto com a câmera frontal (até [fotoOriginalMaxBytes]), reduz a uma foto JPEG e uma miniatura
+///   quadrada ([Imagem.comprimir], fora da thread da tela) e grava as duas; [removerFoto] apaga a foto do perfil.
 class UsuarioUseCase {
   UsuarioUseCase({
     required this.usuarioRepository,
     required this.configuracaoAppUseCase,
     UsuarioSession? session,
     Encrypt? encrypt,
+    this.seletorArquivo,
+    Future<ImagemComprimida> Function(Uint8List bytes)? comprimirImagem,
   }) : _session = session ?? UsuarioSession.instance,
-       _encrypt = encrypt ?? Encrypt();
+       _encrypt = encrypt ?? Encrypt(),
+       _comprimirImagem = comprimirImagem ?? Imagem.comprimir;
 
   final UsuarioRepository usuarioRepository;
 
@@ -91,6 +99,19 @@ class UsuarioUseCase {
   final ConfiguracaoAppUseCase configuracaoAppUseCase;
   final UsuarioSession _session;
   final Encrypt _encrypt;
+
+  /// Escolha da foto do perfil na galeria ou na câmera; sem ele, [trocarFoto] não faz nada.
+  final SeletorArquivo? seletorArquivo;
+  final Future<ImagemComprimida> Function(Uint8List bytes) _comprimirImagem;
+
+  /// Tamanho máximo da imagem escolhida, antes de reduzida (evita estourar a memória ao decodificar).
+  static const fotoOriginalMaxBytes = 30 * 1024 * 1024;
+
+  static const kFotoAtualizada = 'fotoAtualizada';
+  static const kFotoRemovida = 'fotoRemovida';
+  static const kImagemInvalida = 'imagemInvalida';
+  static const kFotoMuitoGrande = 'fotoMuitoGrande';
+  static const kCameraIndisponivel = 'cameraIndisponivel';
 
   /// Tamanho máximo do nome completo (`udet_nome`).
   static const nomeMaximo = 70;
@@ -208,6 +229,48 @@ class UsuarioUseCase {
     final result = await usuarioRepository.alterarDetalhe(
       UsuarioDetalheBodyModel(udetNome: nome.trim(), udetUsuario: usuario.trim()),
     );
+    if (result case Ok<UsuarioDetalheModel>(value: final detalhe)) _session.setUsuarioDetalhe(detalhe);
+    return result;
+  }
+
+  /// Escolhe, reduz e grava a foto do perfil; devolve o detalhe atualizado, ou null se a pessoa desistir da escolha.
+  /// Com [camera], tira a foto (câmera da frente); senão, escolhe na galeria.
+  Future<Result<UsuarioDetalheModel?>> trocarFoto({bool camera = false}) async {
+    final ArquivoEscolhido? escolhido;
+    try {
+      escolhido = camera
+          ? await seletorArquivo?.tirarFoto(frontal: true)
+          : await seletorArquivo?.escolher(imagem: true);
+    } on HandledException catch (error) {
+      return Result.error(error);
+    } catch (error) {
+      Log.print(error.toString(), name: kApp, title: 'Erro');
+      return Result.error(HandledException(message: camera ? kCameraIndisponivel : kImagemInvalida));
+    }
+    if (escolhido == null) return const Result.ok(null);
+    if ((escolhido.tamanho ?? 0) > fotoOriginalMaxBytes) {
+      return Result.error(HandledException(message: kFotoMuitoGrande));
+    }
+    final ImagemComprimida imagem;
+    try {
+      final bytes = await escolhido.ler();
+      if (bytes.isEmpty || bytes.length > fotoOriginalMaxBytes) {
+        return Result.error(HandledException(message: kFotoMuitoGrande));
+      }
+      imagem = await _comprimirImagem(bytes);
+    } on FormatException {
+      return Result.error(HandledException(message: kImagemInvalida));
+    } catch (error) {
+      return Result.error(error is Exception ? error : Exception(error.toString()));
+    }
+    return _gravarFoto(imagem);
+  }
+
+  /// Remove a foto do perfil; devolve o detalhe atualizado.
+  Future<Result<UsuarioDetalheModel>> removerFoto() => _gravarFoto(null);
+
+  Future<Result<UsuarioDetalheModel>> _gravarFoto(ImagemComprimida? imagem) async {
+    final result = await usuarioRepository.alterarImagem(imagem);
     if (result case Ok<UsuarioDetalheModel>(value: final detalhe)) _session.setUsuarioDetalhe(detalhe);
     return result;
   }
