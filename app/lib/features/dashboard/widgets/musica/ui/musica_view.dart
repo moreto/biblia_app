@@ -1,23 +1,28 @@
 import 'package:app/config/icons_map.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:service/service.dart';
 
 import '../../../../../data/model/musica/musica_model.dart';
+import '../../../../../routing/routes.dart';
 import '../../../../biblia/biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
+import '../../../../biblia/biblia_leitura/ui/widgets/login_necessario_sheet.dart';
 import 'musica_viewmodel.dart';
 
 /// Widget da dashboard: card com uma música sorteada (`GET /v1/musica/aleatoria`).
 ///
 /// - Carregando sem música: indicador de progresso dentro do card.
-/// - Com música: nome, artista e gênero, a inspiração bíblica (quando houver, com [iconeInspiracao]),
+/// - Com música: nome, artista e gênero, a inspiração bíblica (quando houver, com [iconeInspiracao]), as passagens
+///   citadas ("Ler na Bíblia", com [iconeReferencia]; tocar abre a leitura no primeiro versículo, destacado; sem
+///   login, abre numa versão baixada ou, sem nenhuma, explica e oferece o login),
 ///   botões "Ouvir em" para cada plataforma com link e o botão "Outra música", que faz um novo sorteio
 ///   mantendo a música atual visível até a resposta.
 /// - Erro sem música carregada: mensagem traduzida e "Tentar novamente". Erro em um novo sorteio ou ao
 ///   abrir um link mantém a música atual e mostra um SnackBar.
 ///
-/// Ícones (em [IconsMap.mdiIcons]): [iconeCard], [iconeArtista], [iconeInspiracao], [iconeOutra],
+/// Ícones (em [IconsMap.mdiIcons]): [iconeCard], [iconeArtista], [iconeInspiracao], [iconeReferencia], [iconeOutra],
 /// [iconeTentarNovamente] e o de cada [MusicaPlataforma] (`spotify`, `music-circle`, `apple`).
 class MusicaView extends StatefulWidget {
   const MusicaView({super.key, required this.viewModel});
@@ -35,6 +40,9 @@ class MusicaView extends StatefulWidget {
 
   /// Chave do ícone da inspiração bíblica.
   static const iconeInspiracao = 'format-quote-open';
+
+  /// Chave do ícone de cada passagem citada (o mesmo da leitura).
+  static const iconeReferencia = 'book-open-variant';
 
   /// Chave do ícone do botão "Outra música".
   static const iconeOutra = 'autorenew';
@@ -151,6 +159,46 @@ class _MusicaViewState extends State<MusicaView> {
     );
   }
 
+  /// Passagens citadas pela música; cada uma abre a leitura no primeiro versículo da faixa.
+  Widget _referencias(MusicaModel musica, AppLocalizations strings) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(strings.translate('lerNaBiblia'), style: theme.textTheme.labelMedium),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final referencia in musica.referencias)
+              ActionChip(
+                avatar: _icone(MusicaView.iconeReferencia, Icons.menu_book_outlined, size: 18),
+                label: Text(referencia.texto),
+                onPressed: () => _abrirLeitura(referencia),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Abre a passagem na leitura; sem login e sem versão baixada, pergunta se quer entrar.
+  Future<void> _abrirLeitura(MusicaReferencia referencia) async {
+    final destino = await widget.viewModel.destinoLeitura(referencia);
+    if (!mounted) return;
+    if (destino == null) {
+      final entrar = await LoginNecessarioSheet.perguntar(
+        context,
+        titulo: AppLocalizations.of(context).translate('lerNaBiblia'),
+        mensagem: 'lerNaBibliaLoginMensagem',
+      );
+      if (entrar && mounted) await context.push(Routes.login);
+      return;
+    }
+    await context.push(Uri(path: Routes.bibliaLeitura, queryParameters: destino.toQuery()).toString());
+  }
+
   Widget _plataformas(AppLocalizations strings) {
     final viewModel = widget.viewModel;
     final abrindo = viewModel.abrirLinkCommand.running;
@@ -201,6 +249,7 @@ class _MusicaViewState extends State<MusicaView> {
           ],
         ),
         if (inspiracao != null) ...[const SizedBox(height: 12), _inspiracao(inspiracao)],
+        if (musica.referencias.isNotEmpty) ...[const SizedBox(height: 12), _referencias(musica, strings)],
         if (viewModel.links.isNotEmpty) ...[const SizedBox(height: 12), _plataformas(strings)],
         Row(
           mainAxisAlignment: viewModel.permiteCompartilhar ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,

@@ -2,8 +2,11 @@ import 'package:commons/commons.dart';
 import 'package:service/service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../config/acesso_offline.dart';
 import '../../../../../config/compartilhamento.dart';
+import '../../../../../config/versao_preferencia.dart';
 import '../../../../../data/model/musica/musica_model.dart';
+import '../../../../biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import '../repository/musica_repository.dart';
 
 /// Abre [url] fora do app; devolve `false` se nenhum app/navegador aceitar o link.
@@ -13,14 +16,30 @@ Future<bool> _abrirExterno(Uri url) => launchUrl(url, mode: LaunchMode.externalA
 
 /// Regras do card "Música" da dashboard e da home: sorteio ([aleatoria]), links das plataformas ([links],
 /// [abrirLink]) e compartilhamento ([compartilhar], com a mensagem opcional antes da música; só com
-/// [compartilhamento]).
+/// [compartilhamento]) e a leitura das passagens citadas ([destinoLeitura]).
 class MusicaUseCase {
-  MusicaUseCase({required this.musicaRepository, AbrirUrl? abrirUrl, this.compartilhamento})
-    : _abrirUrl = abrirUrl ?? _abrirExterno;
+  MusicaUseCase({
+    required this.musicaRepository,
+    AbrirUrl? abrirUrl,
+    this.compartilhamento,
+    bool Function()? estaLogado,
+    this.acessoOffline,
+    this.versaoPreferencia,
+  }) : _abrirUrl = abrirUrl ?? _abrirExterno,
+       _estaLogado = estaLogado ?? (() => true);
 
   final MusicaRepository musicaRepository;
   final AbrirUrl _abrirUrl;
   final Compartilhamento? compartilhamento;
+
+  /// Há sessão (a dashboard só abre logada; a home informa a sessão de verdade).
+  final bool Function() _estaLogado;
+
+  /// Leitura sem login, com as versões baixadas no aparelho (só na home).
+  final AcessoOffline? acessoOffline;
+
+  /// Versão escolhida na leitura: a preferida entre as baixadas, na leitura sem login.
+  final VersaoPreferencia? versaoPreferencia;
 
   bool get compartilhamentoDisponivel => compartilhamento != null;
 
@@ -74,6 +93,30 @@ class MusicaUseCase {
   String? inspiracao(MusicaModel musica) {
     final texto = musica.musiInspiracao?.trim();
     return (texto == null || texto.isEmpty) ? null : texto;
+  }
+
+  /// Ponto da leitura da passagem citada: o primeiro versículo da faixa, destacado; sem [versaId], na versão atual
+  /// da leitura.
+  static LeituraDestino destino(MusicaReferencia referencia, {int? versaId}) => LeituraDestino(
+    versaId: versaId,
+    livrId: referencia.livrId,
+    capiNumero: referencia.capiNumero,
+    versNumero: referencia.versiculoInicio,
+  );
+
+  /// Para onde a passagem abre:
+  /// - logado: a leitura na versão atual;
+  /// - sem login, com a leitura offline liberada ([AcessoOffline.disponivel]): a leitura numa versão baixada, a
+  ///   preferida se estiver baixada, senão a primeira baixada;
+  /// - sem login e sem versão baixada: nulo (o card explica e oferece o login).
+  Future<LeituraDestino?> destinoLeitura(MusicaReferencia referencia) async {
+    if (_estaLogado()) return destino(referencia);
+    final acesso = acessoOffline;
+    if (acesso == null || !acesso.disponivel) return null;
+    final baixadas = await acesso.versoesBaixadas();
+    if (baixadas.isEmpty) return null;
+    final preferida = versaoPreferencia?.versaoId;
+    return destino(referencia, versaId: baixadas.contains(preferida) ? preferida : (baixadas.toList()..sort()).first);
   }
 
   /// Abre o link da plataforma no app correspondente (ou no navegador).

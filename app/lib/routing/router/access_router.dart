@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:commons/commons.dart';
+
 import '../../config/app_config.dart';
 import '../../config/compartilhamento.dart';
 import '../../config/idioma_usuario.dart';
@@ -95,6 +97,10 @@ abstract final class AccessRouter {
           musicaUseCase: MusicaUseCase(
             musicaRepository: locator<MusicaRepository>(instanceName: kSorteioPublico),
             compartilhamento: const CompartilhamentoSistema(),
+            // "Ler na Bíblia" sem login: abre numa versão baixada ou pede o login.
+            estaLogado: () => AuthSession.instance.isLogged,
+            acessoOffline: locator<AcessoOffline>(),
+            versaoPreferencia: locator<AppConfig>(),
           ),
         );
         return HomeView(

@@ -89,6 +89,9 @@ class _FakeBibliaLeituraRepository implements BibliaLeituraRepository {
   Exception? erroMarcar;
   final reacoes = <VersiculoReacaoModel>[];
 
+  /// Segura a resposta do texto do capítulo até completar (capítulo demorando a carregar).
+  Completer<void>? atrasoCapitulo;
+
   final _indice = [_cap(_genesis, 1, 3), _cap(_genesis, 2, 2), _cap(_genesis, 3, 0), _cap(_joao, 1, 2)];
 
   @override
@@ -110,6 +113,7 @@ class _FakeBibliaLeituraRepository implements BibliaLeituraRepository {
 
   @override
   Future<Result<List<VersiculoTextoModel>>> capitulo(int versaId, int livrId, int capiNumero) async {
+    await atrasoCapitulo?.future;
     final total = _indice.firstWhere((c) => c.livrId == livrId && c.capiNumero == capiNumero).versTotal;
     final livro = livrId == _genesis.livrId ? _genesis : _joao;
     return Result.ok([
@@ -1284,6 +1288,34 @@ void main() {
       await tester.tap(find.byTooltip('home'));
       await tester.pumpAndSettle();
       expect(find.text('telaHome'), findsOneWidget);
+    });
+
+    testWidgets('aberta num destino, mostra carregando (sem erro nem índice) até o capítulo chegar', (tester) async {
+      repository.atrasoCapitulo = Completer<void>();
+      final viewModel = BibliaLeituraViewmodel(
+        bibliaLeituraUseCase: leituraUseCase(),
+        versiculoIndicacaoUseCase: indicacaoUseCase(),
+        versiculoReacaoUseCase: reacaoUseCase(),
+        versiculoIndicacaoUsuarioUseCase: indicadoUseCase(),
+        destino: LeituraDestino(versaId: _arc.versaId, livrId: _genesis.livrId, capiNumero: 2, versNumero: 1),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+          home: BibliaLeituraView(viewModel: viewModel),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump();
+        expect(find.text('tentarNovamente'), findsNothing);
+        expect(find.text(kDefaultAppError), findsNothing);
+        expect(find.text(_genesis.livrNome), findsNothing);
+      }
+      expect(viewModel.capitulo, isNotNull);
+
+      repository.atrasoCapitulo!.complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Gênesis 2 texto 1'), findsOneWidget);
     });
 
     testWidgets('voltar da leitura devolve o brilho do sistema na hora, mesmo com o viewmodel recriado pela rota', (

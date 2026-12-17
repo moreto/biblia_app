@@ -826,7 +826,10 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     final command = _vm.abrirCapituloCommand;
 
     if (versiculos == null) {
-      if (command.running || _vm.versaoCommand.running) return const Center(child: CircularProgressIndicator());
+      // O carregamento inicial abre o capítulo do destino por fora do comando: também é carregando, não erro.
+      if (command.running || _vm.versaoCommand.running || _vm.carregarCommand.running) {
+        return const Center(child: CircularProgressIndicator());
+      }
       final ref = _vm.capitulo!;
       return Center(
         child: Column(
@@ -1735,8 +1738,10 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
 
   Widget _screen() {
     final strings = AppLocalizations.of(context);
-    final carregando = _vm.carregarCommand.running && _vm.indice == null;
     final lendo = _vm.capitulo != null;
+    // Aberta num destino (ex.: "Ler na Bíblia" do card de música): carregando até o capítulo abrir, sem mostrar o
+    // índice no meio do caminho.
+    final carregando = _vm.carregarCommand.running && (_vm.indice == null || (_vm.abertaPorDestino && !lendo));
 
     // Outro capítulo (ou o índice): AppBar no tamanho normal e navegação visível.
     if (_vm.capitulo != _capituloMontado) {

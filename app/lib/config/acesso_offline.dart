@@ -40,6 +40,9 @@ class AcessoOffline extends ChangeNotifier {
   /// Último usuário que entrou no aparelho (o dono da leitura offline), com ou sem versão baixada.
   int? get usuarioGuardado => _usuario;
 
+  /// Versões (`versaId`) baixadas no aparelho; as que a leitura abre sem login e sem conexão.
+  Future<Set<int>> versoesBaixadas() => _versoesBaixadas();
+
   /// Usuário dono dos dados da leitura: o da sessão ou, sem ela, o guardado (se [ativo]).
   int? get usuaId => _usuarioDaSessao() ?? (ativo ? _usuario : null);
 

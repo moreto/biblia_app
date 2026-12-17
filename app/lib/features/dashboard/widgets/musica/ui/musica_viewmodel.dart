@@ -3,6 +3,7 @@ import 'package:commons/commons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/musica/musica_model.dart';
+import '../../../../biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import '../use_case/musica_usecase.dart';
 
 /// Estado do card de música da dashboard: carrega uma música ao ser criado, sorteia outra a cada
@@ -22,6 +23,10 @@ class MusicaViewmodel extends ChangeNotifier {
 
   Future<void> compartilhar(MusicaModel musica, {String? mensagem}) =>
       musicaUseCase.compartilhar(musica, mensagem: mensagem);
+
+  /// Ponto da leitura de uma passagem citada pela música; nulo se for preciso entrar antes (sem login e sem versão
+  /// baixada para ler offline).
+  Future<LeituraDestino?> destinoLeitura(MusicaReferencia referencia) => musicaUseCase.destinoLeitura(referencia);
 
   late final Command0<MusicaModel> aleatoriaCommand = Command0(_aleatoria);
   late final Command1<void, MusicaLink> abrirLinkCommand = Command1(musicaUseCase.abrirLink);

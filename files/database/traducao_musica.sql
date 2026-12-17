@@ -9,6 +9,10 @@ FROM (VALUES
   ('ouvirEm', 'Ouvir em', 'Escuchar en', 'Listen on'),
   ('nenhumaMusicaCadastrada', 'Nenhuma música cadastrada', 'No hay canciones registradas', 'No songs registered'),
   ('formatoMusicaInvalido', 'Formato de música inválido', 'Formato de canción inválido', 'Invalid song format'),
-  ('naoFoiPossivelAbrirLink', 'Não foi possível abrir o link', 'No se pudo abrir el enlace', 'Could not open the link')
+  ('naoFoiPossivelAbrirLink', 'Não foi possível abrir o link', 'No se pudo abrir el enlace', 'Could not open the link'),
+  ('lerNaBiblia', 'Ler na Bíblia', 'Leer en la Biblia', 'Read in the Bible'),
+  ('lerNaBibliaLoginMensagem', 'Para ler esta passagem, entre na sua conta. Depois de entrar e baixar uma versão, a leitura abre também sem login e sem internet.',
+   'Para leer este pasaje, inicie sesión en su cuenta. Después de entrar y descargar una versión, la lectura también se abre sin iniciar sesión y sin internet.',
+   'To read this passage, sign in to your account. After signing in and downloading a version, reading also opens without signing in and offline.')
 ) AS v (trad_chave, trad_pt_br, trad_es_es, trad_en_us)
 WHERE NOT EXISTS (SELECT 1 FROM public.traducao t WHERE t.trad_chave = v.trad_chave);
