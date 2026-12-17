@@ -62,9 +62,21 @@ import 'widgets/versiculo_indicacao_sheet.dart';
 /// [iconeIndicado], [iconeRemover], [iconeTentarNovamente], [iconeConfiguracoes] (livro com engrenagem),
 /// [iconeSemConexao], [iconeSincronizar], [iconeSincronizando], [iconeBaixarVersao] e [iconeVersaoBaixada].
 class BibliaLeituraView extends StatelessWidget {
-  const BibliaLeituraView({super.key, required this.viewModel, this.ditado = const DitadoSistemaAparelho()});
+  const BibliaLeituraView({
+    super.key,
+    required this.viewModel,
+    this.ditado = const DitadoSistemaAparelho(),
+    this.abrirConfiguracoes = false,
+  });
 
   final BibliaLeituraViewmodel viewModel;
+
+  /// Abre as Configurações de leitura por cima da leitura, já ao montar (o item de menu
+  /// `/biblia-leitura?configuracoes=1`, ver [kAbrirConfiguracoes]); ao voltar, fica a leitura.
+  final bool abrirConfiguracoes;
+
+  /// Parâmetro da rota da leitura que abre as Configurações de leitura (`?configuracoes=1`).
+  static const kAbrirConfiguracoes = 'configuracoes';
 
   /// Atalho do microfone na anotação de um trecho.
   final DitadoSistema ditado;
@@ -154,15 +166,16 @@ class BibliaLeituraView extends StatelessWidget {
       // Sempre um Theme (com o do app em "sistema"), para trocar o tema sem recriar a tela.
       return Theme(data: tema ?? Theme.of(context), child: child!);
     },
-    child: _BibliaLeitura(viewModel: viewModel, ditado: ditado),
+    child: _BibliaLeitura(viewModel: viewModel, ditado: ditado, abrirConfiguracoes: abrirConfiguracoes),
   );
 }
 
 class _BibliaLeitura extends StatefulWidget {
-  const _BibliaLeitura({required this.viewModel, required this.ditado});
+  const _BibliaLeitura({required this.viewModel, required this.ditado, required this.abrirConfiguracoes});
 
   final BibliaLeituraViewmodel viewModel;
   final DitadoSistema ditado;
+  final bool abrirConfiguracoes;
 
   @override
   State<_BibliaLeitura> createState() => _BibliaLeituraViewState();
@@ -298,6 +311,12 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     }
     // Brilho e orientação da leitura valem só aqui: aplicados ao abrir, soltos ao sair (dispose).
     unawaited(_vm.entrarNaLeitura());
+    // Aberta pelo item de menu das Configurações de leitura: abre-as por cima, depois do primeiro frame.
+    if (widget.abrirConfiguracoes) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_abrirConfiguracao());
+      });
+    }
   }
 
   /// A leitura é a tela de cima (sem sheet, menu ou outra página por cima).

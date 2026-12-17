@@ -18,6 +18,14 @@ const kIdiomas = <({Locale locale, String nome})>[
   (locale: Locale('en', 'US'), nome: 'English'),
 ];
 
+/// Bandeira do país do [locale] (emoji a partir das duas letras do `countryCode`, ex.: `BR` → 🇧🇷); vazia sem país
+/// ou com região numérica.
+String bandeiraIdioma(Locale locale) {
+  final pais = locale.countryCode;
+  if (pais == null || !RegExp(r'^[A-Z]{2}$').hasMatch(pais)) return '';
+  return String.fromCharCodes(pais.codeUnits.map((c) => 0x1F1E6 + c - 0x41));
+}
+
 /// Código ISO 639-1 do idioma em que o app está (`pt`, `es` ou `en`), o mesmo que o `MaterialApp` resolve: o
 /// escolhido ou, sem escolha, o primeiro idioma do aparelho entre os de [kIdiomas]; senão o primeiro deles.
 String idiomaDoApp(Locale? escolhido, [List<Locale>? doAparelho]) {

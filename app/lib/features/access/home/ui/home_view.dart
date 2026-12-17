@@ -127,7 +127,8 @@ class _HomeViewState extends State<HomeView> {
   Widget _loginIcon(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      // Mais largo que o ícone, para o login se destacar dos outros atalhos.
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 2),
       decoration: BoxDecoration(
         border: Border.all(color: primary, width: 1.5),
         borderRadius: BorderRadius.circular(16),
@@ -164,8 +165,14 @@ class _HomeViewState extends State<HomeView> {
     return ListaOpcoes<Locale?>(
       selecionado: context.watch<AppConfig>().locale,
       opcoes: [
-        OpcaoLista(null, strings.translate('sistema')),
-        for (final idioma in kIdiomas) OpcaoLista(idioma.locale, idioma.nome),
+        // "Sistema" com o ícone do aparelho, para alinhar com as bandeiras dos idiomas.
+        OpcaoLista(null, strings.translate('sistema'), icone: const Icon(Icons.smartphone_outlined)),
+        for (final idioma in kIdiomas)
+          OpcaoLista(
+            idioma.locale,
+            idioma.nome,
+            icone: Text(bandeiraIdioma(idioma.locale), style: const TextStyle(fontSize: 22)),
+          ),
       ],
       onEscolher: context.read<AppConfig>().setLocale,
     );

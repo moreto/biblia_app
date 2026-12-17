@@ -103,7 +103,11 @@ class BibliaRouter {
           // Abertura direta num versículo (ex.: a partir dos versículos de um renomado).
           destino: LeituraDestino.fromQuery(state.uri.queryParameters),
         );
-        return BibliaLeituraView(viewModel: viewModel);
+        return BibliaLeituraView(
+          viewModel: viewModel,
+          // Item de menu "Configurações de leitura": abre a leitura já com as configurações por cima.
+          abrirConfiguracoes: state.uri.queryParameters[BibliaLeituraView.kAbrirConfiguracoes] == '1',
+        );
       },
     ),
     GoRoute(

@@ -1406,12 +1406,16 @@ void main() {
     });
 
     /// A leitura e as Configurações de leitura (que recebem o viewmodel da leitura no `extra`), como no app.
-    GoRouter rotas(BibliaLeituraViewmodel viewModel) => GoRouter(
-      initialLocation: Routes.bibliaLeitura,
+    GoRouter rotas(BibliaLeituraViewmodel viewModel, {String inicial = Routes.bibliaLeitura}) => GoRouter(
+      initialLocation: inicial,
       routes: [
         GoRoute(
           path: Routes.bibliaLeitura,
-          builder: (context, state) => BibliaLeituraView(viewModel: viewModel, ditado: ditado),
+          builder: (context, state) => BibliaLeituraView(
+            viewModel: viewModel,
+            ditado: ditado,
+            abrirConfiguracoes: state.uri.queryParameters[BibliaLeituraView.kAbrirConfiguracoes] == '1',
+          ),
         ),
         GoRoute(
           path: Routes.configuracoesLeitura,
@@ -1440,7 +1444,7 @@ void main() {
       ],
     );
 
-    Future<BibliaLeituraViewmodel> montar(WidgetTester tester) async {
+    Future<BibliaLeituraViewmodel> montar(WidgetTester tester, {String inicial = Routes.bibliaLeitura}) async {
       final viewModel = BibliaLeituraViewmodel(
         bibliaLeituraUseCase: leituraUseCase(),
         versiculoIndicacaoUseCase: indicacaoUseCase(),
@@ -1449,13 +1453,25 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp.router(
-          routerConfig: rotas(viewModel),
+          routerConfig: rotas(viewModel, inicial: inicial),
           localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
         ),
       );
       await tester.pumpAndSettle();
       return viewModel;
     }
+
+    testWidgets('o item de menu (?configuracoes=1) abre as Configurações de leitura por cima; voltar fica na leitura', (
+      tester,
+    ) async {
+      await montar(tester, inicial: '${Routes.bibliaLeitura}?${BibliaLeituraView.kAbrirConfiguracoes}=1');
+      expect(find.byType(ConfiguracaoLeituraView), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfiguracaoLeituraView), findsNothing);
+      expect(find.byType(BibliaLeituraView), findsOneWidget);
+    });
 
     testWidgets('a engrenagem e as opções abrem as Configurações de leitura; retrato e paisagem valem na leitura', (
       tester,

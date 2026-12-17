@@ -153,11 +153,11 @@ class _DashboardViewState extends State<DashboardView> {
       context,
       titulo: parent.menuNome,
       conteudo: SizedBox(
-        height: 120,
+        height: QuickCard.altura,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: children.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (sheetContext, index) {
             final child = children[index];
             return QuickCard(
@@ -325,10 +325,16 @@ class QuickCard extends StatelessWidget {
 
   const QuickCard({super.key, required this.title, required this.icon, required this.onTap});
 
+  /// Largura do card.
+  static const largura = 96.0;
+
+  /// Altura do card e da faixa do submenu: cabe o ícone e o título em duas linhas.
+  static const altura = 72.0;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 120,
+      width: largura,
       child: Card(
         // Um tom acima do fundo do bottom sheet (surfaceContainerLow).
         color: Theme.of(context).colorScheme.surfaceContainer,
@@ -336,23 +342,29 @@ class QuickCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            // Mais espaço em cima do que embaixo: o conteúdo fica alinhado no topo, mas mais ao centro do card.
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              // Ícone no topo: alinhado entre os cards, com título de uma ou duas linhas.
+              mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 // Mesma cor dos ícones do NavigationBar (padrão M3 para itens não selecionados).
                 IconTheme.merge(
                   data: IconThemeData(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   child: icon,
                 ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
+                const SizedBox(height: 2),
+                // O título ocupa o espaço abaixo do ícone e fica centralizado nele (uma ou duas linhas).
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      // Um ponto abaixo do bodySmall (12), para caber no card pequeno.
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11, height: 1.2),
+                    ),
                   ),
                 ),
               ],
