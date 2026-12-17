@@ -1,9 +1,0 @@
-preciso de uma estratégia para as entradas de texto do usuário.
-Moderação de conteúdo: análise e filtragem de mensagens para verificar se seguem regras e políticas.
-Filtro de texto ou filtro de conteúdo: mecanismo que identifica palavras proibidas, spam, ofensas ou informações inadequadas.
-Análise de texto (text analysis): avaliação do conteúdo escrito para extrair significado, intenção ou sentimento.
-Processamento de Linguagem Natural (PLN/NLP): área da IA que interpreta e processa textos escritos por usuários.
-Validação de entrada (input validation): quando o sistema verifica se o texto atende a certos critérios antes de aceitá-lo.
-Controle lexical ou controle vocabular: quando há restrição ou padronização das palavras utilizadas.
-
-Sugira para a
