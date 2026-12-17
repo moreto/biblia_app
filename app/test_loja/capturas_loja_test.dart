@@ -51,6 +51,8 @@ import 'package:app/features/dashboard/ui/dashboard_viewmodel.dart';
 import 'package:app/features/dashboard/use_case/dashboard_usecase.dart';
 import 'package:app/features/dashboard/widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
 import 'package:app/features/dashboard/widgets/historico_leitura/ui/historico_resumo_viewmodel.dart';
+import 'package:app/features/dashboard/widgets/marcacoes/ui/marcacoes_resumo_viewmodel.dart';
+import 'package:app/features/dashboard/widgets/marcacoes/use_case/marcacoes_resumo_usecase.dart';
 import 'package:app/features/dashboard/widgets/musica/repository/musica_repository.dart';
 import 'package:app/features/dashboard/widgets/musica/ui/musica_viewmodel.dart';
 import 'package:app/features/dashboard/widgets/musica/use_case/musica_usecase.dart';
@@ -933,6 +935,12 @@ Widget _telaDashboard() => DashboardView(
   musicaViewModel: MusicaViewmodel(musicaUseCase: MusicaUseCase(musicaRepository: _MusicaLoja())),
   historicoViewModel: HistoricoResumoViewmodel(historicoLeituraUseCase: _historicoUseCase()),
   anotacoesViewModel: AnotacoesResumoViewmodel(minhasAnotacoesUseCase: _anotacoesUseCase()),
+  marcacoesViewModel: MarcacoesResumoViewmodel(
+    marcacoesResumoUseCase: MarcacoesResumoUseCase(
+      marcaTextoArmazenamento: _MarcaTextoLoja(),
+      bibliaLeituraRepository: _BibliaLoja(),
+    ),
+  ),
 );
 
 BibliaLeituraUseCase _leituraUseCase() => BibliaLeituraUseCase(

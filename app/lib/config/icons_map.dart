@@ -257,6 +257,8 @@ class IconsMap {
     // e "Buscar na Bíblia" (BuscaBibliaView; 'text-search' também é menu_icone de /busca-biblia): os demais ícones já
     // estão mapeados acima.
     'note-text-outline': MdiIcons.noteTextOutline,
+    // Card "Marcações do texto" da Dashboard (MarcacoesResumoView).
+    'marker': MdiIcons.marker,
     // ...
   };
 }

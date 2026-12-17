@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:commons/commons.dart';
 import 'package:flutter/painting.dart' show Color;
 
-import 'marca_texto.dart' show CapituloVersao, capituloDaChave;
+import 'marca_texto.dart' show CapituloVersao, IndiceCapitulos;
 
 /// Cores das tags. [cor] é o tom base: o chip usa ele bem claro no fundo e cheio na bolinha, o que funciona nos
 /// temas claro e escuro.
@@ -100,21 +100,32 @@ class AnotacaoArmazenamentoLocal implements AnotacaoArmazenamento {
 
   static String chave(int versaId, int livrId, int capiNumero) => '$kReadingNotes:$versaId:$livrId:$capiNumero';
 
+  /// Capítulo com dados e fora do índice (gravado antes dele) entra no índice ao ser lido.
   @override
-  Future<List<AnotacaoTrecho>> doCapitulo(int versaId, int livrId, int capiNumero) async =>
-      decodificar(await _storage.readSecureData(chave(versaId, livrId, capiNumero)));
+  Future<List<AnotacaoTrecho>> doCapitulo(int versaId, int livrId, int capiNumero) async {
+    final lista = decodificar(await _storage.readSecureData(chave(versaId, livrId, capiNumero)));
+    if (lista.isNotEmpty) {
+      await _indice.atualizar((versaId: versaId, livrId: livrId, capiNumero: capiNumero), presente: true);
+    }
+    return lista;
+  }
+
+  /// Capítulos com anotações ([IndiceCapitulos]).
+  late final _indice = IndiceCapitulos(_storage, kReadingNotes);
 
   @override
   Future<void> salvarCapitulo(int versaId, int livrId, int capiNumero, List<AnotacaoTrecho> anotacoes) async {
     final key = chave(versaId, livrId, capiNumero);
-    if (anotacoes.isEmpty) return _storage.deleteSecureDataByKey(key);
-    return _storage.writeSecureData(SecureStorageModel(key, codificar(anotacoes)));
+    if (anotacoes.isEmpty) {
+      await _storage.deleteSecureDataByKey(key);
+    } else {
+      await _storage.writeSecureData(SecureStorageModel(key, codificar(anotacoes)));
+    }
+    await _indice.atualizar((versaId: versaId, livrId: livrId, capiNumero: capiNumero), presente: anotacoes.isNotEmpty);
   }
 
   @override
-  Future<List<CapituloVersao>> capitulos() async => [
-    for (final chave in await _storage.readAllSecureData()) ?capituloDaChave(chave, kReadingNotes),
-  ];
+  Future<List<CapituloVersao>> capitulos() => _indice.ler();
 
   @override
   Future<List<TagLeitura>> tags() async => decodificarTags(await _storage.readSecureData(kReadingTags));

@@ -12,12 +12,15 @@ import '../../features/dashboard/ui/dashboard_view.dart';
 import '../../features/dashboard/ui/dashboard_viewmodel.dart';
 import '../../features/dashboard/use_case/dashboard_usecase.dart';
 import '../../config/anotacao_leitura.dart';
+import '../../config/marca_texto.dart';
 import '../../features/anotacoes/use_case/minhas_anotacoes_usecase.dart';
 import '../../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
 import '../../features/biblia/biblia_leitura/repository/biblia_leitura_repository.dart';
 import '../../features/biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import '../../features/dashboard/widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
 import '../../features/dashboard/widgets/historico_leitura/ui/historico_resumo_viewmodel.dart';
+import '../../features/dashboard/widgets/marcacoes/ui/marcacoes_resumo_viewmodel.dart';
+import '../../features/dashboard/widgets/marcacoes/use_case/marcacoes_resumo_usecase.dart';
 import '../../features/dashboard/widgets/musica/repository/musica_repository.dart';
 import '../../features/dashboard/widgets/musica/ui/musica_viewmodel.dart';
 import '../../features/dashboard/widgets/musica/use_case/musica_usecase.dart';
@@ -98,6 +101,14 @@ abstract final class CommonRouter {
         sincronizacao: locator<MarcacaoSincronizacao>(),
       ),
     );
+    // Marca-texto da leitura (o do aparelho, sincronizado com a conta).
+    final marcacoesViewModel = MarcacoesResumoViewmodel(
+      marcacoesResumoUseCase: MarcacoesResumoUseCase(
+        marcaTextoArmazenamento: locator<MarcaTextoArmazenamento>(),
+        bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
+        sincronizacao: locator<MarcacaoSincronizacao>(),
+      ),
+    );
     return DashboardView(
       viewModel: viewModel,
       oracaoViewModel: oracaoViewModel,
@@ -105,6 +116,7 @@ abstract final class CommonRouter {
       musicaViewModel: musicaViewModel,
       historicoViewModel: historicoViewModel,
       anotacoesViewModel: anotacoesViewModel,
+      marcacoesViewModel: marcacoesViewModel,
     );
   }
 }

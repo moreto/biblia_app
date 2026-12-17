@@ -17,6 +17,7 @@ const _historico = DashboardCardModel(codigo: DashboardCards.historicoLeitura);
 const _versiculo = DashboardCardModel(codigo: DashboardCards.versiculo);
 const _musica = DashboardCardModel(codigo: DashboardCards.musica);
 const _anotacoes = DashboardCardModel(codigo: DashboardCards.anotacoes);
+const _marcacoes = DashboardCardModel(codigo: DashboardCards.marcacoes);
 
 /// Devolve [resposta] no GET e grava o que recebe no PUT (devolvendo a lista); [erroSalvar] faz o PUT falhar.
 class _FakeDashboardRepository implements DashboardRepository {
@@ -76,7 +77,7 @@ void main() {
 
   group('DashboardUseCase', () {
     test('padrão: todos os cards visíveis, na ordem padrão', () {
-      expect(DashboardUseCase.padrao, [_oracao, _historico, _versiculo, _musica, _anotacoes]);
+      expect(DashboardUseCase.padrao, [_oracao, _historico, _versiculo, _musica, _anotacoes, _marcacoes]);
     });
 
     test('normalizar tira código desconhecido e repetido e põe no fim, visível, o card que faltar', () {
@@ -86,7 +87,7 @@ void main() {
         _versiculo,
         _musica,
       ]);
-      expect(lista, [_musica.comVisivel(false), _versiculo, _oracao, _historico, _anotacoes]);
+      expect(lista, [_musica.comVisivel(false), _versiculo, _oracao, _historico, _anotacoes, _marcacoes]);
     });
 
     test('cards normaliza a resposta; erro passa adiante', () async {
@@ -98,6 +99,7 @@ void main() {
         _historico,
         _musica,
         _anotacoes,
+        _marcacoes,
       ]);
 
       repository.resposta = Result.error(HandledException(message: 'erroApi'));
@@ -129,6 +131,7 @@ void main() {
         DashboardCards.historicoLeitura,
         DashboardCards.versiculo,
         DashboardCards.anotacoes,
+        DashboardCards.marcacoes,
       ]);
     });
 
@@ -162,7 +165,7 @@ void main() {
       final viewModel = criar(_FakeDashboardRepository());
       viewModel.mover(3, 0);
       viewModel.alternar(1, false);
-      expect(viewModel.rascunho, [_musica, _oracao.comVisivel(false), _historico, _versiculo, _anotacoes]);
+      expect(viewModel.rascunho, [_musica, _oracao.comVisivel(false), _historico, _versiculo, _anotacoes, _marcacoes]);
       expect(viewModel.cards, DashboardUseCase.padrao);
 
       viewModel.restaurarPadrao();
@@ -175,8 +178,8 @@ void main() {
       await viewModel.salvarCommand.execute();
 
       expect(viewModel.salvarCommand.completed, isTrue);
-      expect(repository.salvos.single, [_historico, _versiculo, _musica, _oracao, _anotacoes]);
-      expect(viewModel.cards, [_historico, _versiculo, _musica, _oracao, _anotacoes]);
+      expect(repository.salvos.single, [_historico, _versiculo, _musica, _oracao, _anotacoes, _marcacoes]);
+      expect(viewModel.cards, [_historico, _versiculo, _musica, _oracao, _anotacoes, _marcacoes]);
     });
 
     test('erro ao salvar mantém o rascunho e a escolha anterior', () async {
@@ -227,7 +230,7 @@ void main() {
       final resultado = await abrir(tester, viewModel);
 
       expect(find.text('dashboardPersonalizar'), findsOneWidget);
-      for (final titulo in ['oracao', 'historicoLeitura', 'versiculo', 'musica', 'minhasAnotacoes']) {
+      for (final titulo in ['oracao', 'historicoLeitura', 'versiculo', 'musica', 'minhasAnotacoes', 'marcacoesTexto']) {
         expect(find.text(titulo), findsOneWidget);
       }
 

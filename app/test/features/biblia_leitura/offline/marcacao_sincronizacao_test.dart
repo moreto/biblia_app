@@ -216,11 +216,46 @@ void main() {
       expect(sincronizacao.versao, 0);
     });
 
-    test('dado recusado (400) sai da fila', () async {
+    test('dado recusado (400 dadosInvalidos) continua pendente e no aparelho, sem ser apagado ao receber', () async {
+      anotacoes.salvas['1:43:3'] = [_anotacao];
       pendencias.chaves = {'1:43:3'};
       api.erroSalvar = erroHttp(400);
       await sincronizacao.sincronizar();
+      expect(pendencias.chaves, {'1:43:3'});
+      expect(anotacoes.salvas['1:43:3'], [_anotacao]);
+    });
+
+    test('sessão vencida (400 tokenInvalido) para o envio e mantém a pendência e a anotação', () async {
+      anotacoes.salvas['1:43:3'] = [_anotacao];
+      pendencias.chaves = {'1:43:3'};
+      api.erroSalvar = erroHttp(400, 'tokenInvalido');
+      await sincronizacao.sincronizar();
+      expect(pendencias.chaves, {'1:43:3'});
+      expect(anotacoes.salvas['1:43:3'], [_anotacao]);
+
+      // Com a sessão de volta, a anotação chega à API.
+      api.erroSalvar = null;
+      await sincronizacao.sincronizar();
       expect(pendencias.chaves, isEmpty);
+      expect(api.enviados.single.anotacoes, hasLength(1));
+      expect(anotacoes.salvas['1:43:3'], [_anotacao]);
+    });
+
+    test('header inválido (400 headerInvalido) também mantém a pendência', () async {
+      pendencias.chaves = {'1:43:3'};
+      api.erroSalvar = erroHttp(400, 'headerInvalido');
+      await sincronizacao.sincronizar();
+      expect(pendencias.chaves, {'1:43:3'});
+    });
+
+    test('tags recusadas continuam pendentes e não são sobrescritas pela API', () async {
+      anotacoes.tagsSalvas = const [_tag];
+      pendencias.tagsPendentes = true;
+      api.erroSalvar = erroHttp(400);
+      api.tagsRemotas = [];
+      await sincronizacao.sincronizar();
+      expect(pendencias.tagsPendentes, isTrue);
+      expect(anotacoes.tagsSalvas, const [_tag]);
     });
 
     test('sem login ou sem conexão não faz nada', () async {

@@ -71,8 +71,10 @@ class MarcacaoPendenciasLocal implements MarcacaoPendencias {
 /// - **Local primeiro.** A leitura grava no aparelho e marca o capítulo (ou as tags) como pendente
 ///   ([capituloAlterado], [tagsAlteradas]); o envio vem depois, sem a tela esperar.
 /// - **Envio.** Cada capítulo pendente vai inteiro (marca-texto e anotações) num `PUT`; listas vazias apagam o
-///   capítulo na API. Sem conexão, sessão vencida, erro 5xx ou sem consentimento (403), as pendências esperam a
-///   próxima vez; dado recusado (400) é descartado da fila (continua só no aparelho).
+///   capítulo na API. Sem conexão, sessão vencida ou header inválido (400 `tokenInvalido`/`headerInvalido`), erro 5xx
+///   ou sem consentimento (403), o envio para e as pendências esperam a próxima vez. Dado recusado (400
+///   `dadosInvalidos`) não trava os outros capítulos, mas continua pendente: fica no aparelho, não é sobrescrito nem
+///   apagado pelo recebimento e é reenviado nas próximas vezes.
 /// - **Recebimento.** Depois do envio, as marcações da API substituem as do aparelho nos capítulos sem pendência,
 ///   e capítulos que sumiram da API (apagados em outro aparelho) são apagados aqui. A cada mudança no aparelho,
 ///   [versao] cresce e os ouvintes são avisados (para a tela recarregar).
@@ -189,7 +191,8 @@ class MarcacaoSincronizacao extends ChangeNotifier {
     return apagou;
   }
 
-  /// Envia os capítulos e as tags pendentes. Devolve falso se a API não aceitou agora (as pendências ficam).
+  /// Envia os capítulos e as tags pendentes. Devolve falso se a API não aceitou agora (as pendências ficam). Só sai
+  /// da fila o que a API gravou; o recusado ([_recusado]) fica pendente e os demais seguem.
   Future<bool> _enviar() async {
     final chaves = await _pendencias.capitulos();
     try {
@@ -207,7 +210,11 @@ class MarcacaoSincronizacao extends ChangeNotifier {
               AnotacaoArmazenamentoLocal.codificar(await _anotacoes.doCapitulo(c.versaId, c.livrId, c.capiNumero)),
             ),
           ));
-          if (result case Error(error: final erro) when !_descartavel(erro)) return false;
+          if (result case Error(error: final erro)) {
+            Log.print('capítulo $chave não enviado: $erro', name: kApp, title: 'Erro sincronização de marcações');
+            if (_recusado(erro)) continue;
+            return false;
+          }
         }
         chaves.remove(chave);
       }
@@ -219,8 +226,12 @@ class MarcacaoSincronizacao extends ChangeNotifier {
       final result = await _remoto.salvarTags(
         _lista(AnotacaoArmazenamentoLocal.codificarTags(await _anotacoes.tags())),
       );
-      if (result case Error(error: final erro) when !_descartavel(erro)) return false;
-      await _pendencias.salvarTags(false);
+      if (result case Error(error: final erro)) {
+        Log.print('tags não enviadas: $erro', name: kApp, title: 'Erro sincronização de marcações');
+        if (!_recusado(erro)) return false;
+      } else {
+        await _pendencias.salvarTags(false);
+      }
     }
     return true;
   }
@@ -278,9 +289,12 @@ class MarcacaoSincronizacao extends ChangeNotifier {
     return mudou;
   }
 
-  /// Erro de dado recusado (400): a pendência é descartada. Os demais (sem conexão, sessão, consentimento, 5xx)
-  /// mantêm a pendência para a próxima vez.
-  static bool _descartavel(Exception erro) => erro is HttpServiceException && erro.code == 400;
+  /// Dado recusado pela API (400 `dadosInvalidos`): não trava o envio dos outros. Os demais erros, inclusive os 400
+  /// de sessão vencida (`tokenInvalido`) e de header (`headerInvalido`), param o envio até a próxima vez.
+  static bool _recusado(Exception erro) =>
+      erro is HttpServiceException && erro.code == 400 && erro.message == kDadosInvalidos;
+
+  static const kDadosInvalidos = 'dadosInvalidos';
 
   static List<dynamic> _lista(String json) => jsonDecode(json) as List<dynamic>;
 

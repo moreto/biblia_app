@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../anotacoes/ui/minhas_anotacoes_view.dart';
 import '../../historico_leitura/ui/historico_leitura_view.dart';
+import '../widgets/marcacoes/ui/marcacoes_resumo_view.dart';
 import '../widgets/musica/ui/musica_view.dart';
 import '../widgets/versiculo/ui/versiculo_view.dart';
 
@@ -18,9 +19,10 @@ abstract final class DashboardCards {
   static const versiculo = 'versiculo';
   static const musica = 'musica';
   static const anotacoes = 'anotacoes';
+  static const marcacoes = 'marcacoes';
 
   /// Todos os cards que o app sabe mostrar, na ordem padrão (a de quem nunca personalizou e a usada sem conexão).
-  static const codigos = [oracao, historicoLeitura, versiculo, musica, anotacoes];
+  static const codigos = [oracao, historicoLeitura, versiculo, musica, anotacoes, marcacoes];
 
   static const Map<String, InfoCardDashboard> info = {
     oracao: (icone: null, reserva: Icons.volunteer_activism_outlined, titulo: 'oracao'),
@@ -32,6 +34,7 @@ abstract final class DashboardCards {
       reserva: Icons.sticky_note_2_outlined,
       titulo: 'minhasAnotacoes',
     ),
+    marcacoes: (icone: MarcacoesResumoView.iconeCard, reserva: Icons.border_color_outlined, titulo: 'marcacoesTexto'),
   };
 
   /// Ícone do card pelo código.
