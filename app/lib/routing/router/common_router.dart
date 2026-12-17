@@ -11,6 +11,13 @@ import '../../features/dashboard/repository/dashboard_repository.dart';
 import '../../features/dashboard/ui/dashboard_view.dart';
 import '../../features/dashboard/ui/dashboard_viewmodel.dart';
 import '../../features/dashboard/use_case/dashboard_usecase.dart';
+import '../../config/anotacao_leitura.dart';
+import '../../features/anotacoes/use_case/minhas_anotacoes_usecase.dart';
+import '../../features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
+import '../../features/biblia/biblia_leitura/repository/biblia_leitura_repository.dart';
+import '../../features/biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
+import '../../features/dashboard/widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
+import '../../features/dashboard/widgets/historico_leitura/ui/historico_resumo_viewmodel.dart';
 import '../../features/dashboard/widgets/musica/repository/musica_repository.dart';
 import '../../features/dashboard/widgets/musica/ui/musica_viewmodel.dart';
 import '../../features/dashboard/widgets/musica/use_case/musica_usecase.dart';
@@ -22,6 +29,8 @@ import '../../features/dashboard/widgets/versiculo/ui/versiculo_viewmodel.dart';
 import '../../features/dashboard/widgets/versiculo/use_case/versiculo_usecase.dart';
 import '../../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository.dart';
 import '../../features/dashboard/widgets/versiculo_reacao/use_case/versiculo_reacao_usecase.dart';
+import '../../features/historico_leitura/repository/historico_leitura_repository.dart';
+import '../../features/historico_leitura/use_case/historico_leitura_usecase.dart';
 import '../routes.dart';
 import 'route_once.dart';
 
@@ -70,11 +79,32 @@ abstract final class CommonRouter {
         compartilhamento: const CompartilhamentoSistema(),
       ),
     );
+    // Mesmas regras da tela do histórico (versão escolhida na leitura).
+    final historicoViewModel = HistoricoResumoViewmodel(
+      historicoLeituraUseCase: HistoricoLeituraUseCase(
+        historicoLeituraRepository: locator<HistoricoLeituraRepository>(),
+        bibliaLeituraUseCase: BibliaLeituraUseCase(
+          bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
+          versaoPreferencia: locator<AppConfig>(),
+          idiomaPreferencia: locator<AppConfig>(),
+        ),
+      ),
+    );
+    // Mesmas regras da tela "Minhas anotações" (sincroniza e lista as anotações do aparelho).
+    final anotacoesViewModel = AnotacoesResumoViewmodel(
+      minhasAnotacoesUseCase: MinhasAnotacoesUseCase(
+        anotacaoArmazenamento: locator<AnotacaoArmazenamento>(),
+        bibliaLeituraRepository: locator<BibliaLeituraRepository>(),
+        sincronizacao: locator<MarcacaoSincronizacao>(),
+      ),
+    );
     return DashboardView(
       viewModel: viewModel,
       oracaoViewModel: oracaoViewModel,
       versiculoViewModel: versiculoViewModel,
       musicaViewModel: musicaViewModel,
+      historicoViewModel: historicoViewModel,
+      anotacoesViewModel: anotacoesViewModel,
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:app/data/model/dashboard/dashboard_card_model.dart';
 import 'package:app/data/model/menu/menu_model.dart';
 import 'package:app/features/dashboard/repository/dashboard_repository.dart';
 import 'package:app/features/dashboard/ui/dashboard_viewmodel.dart';
@@ -24,6 +25,12 @@ class _FakeDashboardRepository implements DashboardRepository {
     chamadas++;
     return naoLidas[i];
   }
+
+  @override
+  Future<Result<List<DashboardCardModel>>> cards() async => const Result.ok([]);
+
+  @override
+  Future<Result<List<DashboardCardModel>>> salvarCards(List<DashboardCardModel> cards) async => Result.ok(cards);
 }
 
 Menu _menu(int id, {String? rota, List<Menu>? children}) => Menu(

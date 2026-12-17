@@ -27,6 +27,7 @@ import 'package:app/data/model/biblia/testamento_model.dart';
 import 'package:app/data/model/biblia/versao_model.dart';
 import 'package:app/data/model/biblia/versiculo_indicacao_model.dart';
 import 'package:app/data/model/biblia/versiculo_texto_model.dart';
+import 'package:app/data/model/dashboard/dashboard_card_model.dart';
 import 'package:app/data/model/menu/menu_model.dart';
 import 'package:app/data/model/musica/musica_model.dart';
 import 'package:app/data/model/oracao/oracao_model.dart';
@@ -48,6 +49,8 @@ import 'package:app/features/dashboard/repository/dashboard_repository.dart';
 import 'package:app/features/dashboard/ui/dashboard_view.dart';
 import 'package:app/features/dashboard/ui/dashboard_viewmodel.dart';
 import 'package:app/features/dashboard/use_case/dashboard_usecase.dart';
+import 'package:app/features/dashboard/widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
+import 'package:app/features/dashboard/widgets/historico_leitura/ui/historico_resumo_viewmodel.dart';
 import 'package:app/features/dashboard/widgets/musica/repository/musica_repository.dart';
 import 'package:app/features/dashboard/widgets/musica/ui/musica_viewmodel.dart';
 import 'package:app/features/dashboard/widgets/musica/use_case/musica_usecase.dart';
@@ -279,10 +282,7 @@ Widget _app(Widget tela) => MaterialApp.router(
   debugShowCheckedModeBanner: false,
   theme: _tema,
   themeMode: ThemeMode.light,
-  localizationsDelegates: const [
-    _Localizacoes(),
-    ...GlobalMaterialLocalizations.delegates,
-  ],
+  localizationsDelegates: const [_Localizacoes(), ...GlobalMaterialLocalizations.delegates],
   supportedLocales: AppLocalizations.supportedLocales,
   locale: _atual.locale,
   routerConfig: GoRouter(
@@ -861,6 +861,12 @@ class _DashboardLoja implements DashboardRepository {
 
   @override
   Future<Result<int>> mensagensNaoLidas() async => const Result.ok(0);
+
+  @override
+  Future<Result<List<DashboardCardModel>>> cards() async => const Result.ok([]);
+
+  @override
+  Future<Result<List<DashboardCardModel>>> salvarCards(List<DashboardCardModel> cards) async => Result.ok(cards);
 }
 
 class _OracaoLoja implements OracaoRepository {
@@ -925,6 +931,8 @@ Widget _telaDashboard() => DashboardView(
   oracaoViewModel: OracaoViewmodel(oracaoUseCase: OracaoUseCase(oracaoRepository: _OracaoLoja())),
   versiculoViewModel: VersiculoViewmodel(versiculoUseCase: VersiculoUseCase(versiculoRepository: _VersiculoLoja())),
   musicaViewModel: MusicaViewmodel(musicaUseCase: MusicaUseCase(musicaRepository: _MusicaLoja())),
+  historicoViewModel: HistoricoResumoViewmodel(historicoLeituraUseCase: _historicoUseCase()),
+  anotacoesViewModel: AnotacoesResumoViewmodel(minhasAnotacoesUseCase: _anotacoesUseCase()),
 );
 
 BibliaLeituraUseCase _leituraUseCase() => BibliaLeituraUseCase(
@@ -949,24 +957,20 @@ Widget _telaLeitura() => BibliaLeituraView(
   ),
 );
 
-Widget _telaAnotacoes() => MinhasAnotacoesView(
-  viewModel: MinhasAnotacoesViewmodel(
-    minhasAnotacoesUseCase: MinhasAnotacoesUseCase(
-      anotacaoArmazenamento: _AnotacoesLoja(),
-      bibliaLeituraRepository: _BibliaLoja(),
-    ),
-  ),
+MinhasAnotacoesUseCase _anotacoesUseCase() =>
+    MinhasAnotacoesUseCase(anotacaoArmazenamento: _AnotacoesLoja(), bibliaLeituraRepository: _BibliaLoja());
+
+Widget _telaAnotacoes() =>
+    MinhasAnotacoesView(viewModel: MinhasAnotacoesViewmodel(minhasAnotacoesUseCase: _anotacoesUseCase()));
+
+HistoricoLeituraUseCase _historicoUseCase() => HistoricoLeituraUseCase(
+  historicoLeituraRepository: _HistoricoLoja(),
+  bibliaLeituraUseCase: BibliaLeituraUseCase(bibliaLeituraRepository: _BibliaLoja(), estaLogado: () => true),
+  relogio: () => _agora,
 );
 
-Widget _telaHistorico() => HistoricoLeituraView(
-  viewModel: HistoricoLeituraViewmodel(
-    historicoLeituraUseCase: HistoricoLeituraUseCase(
-      historicoLeituraRepository: _HistoricoLoja(),
-      bibliaLeituraUseCase: BibliaLeituraUseCase(bibliaLeituraRepository: _BibliaLoja(), estaLogado: () => true),
-      relogio: () => _agora,
-    ),
-  ),
-);
+Widget _telaHistorico() =>
+    HistoricoLeituraView(viewModel: HistoricoLeituraViewmodel(historicoLeituraUseCase: _historicoUseCase()));
 
 void main() {
   setUpAll(() async {

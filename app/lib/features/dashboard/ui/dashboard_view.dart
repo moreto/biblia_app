@@ -10,13 +10,19 @@ import 'package:service/service.dart';
 
 import '../../../data/model/menu/menu_model.dart';
 import '../use_case/dashboard_usecase.dart';
+import '../widgets/anotacoes/ui/anotacoes_resumo_view.dart';
+import '../widgets/anotacoes/ui/anotacoes_resumo_viewmodel.dart';
+import '../widgets/historico_leitura/ui/historico_resumo_view.dart';
+import '../widgets/historico_leitura/ui/historico_resumo_viewmodel.dart';
 import '../widgets/musica/ui/musica_view.dart';
 import '../widgets/musica/ui/musica_viewmodel.dart';
 import '../widgets/oracao/ui/oracao_view.dart';
 import '../widgets/oracao/ui/oracao_viewmodel.dart';
 import '../widgets/versiculo/ui/versiculo_view.dart';
 import '../widgets/versiculo/ui/versiculo_viewmodel.dart';
+import 'dashboard_cards.dart';
 import 'dashboard_viewmodel.dart';
+import 'widgets/dashboard_personalizar_form.dart';
 import 'widgets/nao_lidas_badge.dart';
 
 import 'package:app/config/theme_mode_button.dart';
@@ -28,18 +34,29 @@ class DashboardView extends StatefulWidget {
     required this.oracaoViewModel,
     required this.versiculoViewModel,
     required this.musicaViewModel,
+    required this.historicoViewModel,
+    required this.anotacoesViewModel,
   });
 
   final DashboardViewmodel viewModel;
 
-  /// Viewmodel do card de oração exibido no topo da dashboard.
+  // Os cards aparecem na ordem escolhida pelo usuário (Personalizar a Dashboard, botão da barra); sem escolha, na
+  // ordem padrão de [DashboardCards.codigos].
+
+  /// Viewmodel do card de oração.
   final OracaoViewmodel oracaoViewModel;
 
-  /// Viewmodel do card de versículo aleatório exibido na dashboard, abaixo do card de oração.
+  /// Viewmodel do card de versículo aleatório.
   final VersiculoViewmodel versiculoViewModel;
 
-  /// Viewmodel do card de música aleatória exibido na dashboard, logo abaixo do card de versículo.
+  /// Viewmodel do card de música aleatória.
   final MusicaViewmodel musicaViewModel;
+
+  /// Viewmodel do card de resumo do histórico de leitura.
+  final HistoricoResumoViewmodel historicoViewModel;
+
+  /// Viewmodel do card de resumo das anotações da leitura.
+  final AnotacoesResumoViewmodel anotacoesViewModel;
 
   @override
   State<DashboardView> createState() => _DashboardViewState();
@@ -53,7 +70,7 @@ class _DashboardViewState extends State<DashboardView> {
   void initState() {
     super.initState();
     widget.viewModel.menuCommand.addListener(_onResult);
-    _lifecycle = AppLifecycleListener(onResume: _atualizarNaoLidas);
+    _lifecycle = AppLifecycleListener(onResume: _atualizar);
   }
 
   @override
@@ -71,6 +88,13 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   void _atualizarNaoLidas() => widget.viewModel.naoLidasCommand.execute();
+
+  /// Ao retomar o app ou voltar de uma tela: não lidas, histórico de leitura e anotações podem ter mudado.
+  void _atualizar() {
+    _atualizarNaoLidas();
+    widget.historicoViewModel.atualizar();
+    widget.anotacoesViewModel.atualizar();
+  }
 
   void _onResult() {
     final command = widget.viewModel.menuCommand;
@@ -143,7 +167,8 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  /// Abre a rota do menu e, ao voltar, recarrega as não lidas (a tela aberta pode ter lido ou arquivado mensagens).
+  /// Abre a rota do menu e, ao voltar, recarrega as não lidas e o histórico (a tela aberta pode ter lido ou arquivado
+  /// mensagens, ou registrado leitura).
   Future<void> _navigateTo(Menu menu) async {
     final route = menu.menuRota;
     if (route == null || route.isEmpty) {
@@ -153,7 +178,7 @@ class _DashboardViewState extends State<DashboardView> {
       return;
     }
     await context.push(route);
-    if (mounted) _atualizarNaoLidas();
+    if (mounted) _atualizar();
   }
 
   /// Ícone do menu; o menu que leva às mensagens (ele ou um filho) ganha o badge de não lidas.
@@ -162,6 +187,51 @@ class _DashboardViewState extends State<DashboardView> {
     final widgetIcone = icon == null ? const Icon(Icons.error_outline) : Icon(icon);
     if (!DashboardUseCase.contemMensagens(menu)) return widgetIcone;
     return NaoLidasBadge(rotulo: widget.viewModel.rotuloBadge, child: widgetIcone);
+  }
+
+  /// Abre a escolha dos cards; salvo, a Dashboard muda na hora.
+  Future<void> _personalizar() async {
+    final vm = widget.viewModel.personalizar();
+    final salvou = await DashboardPersonalizarForm.show(context, vm);
+    if (salvou) widget.viewModel.usarCards(vm.cards);
+    vm.dispose();
+  }
+
+  /// O card pelo código; nulo para um código que a tela não sabe mostrar.
+  Widget? _card(String codigo) => switch (codigo) {
+    DashboardCards.oracao => OracaoView(viewModel: widget.oracaoViewModel),
+    DashboardCards.historicoLeitura => HistoricoResumoView(viewModel: widget.historicoViewModel),
+    DashboardCards.versiculo => VersiculoView(viewModel: widget.versiculoViewModel),
+    DashboardCards.musica => MusicaView(viewModel: widget.musicaViewModel),
+    DashboardCards.anotacoes => AnotacoesResumoView(viewModel: widget.anotacoesViewModel),
+    _ => null,
+  };
+
+  /// Os cards visíveis, na ordem do usuário, separados por 16; sem nenhum, o aviso com o atalho para personalizar.
+  List<Widget> _cards() {
+    final cards = [for (final codigo in widget.viewModel.visiveis) ?_card(codigo)];
+    if (cards.isEmpty) {
+      final strings = AppLocalizations.of(context);
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Column(
+            children: [
+              Text(strings.translate('dashboardVazia'), textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _personalizar,
+                icon: const Icon(Icons.dashboard_customize_outlined),
+                label: Text(strings.translate('dashboardPersonalizar')),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 16), card],
+    ];
   }
 
   Widget _buildMenu(MenuModel menuModel) {
@@ -177,6 +247,11 @@ class _DashboardViewState extends State<DashboardView> {
       appBar: AppBar(
         title: Text(menus[indiceDashboard].menuNome),
         actions: [
+          IconButton(
+            tooltip: AppLocalizations.of(context).translate('dashboardPersonalizar'),
+            onPressed: _personalizar,
+            icon: const Icon(Icons.dashboard_customize_outlined),
+          ),
           const ThemeModeButton(),
           IconButton(
             tooltip: AppLocalizations.of(context).translate('sair'),
@@ -187,13 +262,7 @@ class _DashboardViewState extends State<DashboardView> {
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewPaddingOf(context).bottom),
-        children: [
-          OracaoView(viewModel: widget.oracaoViewModel),
-          const SizedBox(height: 16),
-          VersiculoView(viewModel: widget.versiculoViewModel),
-          const SizedBox(height: 16),
-          MusicaView(viewModel: widget.musicaViewModel),
-        ],
+        children: _cards(),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: indiceDashboard,

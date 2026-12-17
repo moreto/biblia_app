@@ -90,6 +90,8 @@ enum ApiCore {
   livro('/v1/livro', kDesHost, kPrdHost, HeaderType.loggedArea),
   log('/v1/log', kDesHost, kPrdHost, HeaderType.loggedArea),
   menu('/v1/menu', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Dashboard personalizada: os cards que o usuário vê e a ordem (GET e PUT).
+  dashboardCards('/v1/usuario-configuracao/dashboard', kDesHost, kPrdHost, HeaderType.loggedArea),
   mensagem('/v1/mensagem', kDesHost, kPrdHost, HeaderType.loggedArea),
   mensagemRecebidas('/v1/mensagem-usuario/recebidas', kDesHost, kPrdHost, HeaderType.loggedArea),
   mensagemNaoLidas('/v1/mensagem-usuario/nao-lidas', kDesHost, kPrdHost, HeaderType.loggedArea),
