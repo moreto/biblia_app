@@ -58,6 +58,7 @@ import '../../features/biblia/busca_biblia/ui/busca_biblia_viewmodel.dart';
 import '../../features/biblia/busca_biblia/use_case/busca_biblia_usecase.dart';
 import '../routes.dart';
 import 'moderacao_router.dart';
+import '../../features/plano/use_case/plano_usecase.dart';
 
 class BibliaRouter {
   static Set<GoRoute> get routes => {
@@ -83,6 +84,9 @@ class BibliaRouter {
             estaLogado: () => acessoOffline.usuaId != null,
             comSessao: () => AuthSession.instance.isLogged,
           ),
+          // Limites do plano conferidos no aparelho (versões offline, marca-texto, anotações e tags).
+          limitePlano: locator<PlanoUseCase>().limiteEsgotado,
+          registrarUsoPlano: locator<PlanoUseCase>().registrarUso,
           versiculoIndicacaoUseCase: VersiculoIndicacaoUseCase(
             versiculoIndicacaoRepository: locator<VersiculoIndicacaoRepository>(),
             usuarioLogado: () => acessoOffline.usuaId,

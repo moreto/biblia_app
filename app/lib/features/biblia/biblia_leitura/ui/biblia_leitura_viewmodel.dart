@@ -25,6 +25,10 @@ import '../use_case/biblia_leitura_usecase.dart';
 import '../use_case/leitura_offline_usecase.dart';
 import '../versiculo_indicacao/use_case/versiculo_indicacao_usecase.dart';
 import '../versiculo_indicacao/use_case/versiculo_indicacao_usuario_usecase.dart';
+import '../../../../data/model/plano/plano_model.dart';
+
+/// Limite do plano já esgotado para o recurso (com o uso contado no aparelho, quando há); nulo se ainda dá.
+typedef LimitePlanoLocal = PlanoLimiteModel? Function(String recurso, [int? usoLocal]);
 
 /// Estado da leitura da Bíblia.
 ///
@@ -63,6 +67,8 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     required this.versiculoIndicacaoUsuarioUseCase,
     this.leituraOfflineUseCase,
     this.destino,
+    this.limitePlano,
+    this.registrarUsoPlano,
   }) {
     leituraOfflineUseCase?.estado.addListener(_onEstadoOffline);
     carregarCommand.execute();
@@ -70,6 +76,32 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
 
   /// Leitura sem conexão; nulo desliga o modo offline (ex.: testes).
   final LeituraOfflineUseCase? leituraOfflineUseCase;
+
+  /// Limite do plano já esgotado para o recurso (com o uso contado no aparelho, quando há); nulo se ainda dá para
+  /// incluir ou sem o plano carregado. Confere no aparelho o que é gravado primeiro nele: versões offline,
+  /// capítulos com marca-texto, anotações e tags (a API confere de novo ao sincronizar).
+  final LimitePlanoLocal? limitePlano;
+
+  /// Conta uma inclusão no plano (anotação ou capítulo com marca-texto) até o plano ser carregado de novo.
+  final void Function(String recurso)? registrarUsoPlano;
+
+  PlanoLimiteModel? _limite;
+
+  /// Devolve o limite do plano que impediu a última inclusão e o limpa, para a view avisar uma única vez.
+  PlanoLimiteModel? consumirLimite() {
+    final limite = _limite;
+    _limite = null;
+    return limite;
+  }
+
+  /// Confere o limite do [recurso]: esgotado, guarda para a view avisar e devolve true.
+  bool _limiteEsgotado(String recurso, [int? usoLocal]) {
+    final limite = limitePlano?.call(recurso, usoLocal);
+    if (limite == null) return false;
+    _limite = limite;
+    notifyListeners();
+    return true;
+  }
 
   /// O aparelho tem conexão.
   bool get online => leituraOfflineUseCase?.online ?? true;
@@ -132,6 +164,9 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     final indice = _indice;
     if (offline == null || versao == null || indice == null) {
       return Result.error(HandledException(message: 'nenhumaVersaoDisponivel'));
+    }
+    if (!_versoesBaixadas.contains(versao.versaId) && _limiteEsgotado('versoesOffline', _versoesBaixadas.length)) {
+      return const Result.ok(null);
     }
     _progressoDownload = 0;
     notifyListeners();
@@ -640,9 +675,13 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     final versiculos = _versiculos;
     if (versao == null || ref == null || versiculos == null) return;
     final marcas = alterar(marcasDe(ref), versiculos);
+    // um capítulo novo com marca-texto conta no plano
+    final capituloNovo = marcasDe(ref).isEmpty && marcas.isNotEmpty;
+    if (capituloNovo && _limiteEsgotado('capitulosMarcados')) return;
     _marcas[ref] = marcas;
     notifyListeners();
     unawaited(bibliaLeituraUseCase.salvarMarcas(versao.versaId, ref, marcas));
+    if (capituloNovo) registrarUsoPlano?.call('capitulosMarcados');
   }
 
   /// Anotações por capítulo (da versão atual).
@@ -750,6 +789,9 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     List<String>? tags,
   }) {
     final atual = anotacaoDoTrecho(inicio, fim);
+    // uma anotação nova conta no plano (editar a que já existe, não)
+    if (atual == null && _limiteEsgotado('anotacoes')) return;
+    if (atual == null) registrarUsoPlano?.call('anotacoes');
     _alterarAnotacoes(
       (anotacoes, versiculos) => BibliaLeituraUseCase.comAnotacao(
         anotacoes,
@@ -778,8 +820,10 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
   /// Chave do erro do nome de tag [nome]; nulo se serve. [exceto] é a tag sendo renomeada.
   String? validarTag(String nome, {String? exceto}) => BibliaLeituraUseCase.validarTag(nome, _tags, exceto: exceto);
 
-  /// Cria a tag [nome] (já validado com [validarTag]) na [cor] (sem ela, a [corSugerida]) e a devolve.
-  TagLeitura criarTag(String nome, {CorTag? cor}) {
+  /// Cria a tag [nome] (já validado com [validarTag]) na [cor] (sem ela, a [corSugerida]) e a devolve; nula se o
+  /// plano não permite mais tags (a view avisa por [consumirLimite]).
+  TagLeitura? criarTag(String nome, {CorTag? cor}) {
+    if (_limiteEsgotado('tags', _tags.length)) return null;
     final tag = (id: BibliaLeituraUseCase.novoId(DateTime.now()), nome: nome.trim(), cor: cor ?? corSugerida);
     _salvarTags([..._tags, tag]);
     return tag;

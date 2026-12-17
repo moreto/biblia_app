@@ -23,6 +23,7 @@ import 'router/menu_router.dart';
 import 'router/notificacao_router.dart';
 import 'router/usuario_router.dart';
 import 'routes.dart';
+import 'router/plano_router.dart';
 
 GoRouter router() => GoRouter(
   initialLocation: Routes.home,
@@ -54,5 +55,6 @@ GoRouter router() => GoRouter(
     ...UsuarioRouter.routes,
     ...ConfiguracoesRouter.routes,
     ...GrupoLeituraRouter.routes,
+    ...PlanoRouter.routes,
   ],
 );

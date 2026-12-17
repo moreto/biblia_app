@@ -1,3 +1,4 @@
+import 'package:app/config/aviso_plano.dart';
 import 'package:app/config/command.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/theme_mode_button.dart';
@@ -212,9 +213,15 @@ class _GrupoLeituraViewState extends State<GrupoLeituraView> with SingleTickerPr
       (_atividadeVm.excluirCommand, 'registroExcluido', _Mudanca.nenhuma),
     ]) {
       if (command.error) {
+        final limite = AvisoPlano.doResultado(command.result);
         final mensagem = GrupoLeituraView.mensagemErro(command.result);
         command.clearResult();
-        _mostrarErro(mensagem);
+        // limite do plano (grupos criados ou participantes do grupo): explica e oferece ver os planos
+        if (limite != null) {
+          AvisoPlano.mostrar(context, limite);
+        } else {
+          _mostrarErro(mensagem);
+        }
       } else if (command.completed) {
         command.clearResult();
         switch (mudanca) {

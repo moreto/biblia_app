@@ -89,6 +89,15 @@ abstract final class Routes {
   /// própria, com abas).
   static const grupoLeitura = '/grupo-leitura';
 
+  // planos
+  /// Meu plano: o plano do usuário, o uso de cada recurso e o Premium à venda nas lojas (menu App, Configurações e o
+  /// aviso de limite do plano).
+  static const planos = '/planos';
+
+  /// Plano de uma comunidade, cobrado à parte: `/plano-comunidade/:comuId` (menu da comunidade em "Minhas
+  /// comunidades" e o aviso de limite de membros e liderança).
+  static const planoComunidade = '/plano-comunidade';
+
   // comunidade
   static const comunidade = '/comunidade';
 

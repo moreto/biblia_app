@@ -50,6 +50,8 @@ class _TagsTrechoState extends State<TagsTrecho> {
     setState(() => _erro = erro);
     if (erro != null) return;
     final tag = _vm.criarTag(_nome.text, cor: _cor);
+    // limite de tags do plano: a leitura avisa
+    if (tag == null) return;
     _vm.alternarTagTrecho(widget.inicio, widget.fim, tag.id);
     setState(() {
       _nome.clear();

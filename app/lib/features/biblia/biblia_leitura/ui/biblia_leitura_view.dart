@@ -1,3 +1,4 @@
+import 'package:app/config/aviso_plano.dart';
 import 'package:app/config/campo_lista.dart';
 
 import 'dart:async';
@@ -309,6 +310,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     for (final command in _comandos(_vm)) {
       command.addListener(_onResult);
     }
+    _vm.addListener(_onLimitePlano);
     // Brilho e orientação da leitura valem só aqui: aplicados ao abrir, soltos ao sair (dispose).
     unawaited(_vm.entrarNaLeitura());
     // Aberta pelo item de menu das Configurações de leitura: abre-as por cima, depois do primeiro frame.
@@ -355,6 +357,7 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     for (final command in _comandos(_vm)) {
       command.removeListener(_onResult);
     }
+    _vm.removeListener(_onLimitePlano);
     _paginas?.dispose();
     _mostrarNavegacao?.cancel();
     _vm.pararNarracaoAoSair();
@@ -362,7 +365,20 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     super.dispose();
   }
 
+  /// Uma inclusão (versão offline, marca-texto, anotação ou tag) passaria do limite do plano: avisa e oferece ver
+  /// os planos.
+  void _onLimitePlano() {
+    if (!mounted) return;
+    if (_vm.consumirLimite() case final limite?) {
+      AvisoPlano.mostrar(context, (recurso: limite.recurso, limite: limite.limite));
+    }
+  }
+
   void _onResult() {
+    // o download recusado pelo limite do plano não baixou nada (o aviso já foi mostrado)
+    if (_vm.baixarVersaoCommand.completed && !_vm.versaoBaixada) {
+      _vm.baixarVersaoCommand.clearResult();
+    }
     if (_vm.baixarVersaoCommand.completed) {
       _vm.baixarVersaoCommand.clearResult();
       _mostrarMensagem('versaoDisponivelOffline');

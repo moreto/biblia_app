@@ -10,6 +10,7 @@ import 'data/local/conectividade.dart';
 import 'features/access/loggof/ui/loggof_viewmodel.dart';
 import 'features/bloqueio/ui/bloqueio_view.dart';
 import 'features/bloqueio/use_case/bloqueio_usecase.dart';
+import 'features/plano/use_case/plano_usecase.dart';
 import 'config/leitura_preferencia.dart';
 import 'config/providers.dart';
 import 'l10n/app_localizations.dart';
@@ -20,7 +21,12 @@ final _appRouter = router();
 
 /// "Sair da conta" na tela de desbloqueio: sai como no menu e volta à home.
 Future<void> _sairDoBloqueio() async {
-  LoggofViewmodel(aoSair: locator<BloqueioUseCase>().aoSairDaConta).logout();
+  LoggofViewmodel(
+    aoSair: () {
+      locator<BloqueioUseCase>().aoSairDaConta();
+      locator<PlanoUseCase>().limpar();
+    },
+  ).logout();
   _appRouter.go(Routes.home);
 }
 
@@ -41,10 +47,7 @@ class MyApp extends StatelessWidget {
             themeMode: themeController.mode,
             locale: themeController.locale,
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
+            localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
             routerConfig: _appRouter,
             // Por cima de todas as telas: o aviso de "sem conexão" e, abaixo dele, o bloqueio por biometria.
             builder: (context, child) => AvisoConexao(

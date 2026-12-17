@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../config/app_config.dart';
 import '../../config/compartilhamento.dart';
 
@@ -34,6 +36,7 @@ import '../../features/dashboard/widgets/versiculo_reacao/repository/versiculo_r
 import '../../features/dashboard/widgets/versiculo_reacao/use_case/versiculo_reacao_usecase.dart';
 import '../../features/historico_leitura/repository/historico_leitura_repository.dart';
 import '../../features/historico_leitura/use_case/historico_leitura_usecase.dart';
+import '../../features/plano/use_case/plano_usecase.dart';
 import '../routes.dart';
 import 'route_once.dart';
 
@@ -50,13 +53,20 @@ abstract final class CommonRouter {
       builder: (context, state) {
         // A leitura offline continua liberada depois de sair (texto, progresso e marcações ficam no aparelho); os
         // dados dele só são apagados quando outro usuário entra no aparelho (AccessRouter).
-        final viewModel = LoggofViewmodel(aoSair: locator<BloqueioUseCase>().aoSairDaConta);
+        final viewModel = LoggofViewmodel(
+          aoSair: () {
+            locator<BloqueioUseCase>().aoSairDaConta();
+            locator<PlanoUseCase>().limpar();
+          },
+        );
         return LoggofView(viewModel: viewModel);
       },
     ),
   ];
 
   static DashboardView _dashboard() {
+    // O plano do usuário, para os limites conferidos no aparelho (versões offline, anotações e marca-texto).
+    unawaited(locator<PlanoUseCase>().carregarVigente());
     final viewModel = DashboardViewmodel(
       dashboardUseCase: DashboardUseCase(dashboardRepository: locator<DashboardRepository>()),
     );

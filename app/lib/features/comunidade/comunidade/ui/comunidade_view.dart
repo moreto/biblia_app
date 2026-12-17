@@ -1,9 +1,11 @@
+import 'package:app/config/aviso_plano.dart';
 import 'package:app/config/command.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:service/service.dart';
 
@@ -24,6 +26,7 @@ import '../../comunidade_humanograma/ui/widgets/comunidade_humanograma_form_dial
 import '../../comunidade_usuario/ui/comunidade_usuario_view.dart';
 import '../../comunidade_usuario/ui/comunidade_usuario_viewmodel.dart';
 import '../../comunidade_usuario/ui/widgets/comunidade_usuario_adicionar_dialog.dart';
+import '../../../../routing/routes.dart';
 import '../use_case/comunidade_usecase.dart';
 import 'comunidade_viewmodel.dart';
 import 'widgets/comunidade_form_dialog.dart';
@@ -266,9 +269,14 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       (_usuarioVm.removerCommand, 'registroExcluido', false),
     ]) {
       if (command.error) {
+        final limite = AvisoPlano.doResultado(command.result);
         final mensagem = ComunidadeView.mensagemErro(command.result);
         command.clearResult();
-        _mostrarErro(mensagem);
+        if (limite != null) {
+          _mostrarLimite(limite);
+        } else {
+          _mostrarErro(mensagem);
+        }
       } else if (command.completed) {
         command.clearResult();
         if (comunidade) {
@@ -286,9 +294,14 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
   void _onResponderPedido() {
     final responder = _usuarioVm.responderCommand;
     if (responder.error) {
+      final limite = AvisoPlano.doResultado(responder.result);
       final mensagem = ComunidadeView.mensagemErro(responder.result);
       responder.clearResult();
-      _mostrarErro(mensagem);
+      if (limite != null) {
+        _mostrarLimite(limite);
+      } else {
+        _mostrarErro(mensagem);
+      }
     } else if (responder.completed) {
       final aprovada = (responder.result as Ok<bool>).value;
       responder.clearResult();
@@ -301,6 +314,21 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).translate(mensagem))));
+  }
+
+  /// Limite do plano: comunidades criadas (plano do usuário) ou membros e liderança (plano da comunidade
+  /// selecionada na aba, que "Ver planos" abre).
+  void _mostrarLimite(LimitePlano limite) {
+    final comuId = limite.recurso == 'lideranca'
+        ? _humanogramaVm.selecionada?.comunidade.comuId
+        : _usuarioVm.selecionada?.comunidade.comuId;
+    AvisoPlano.mostrar(context, limite, comuId: comuId);
+  }
+
+  /// Plano da comunidade (cobrado à parte), pelo menu da comunidade em "Minhas comunidades".
+  void _verPlano(ComunidadeModel comunidade) {
+    final comuId = comunidade.comuId;
+    if (comuId != null) context.push('${Routes.planoComunidade}/$comuId');
   }
 
   void _mostrarErro(String mensagem) {
@@ -581,6 +609,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       onContatos: _verContatos,
       onLideranca: _verLideranca,
       onUsuarios: _verUsuarios,
+      onPlano: _verPlano,
     ),
     ComunidadeAba.enderecos => ComunidadeEnderecoView(
       viewModel: _enderecoVm,

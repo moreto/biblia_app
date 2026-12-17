@@ -219,6 +219,7 @@ class IconsMap {
     'card-account-details-outline': MdiIcons.cardAccountDetailsOutline,
     'lock-reset': MdiIcons.lockReset,
     'cog-outline': MdiIcons.cogOutline,
+    'crown-outline': MdiIcons.crownOutline,
     'identifier': MdiIcons.identifier,
     'lock-plus-outline': MdiIcons.lockPlusOutline,
     'content-save-outline': MdiIcons.contentSaveOutline,

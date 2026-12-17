@@ -103,6 +103,11 @@ import '../features/dashboard/widgets/versiculo/repository/versiculo_repository_
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository.dart';
 import '../features/dashboard/widgets/versiculo_reacao/repository/versiculo_reacao_repository_impl.dart';
 import '../features/bloqueio/use_case/bloqueio_usecase.dart';
+import '../features/plano/loja/loja_assinaturas.dart';
+import '../features/plano/loja/loja_assinaturas_impl.dart';
+import '../features/plano/repository/plano_repository.dart';
+import '../features/plano/repository/plano_repository_impl.dart';
+import '../features/plano/use_case/plano_usecase.dart';
 import 'app_config.dart';
 import 'biometria.dart';
 import 'idioma_usuario.dart';
@@ -191,6 +196,17 @@ void configDependencies() {
   locator.registerLazySingleton<GrupoLeituraParticipanteRepository>(() => GrupoLeituraParticipanteRepositoryImpl());
   locator.registerLazySingleton<GrupoLeituraAgendaRepository>(() => GrupoLeituraAgendaRepositoryImpl());
   locator.registerLazySingleton<GrupoLeituraAtividadeRepository>(() => GrupoLeituraAtividadeRepositoryImpl());
+  // Planos e assinaturas: um só use case para o app (as compras da loja chegam com qualquer tela aberta; o `main`
+  // chama `iniciar`).
+  locator.registerLazySingleton<PlanoRepository>(() => const PlanoRepositoryImpl());
+  locator.registerLazySingleton<LojaAssinaturas>(() => LojaAssinaturasImpl());
+  locator.registerLazySingleton<PlanoUseCase>(
+    () => PlanoUseCase(
+      planoRepository: locator<PlanoRepository>(),
+      loja: locator<LojaAssinaturas>(),
+      logado: () => AuthSession.instance.isLogged,
+    ),
+  );
   // Usa o repository da leitura registrado em _configLeituraOffline, para funcionar também sem conexão.
   locator.registerLazySingleton<HistoricoLeituraRepository>(
     () => HistoricoLeituraRepositoryImpl(leitura: locator<BibliaLeituraRepository>()),

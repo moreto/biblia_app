@@ -15,6 +15,7 @@ import 'package:app/config/ultimo_capitulo_preferencia.dart';
 import 'package:app/config/versao_preferencia.dart';
 import 'package:app/data/model/biblia/capitulo_lido_model.dart';
 import 'package:app/data/model/dicionario/dicionario_busca_model.dart';
+import 'package:app/data/model/plano/plano_model.dart';
 import 'package:app/data/model/dicionario/dicionario_verbete_model.dart';
 import 'package:app/data/model/biblia/indice_capitulo_model.dart';
 import 'package:app/data/model/biblia/livro_model.dart';
@@ -654,13 +655,19 @@ void main() {
   VersiculoIndicacaoUsuarioUseCase indicadoUseCase() =>
       VersiculoIndicacaoUsuarioUseCase(versiculoIndicacaoUsuarioRepository: indicados);
 
-  Future<BibliaLeituraViewmodel> criarViewModel({LeituraDestino? destino}) async {
+  Future<BibliaLeituraViewmodel> criarViewModel({
+    LeituraDestino? destino,
+    LimitePlanoLocal? limitePlano,
+    void Function(String recurso)? registrarUsoPlano,
+  }) async {
     final viewModel = BibliaLeituraViewmodel(
       bibliaLeituraUseCase: leituraUseCase(),
       versiculoIndicacaoUseCase: indicacaoUseCase(),
       versiculoReacaoUseCase: reacaoUseCase(),
       versiculoIndicacaoUsuarioUseCase: indicadoUseCase(),
       destino: destino,
+      limitePlano: limitePlano,
+      registrarUsoPlano: registrarUsoPlano,
     );
     await pumpEventQueue();
     return viewModel;
@@ -1007,6 +1014,51 @@ void main() {
   });
 
   group('BibliaLeituraViewmodel', () {
+    test('limite do plano: marca-texto em capítulo novo, anotação nova e tag nova param e avisam uma vez', () async {
+      final esgotados = <String>{};
+      final pedidos = <String>[];
+      final usos = <String>[];
+      final viewModel = await criarViewModel(
+        limitePlano: (recurso, [usoLocal]) {
+          pedidos.add('$recurso:$usoLocal');
+          return esgotados.contains(recurso) ? PlanoLimiteModel(recurso: recurso, limite: 1, uso: 1) : null;
+        },
+        registrarUsoPlano: usos.add,
+      );
+      await viewModel.abrirCapituloCommand.execute((livrId: _genesis.livrId, capiNumero: 2));
+      final ref = (livrId: _genesis.livrId, capiNumero: 2);
+      const inicio = (indice: 0, offset: 0);
+      const fim = (indice: 0, offset: 5);
+
+      // dentro do limite: grava e conta o uso
+      viewModel.marcarTrecho(inicio, fim, HighlightColor.amarelo);
+      expect(viewModel.marcasDe(ref), isNotEmpty);
+      // o mesmo capítulo já marcado não conta de novo
+      viewModel.marcarTrecho((indice: 1, offset: 0), (indice: 1, offset: 3), HighlightColor.verde);
+      expect(usos, ['capitulosMarcados']);
+      expect(viewModel.consumirLimite(), isNull);
+
+      // limite esgotado: o capítulo novo fica sem marca, a anotação nova não grava e a tag não é criada
+      esgotados.addAll(['capitulosMarcados', 'anotacoes', 'tags']);
+      await viewModel.abrirCapituloCommand.execute((livrId: _genesis.livrId, capiNumero: 1));
+      final outro = (livrId: _genesis.livrId, capiNumero: 1);
+      viewModel.marcarTrecho(inicio, fim, HighlightColor.amarelo);
+      expect(viewModel.marcasDe(outro), isEmpty);
+      expect(viewModel.consumirLimite()?.recurso, 'capitulosMarcados');
+      expect(viewModel.consumirLimite(), isNull, reason: 'avisa uma vez');
+
+      viewModel.salvarAnotacao(inicio, fim, texto: 'Luz');
+      expect(viewModel.anotacoesDe(outro), isEmpty);
+      expect(viewModel.consumirLimite()?.recurso, 'anotacoes');
+
+      expect(viewModel.criarTag('Fé'), isNull);
+      expect(viewModel.tags, isEmpty);
+      expect(viewModel.consumirLimite()?.recurso, 'tags');
+      // as tags são contadas no aparelho
+      expect(pedidos.last, 'tags:0');
+      expect(usos, ['capitulosMarcados']);
+    });
+
     test('precarrega o texto da página vizinha sem abrir o capítulo', () async {
       final viewModel = await criarViewModel();
       const vizinha = (livrId: 43, capiNumero: 1);

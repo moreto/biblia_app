@@ -14,6 +14,8 @@ import 'package:app/features/biblia/biblia_leitura/offline/marcacao_sincronizaca
 import 'package:commons/commons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/plano/use_case/plano_usecase.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // await DeviceInfo.instance.initialize();
@@ -58,5 +60,7 @@ Future<void> main() async {
       marcacoes.agendar();
     },
   );
+  // Assinaturas: passa a ouvir as compras avisadas pela loja (também as pendentes de antes, ao abrir).
+  locator<PlanoUseCase>().iniciar();
   runApp(const MyApp());
 }

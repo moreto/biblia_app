@@ -61,7 +61,11 @@ WITH v (ordem, func_nome, func_descricao, func_icone, func_rota) AS (
     (26, 'Apresentação', 'Apresentação do app no primeiro acesso, com as principais funcionalidades e a escolha do tema; pode ser revista pela tela inicial ou pelas Configurações.', 'cellphone-text', '/apresentacao'),
 
     -- Moderação
-    (27, 'Denúncia de Conteúdo', 'Denúncia de mensagens, comunidades e indicações de versículo de outros usuários, com motivo e detalhe opcional, analisada pela equipe de moderação.', 'flag-outline', '')
+    (27, 'Denúncia de Conteúdo', 'Denúncia de mensagens, comunidades e indicações de versículo de outros usuários, com motivo e detalhe opcional, analisada pela equipe de moderação.', 'flag-outline', ''),
+
+    -- Planos
+    (28, 'Meu Plano', 'Plano Grátis com a leitura completa sempre liberada e o Premium por assinatura nas lojas, sem limites para anotações, marcações, tags, grupos de leitura e versões offline; mostra o uso de cada limite.', 'crown-outline', '/planos'),
+    (29, 'Plano da Comunidade', 'Plano cobrado à parte para cada comunidade, assinado por quem a criou, que libera membros e liderança sem limite.', 'crown-outline', '')
 ),
 atualizadas AS (
   UPDATE public.funcionalidade f
