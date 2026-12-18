@@ -8,8 +8,6 @@ import 'package:service/service.dart';
 import '../../../../data/model/notificacao_model.dart';
 import 'notificacao_viewmodel.dart';
 
-import 'package:app/config/theme_mode_button.dart';
-
 class NotificacaoView extends StatefulWidget {
   const NotificacaoView({super.key, required this.viewModel});
 
@@ -159,7 +157,6 @@ class _NotificacaoViewState extends State<NotificacaoView> {
         title: Text(strings.translate('notificacoes')),
         elevation: 0,
         actions: [
-          const ThemeModeButton(),
           IconButton(
             tooltip: strings.translate('atualizarNotificacoes'),
             onPressed: command.running ? null : command.execute,

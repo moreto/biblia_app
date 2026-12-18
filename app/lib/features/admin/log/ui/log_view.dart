@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:service/service.dart';
 
-import '../../../../config/theme_mode_button.dart';
 import '../../../../data/model/log_model.dart';
 import 'log_viewmodel.dart';
 
@@ -132,7 +131,6 @@ class _LogViewState extends State<LogView> {
         title: Text(strings.translate('log')),
         elevation: 0,
         actions: [
-          const ThemeModeButton(),
           IconButton(
             tooltip: strings.translate('atualizarLogs'),
             onPressed: command.running ? null : command.execute,

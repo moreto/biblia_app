@@ -13,8 +13,6 @@ import 'configuracao_viewmodel.dart';
 import 'widgets/configuracao_form_dialog.dart';
 import 'widgets/configuracao_item_form_dialog.dart';
 
-import 'package:app/config/theme_mode_button.dart';
-
 class ConfiguracaoView extends StatefulWidget {
   const ConfiguracaoView({super.key, required this.viewModel});
 
@@ -359,7 +357,6 @@ class _ConfiguracaoViewState extends State<ConfiguracaoView> with SingleTickerPr
         title: Text(strings.translate('configuracoes')),
         elevation: 0,
         actions: [
-          const ThemeModeButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: widget.viewModel.getConfiguracoesCommand.running || widget.viewModel.getItensCommand.running

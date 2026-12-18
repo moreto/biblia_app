@@ -1,4 +1,3 @@
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,7 +78,7 @@ class _ConfiguracoesViewState extends State<ConfiguracoesView> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(strings.translate('configuracoes')), actions: const [ThemeModeButton()]),
+      appBar: AppBar(title: Text(strings.translate('configuracoes'))),
       // a versão instalada, fixa na base da tela
       bottomNavigationBar: ListenableBuilder(
         listenable: _vm,

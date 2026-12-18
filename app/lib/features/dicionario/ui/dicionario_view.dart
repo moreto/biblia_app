@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:app/config/icons_map.dart';
 import 'package:app/config/reconhecimento_voz.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,7 +182,7 @@ class _DicionarioViewState extends State<DicionarioView> {
   Widget _screen() {
     final strings = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(strings.translate('dicionario')), elevation: 0, actions: const [ThemeModeButton()]),
+      appBar: AppBar(title: Text(strings.translate('dicionario')), elevation: 0),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [

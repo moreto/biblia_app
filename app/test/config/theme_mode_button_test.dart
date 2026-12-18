@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app/config/app_config.dart';
 import 'package:app/config/leitura_preferencia.dart';
 import 'package:app/config/tema_seletor.dart';
@@ -78,5 +80,13 @@ void main() {
     await tester.tap(find.text('creme'));
     await tester.pumpAndSettle();
     expect(config.tema, TemaApp.creme);
+  });
+
+  test('o botão de tema fica só na home e na dashboard', () {
+    final telas = [
+      for (final arquivo in Directory('lib/features').listSync(recursive: true).whereType<File>())
+        if (arquivo.path.endsWith('.dart') && arquivo.readAsStringSync().contains('ThemeModeButton')) arquivo.path,
+    ]..sort();
+    expect(telas, ['lib/features/access/home/ui/home_view.dart', 'lib/features/dashboard/ui/dashboard_view.dart']);
   });
 }

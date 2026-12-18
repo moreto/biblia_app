@@ -7,7 +7,7 @@ import 'campo_lista.dart';
 import 'leitura_preferencia.dart';
 import 'tema_seletor.dart';
 
-/// Botão para as `actions` das AppBars que abre a listagem dos temas do app (sistema, claro, creme e escuro)
+/// Botão das AppBars da home e da dashboard (só delas; nas outras telas, o tema se troca em Configurações) que abre a listagem dos temas do app (sistema, claro, creme e escuro)
 /// num `DialogBottomSheet` ([escolherOpcao]).
 ///
 /// O ícone mostra o tema atual, que fica marcado na listagem; a escolha é gravada em [AppConfig] e vale na hora.

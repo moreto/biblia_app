@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import 'loggof_viewmodel.dart';
 
-import 'package:app/config/theme_mode_button.dart';
-
 class LoggofView extends StatelessWidget {
   const LoggofView({super.key, required this.viewModel});
 
@@ -17,7 +15,7 @@ class LoggofView extends StatelessWidget {
     final strings = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.translate('encerrarSessao')), actions: const [ThemeModeButton()]),
+      appBar: AppBar(title: Text(strings.translate('encerrarSessao'))),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

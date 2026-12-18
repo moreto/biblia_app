@@ -3,7 +3,6 @@ import 'package:app/config/campo_lista.dart';
 import '../../biblia_leitura/ui/widgets/compartilhar_trecho_sheet.dart';
 
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
@@ -265,11 +264,7 @@ class _VersiculoRenomadoViewState extends State<VersiculoRenomadoView> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_vm.renomado?.renoNome ?? strings.translate('versiculosRenomado')),
-        elevation: 0,
-        actions: const [ThemeModeButton()],
-      ),
+      appBar: AppBar(title: Text(_vm.renomado?.renoNome ?? strings.translate('versiculosRenomado')), elevation: 0),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
       // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.

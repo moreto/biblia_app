@@ -288,7 +288,7 @@ class UsuarioDadosTab extends StatelessWidget {
       case null:
         return;
       case _OpcaoFoto.ver:
-        if (foto != null && context.mounted) FotoView.abrir(context, foto, strings.translate('fotoPerfil'));
+        if (foto != null && context.mounted) FotoView.abrir(context, foto, titulo: strings.translate('fotoPerfil'));
       case _OpcaoFoto.camera:
         viewModel.fotoCommand.execute(true);
       case _OpcaoFoto.galeria:

@@ -1,5 +1,4 @@
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
@@ -140,7 +139,6 @@ class _FaleConoscoAtendimentoViewState extends State<FaleConoscoAtendimentoView>
         title: Text(strings.translate('atendimentoFaleConosco')),
         elevation: 0,
         actions: [
-          const ThemeModeButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: command.running ? null : command.execute,

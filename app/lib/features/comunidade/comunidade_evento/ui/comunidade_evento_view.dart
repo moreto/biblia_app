@@ -1,5 +1,4 @@
 import 'package:app/config/aviso_plano.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/routing/routes.dart';
 import 'package:commons/commons.dart';
@@ -78,7 +77,6 @@ class _ComunidadeEventoViewState extends State<ComunidadeEventoView> {
             ),
             elevation: 0,
             actions: [
-              const ThemeModeButton(),
               IconButton(
                 tooltip: strings.translate('atualizar'),
                 onPressed: carregar.running ? null : carregar.execute,
@@ -398,8 +396,8 @@ class _ComunidadeEventoPainelState extends State<ComunidadeEventoPainel> {
       case EventoArquivoAcao.abrir:
         final url = arquivo.url;
         if (url == null) return;
-        // imagem em tela cheia no app (com cache); PDF fora dele
-        arquivo.imagem ? FotoView.abrir(context, url, arquivo.nome, texto: arquivo.texto) : widget.abrirLink(url);
+        // imagem em tela cheia no app (com cache), sem o nome original do arquivo; PDF fora dele
+        arquivo.imagem ? FotoView.abrir(context, url, texto: arquivo.texto) : widget.abrirLink(url);
       case EventoArquivoAcao.excluir:
         _confirmar(
           titulo: 'confirmarExclusao',

@@ -1,7 +1,6 @@
 import 'package:app/config/aviso_plano.dart';
 import 'package:app/config/command.dart';
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
@@ -471,7 +470,6 @@ class _GrupoLeituraViewState extends State<GrupoLeituraView> with SingleTickerPr
         title: Text(strings.translate('gruposLeitura')),
         elevation: 0,
         actions: [
-          const ThemeModeButton(),
           IconButton(
             tooltip: strings.translate('atualizar'),
             onPressed: atual.running ? null : atual.execute,

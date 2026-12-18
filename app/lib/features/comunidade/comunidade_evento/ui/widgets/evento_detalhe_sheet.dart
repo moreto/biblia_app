@@ -115,7 +115,7 @@ class EventoDetalheSheet extends StatelessWidget {
                 onTap: () => FotoView.abrir(
                   context,
                   capa,
-                  evento.titulo,
+                  titulo: evento.titulo,
                   texto: viewModel.arquivosDe(data.ceveId)?.where((a) => a.capa).firstOrNull?.texto,
                 ),
                 child: EventoCard.capaImagem(capa, altura: 180, cancelada: data.cancelada),

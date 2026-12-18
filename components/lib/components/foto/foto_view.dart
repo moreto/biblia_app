@@ -3,16 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'foto_remota.dart';
 
 /// Foto em tela cheia (da [url], com cache em disco), com zoom por gesto. Com [texto], a legenda fica
-/// pequena, sobreposta à foto.
+/// pequena, sobreposta à foto. Sem [titulo], a barra de cima mostra só o botão de voltar.
 class FotoView extends StatelessWidget {
-  const FotoView({super.key, required this.url, required this.titulo, this.texto});
+  const FotoView({super.key, required this.url, this.titulo, this.texto});
 
   final String url;
-  final String titulo;
+  final String? titulo;
   final String? texto;
 
   /// Abre por cima de tudo, inclusive dos sheets (navegador raiz).
-  static Future<void> abrir(BuildContext context, String url, String titulo, {String? texto}) =>
+  static Future<void> abrir(BuildContext context, String url, {String? titulo, String? texto}) =>
       Navigator.of(context, rootNavigator: true).push(
         PageRouteBuilder<void>(
           opaque: false,
@@ -31,7 +31,10 @@ class FotoView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(titulo, style: const TextStyle(color: Colors.white)),
+        title: switch (titulo) {
+          final titulo? => Text(titulo, style: const TextStyle(color: Colors.white)),
+          null => null,
+        },
       ),
       body: SafeArea(
         top: false,
@@ -43,7 +46,7 @@ class FotoView extends StatelessWidget {
               child: SizedBox.expand(
                 child: Semantics(
                   image: true,
-                  label: titulo,
+                  label: titulo ?? texto,
                   child: FotoRemota(
                     url: url,
                     fit: BoxFit.contain,

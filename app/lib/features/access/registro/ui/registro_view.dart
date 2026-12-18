@@ -8,8 +8,6 @@ import '../../../../config/command.dart';
 import '../use_case/registro_usecase.dart';
 import 'registro_viewmodel.dart';
 
-import 'package:app/config/theme_mode_button.dart';
-
 /// Cadastro de usuário (`POST /v1/acesso/registro`), aberto pelo link "Criar conta" do login.
 ///
 /// - Dados: e-mail, senha e confirmação. Ao cadastrar, a API envia um código de 6 dígitos ao e-mail.
@@ -185,7 +183,7 @@ class _RegistroViewState extends State<RegistroView> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(title: Text(strings.translate('registro')), elevation: 0, actions: const [ThemeModeButton()]),
+          appBar: AppBar(title: Text(strings.translate('registro')), elevation: 0),
           backgroundColor: theme.scaffoldBackgroundColor,
           body: SafeArea(
             child: Center(

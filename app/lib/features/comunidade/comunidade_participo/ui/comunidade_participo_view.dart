@@ -1,4 +1,3 @@
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,7 +78,6 @@ class _ComunidadeParticipoViewState extends State<ComunidadeParticipoView> {
             title: Text(strings.translate('comunidadesQueParticipo')),
             elevation: 0,
             actions: [
-              const ThemeModeButton(),
               IconButton(
                 tooltip: strings.translate('atualizar'),
                 onPressed: carregar.running ? null : carregar.execute,

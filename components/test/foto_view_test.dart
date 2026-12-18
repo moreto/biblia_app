@@ -11,6 +11,9 @@ void main() {
     );
     expect(find.byType(Text), findsOneWidget);
 
+    await tester.pumpWidget(const MaterialApp(home: FotoView(url: 'https://s/a.jpg')));
+    expect(find.byType(Text), findsNothing, reason: 'sem título');
+
     await tester.pumpWidget(
       const MaterialApp(
         home: FotoView(url: 'https://s/a.jpg', titulo: 'Cartaz', texto: 'Traga a família'),

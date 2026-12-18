@@ -1,6 +1,5 @@
 import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
@@ -113,7 +112,7 @@ class _BuscaBibliaViewState extends State<BuscaBibliaView> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.translate('buscaBiblia')), elevation: 0, actions: const [ThemeModeButton()]),
+      appBar: AppBar(title: Text(strings.translate('buscaBiblia')), elevation: 0),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: body,
       // Pílula de ações flutuante, como na leitura: o conteúdo passa por trás, sem faixa de fundo no rodapé.

@@ -10,8 +10,6 @@ import '../../../../routing/routes.dart';
 import '../../registro/ui/registro_view.dart';
 import 'login_viewmodel.dart';
 
-import 'package:app/config/theme_mode_button.dart';
-
 class LoginView extends StatefulWidget {
   const LoginView({super.key, required this.viewModel});
 
@@ -262,7 +260,7 @@ class _LoginViewState extends State<LoginView> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(title: Text(strings.translate('login')), elevation: 0, actions: const [ThemeModeButton()]),
+          appBar: AppBar(title: Text(strings.translate('login')), elevation: 0),
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: Center(

@@ -1,6 +1,5 @@
 import 'package:app/config/campo_lista.dart';
 import 'package:app/config/icons_map.dart';
-import 'package:app/config/theme_mode_button.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +92,6 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
             title: Text(strings.translate('encontrarComunidades')),
             elevation: 0,
             actions: [
-              const ThemeModeButton(),
               IconButton(
                 tooltip: strings.translate('atualizar'),
                 onPressed: _vm.estaId == null || buscar.running ? null : buscar.execute,
