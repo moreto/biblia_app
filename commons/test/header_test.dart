@@ -61,20 +61,25 @@ void main() {
     expect(Header.getHeader(HeaderType.loggedArea)['x-empresa'], '9');
   });
 
-  test('todo endpoint da área logada usa loggedArea', () {
+  test('só os endpoints públicos vão sem o token do usuário', () {
     const publicos = {
-      ApiCore.traducao,
-      ApiCore.login,
-      ApiCore.otpSend,
-      ApiCore.otpVerify,
       ApiCore.configuracaoApp,
-      ApiCore.registro,
-      ApiCore.usuarioAtivacaoConfirmar,
       ApiCore.funcionalidade,
       ApiCore.healt,
+      ApiCore.login,
+      ApiCore.esqueciSenha,
+      ApiCore.esqueciSenhaConfirmar,
+      ApiCore.musicaAleatoriaPublica,
+      ApiCore.oracaoAleatoriaPublica,
+      ApiCore.versiculoAleatorioPublico,
+      ApiCore.otpSend,
+      ApiCore.otpVerify,
+      ApiCore.registro,
+      ApiCore.traducao,
+      ApiCore.usuarioAtivacaoConfirmar,
+      ApiCore.moderacaoTexto,
     };
-    for (final api in ApiCore.values.where((a) => !publicos.contains(a))) {
-      expect(api.headerType, HeaderType.loggedArea, reason: api.name);
-    }
+    const semToken = {HeaderType.minimal, HeaderType.basicInfo};
+    expect({...ApiCore.values.where((a) => semToken.contains(a.headerType))}, publicos);
   });
 }
