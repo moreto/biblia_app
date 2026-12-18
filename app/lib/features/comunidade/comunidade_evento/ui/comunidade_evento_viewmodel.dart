@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:app/config/command.dart';
 import 'package:commons/commons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,8 +22,12 @@ typedef EventoRespostaPedido = ({EventoOcorrenciaModel data, String resposta});
 /// Lembrete local de uma data: ligar ou desligar, com o texto da notificação.
 typedef EventoLembretePedido = ({EventoOcorrenciaModel data, bool ligar, String texto});
 
-/// Arquivo a adicionar ao evento: uma imagem ([imagem]) ou um PDF, escolhido no aparelho.
-typedef EventoArquivoPedido = ({int ceveId, bool imagem});
+/// Arquivo a adicionar ao evento: uma imagem ([imagem]) ou um PDF, escolhido no aparelho. Nas imagens, [pedirTexto]
+/// pergunta o texto opcional antes do envio (nulo: a pessoa desistiu).
+typedef EventoArquivoPedido = ({int ceveId, bool imagem, Future<String?> Function(Uint8List bytes)? pedirTexto});
+
+/// Novo texto (legenda) de uma imagem do evento; vazio remove.
+typedef EventoTextoPedido = ({EventoArquivoModel arquivo, String texto});
 
 /// Capa do evento: tornar o arquivo a capa ou deixar de ser.
 typedef EventoCapaPedido = ({EventoArquivoModel arquivo, bool capa});
@@ -37,7 +43,7 @@ typedef EventoCapaPedido = ({EventoArquivoModel arquivo, bool capa});
 ///   a pessoa na lista.
 /// - [lembreteCommand] liga ou desliga o lembrete local ([temLembrete]).
 /// - Arquivos do evento aberto no detalhe: [arquivosCommand] carrega ([arquivosDe]); [adicionarArquivoCommand]
-///   (escolhe e envia; `Ok(null)` se a pessoa desistiu), [capaCommand] e [excluirArquivoCommand] recarregam os
+///   (escolhe e envia; `Ok(null)` se a pessoa desistiu), [capaCommand], [textoCommand] e [excluirArquivoCommand] recarregam os
 ///   arquivos e a lista (capa e quantidade no card).
 class ComunidadeEventoViewmodel extends ChangeNotifier {
   ComunidadeEventoViewmodel({required this.comunidadeEventoUseCase, required this.comuId, this.comuNome}) {
@@ -75,12 +81,15 @@ class ComunidadeEventoViewmodel extends ChangeNotifier {
   late final capaCommand = Command1<void, EventoCapaPedido>(
     _arquivoDepois((p) => comunidadeEventoUseCase.definirCapa(p.arquivo, capa: p.capa), (p) => p.arquivo.ceveId),
   );
+  late final textoCommand = Command1<void, EventoTextoPedido>(
+    _arquivoDepois((p) => comunidadeEventoUseCase.alterarTexto(p.arquivo, p.texto), (p) => p.arquivo.ceveId),
+  );
   late final excluirArquivoCommand = Command1<void, EventoArquivoModel>(
     _arquivoDepois(comunidadeEventoUseCase.excluirArquivo, (a) => a.ceveId),
   );
 
   /// Comandos que alteram os arquivos (a tela mostra o sucesso e o erro de cada um).
-  List<Command> get alteracoesArquivos => [adicionarArquivoCommand, capaCommand, excluirArquivoCommand];
+  List<Command> get alteracoesArquivos => [adicionarArquivoCommand, capaCommand, textoCommand, excluirArquivoCommand];
 
   /// Algum comando de arquivo em andamento.
   bool get gravandoArquivo => alteracoesArquivos.any((c) => c.running);
@@ -261,6 +270,7 @@ class ComunidadeEventoViewmodel extends ChangeNotifier {
       pedido.ceveId,
       imagem: pedido.imagem,
       capa: pedido.imagem,
+      pedirTexto: pedido.pedirTexto,
     );
     if (result case Ok(value: _?)) await _recarregarArquivos(pedido.ceveId);
     notifyListeners();

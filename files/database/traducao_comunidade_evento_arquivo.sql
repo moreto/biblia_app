@@ -22,6 +22,11 @@ FROM (VALUES
   ('eventoRemoverCapa', 'Deixar de ser a capa', 'Quitar de la portada', 'Remove as cover'),
   ('eventoExcluirArquivo', 'Excluir arquivo', 'Eliminar archivo', 'Delete file'),
   ('eventoArquivoEnviado', 'Arquivo enviado', 'Archivo enviado', 'File uploaded'),
+  -- Texto opcional das imagens
+  ('eventoImagemTexto', 'Texto da imagem', 'Texto de la imagen', 'Image text'),
+  ('eventoImagemTextoOpcional', 'Texto da imagem (opcional)', 'Texto de la imagen (opcional)', 'Image text (optional)'),
+  ('eventoAdicionarTexto', 'Adicionar texto', 'Agregar texto', 'Add text'),
+  ('eventoEditarTexto', 'Editar texto', 'Editar texto', 'Edit text'),
   -- Validações no app, antes do envio
   ('arquivoMuitoGrande', 'O arquivo passa de 10 MB.', 'El archivo supera los 10 MB.', 'The file is larger than 10 MB.'),
   ('arquivoTipoInvalido', 'Escolha uma imagem JPG, PNG ou WEBP, ou um PDF.', 'Elija una imagen JPG, PNG o WEBP, o un PDF.',

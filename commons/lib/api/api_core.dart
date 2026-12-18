@@ -70,6 +70,7 @@ enum ApiCore {
   comunidadeEventoArquivo('/v1/comunidade-evento-arquivo', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeEventoArquivoEnvio('/v1/comunidade-evento-arquivo/envio', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeEventoArquivoCapa('/v1/comunidade-evento-arquivo/capa', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeEventoArquivoTexto('/v1/comunidade-evento-arquivo/texto', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeTipo('/v1/comunidade-tipo', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuario('/v1/comunidade/usuario', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuarioVinculo('/v1/comunidade-usuario', kDesHost, kPrdHost, HeaderType.loggedArea),

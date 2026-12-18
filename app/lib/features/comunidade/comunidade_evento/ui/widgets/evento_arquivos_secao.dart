@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart' show FotoRemota;
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import '../../../../../data/model/comunidade/comunidade_evento_model.dart';
 import '../../use_case/comunidade_evento_usecase.dart';
 import '../comunidade_evento_viewmodel.dart';
 import 'evento_card.dart';
+import 'evento_imagem_texto_sheet.dart';
 
 /// Ações de um arquivo que a tela executa (abrir: imagem em tela cheia, PDF fora do app; ou confirmar a exclusão).
 enum EventoArquivoAcao { abrir, excluir }
@@ -13,7 +16,7 @@ enum EventoArquivoAcao { abrir, excluir }
 /// Seção "Arquivos" do detalhe do evento (folhetos de leitura, imagem de divulgação etc.):
 /// - imagens em miniatura (a capa marcada) e PDFs em lista; tocar abre a imagem em tela cheia ou o PDF fora do app ([onAcao]);
 /// - liderança ([ComunidadeEventoViewmodel.gerencia]): adicionar imagem ou PDF (até [kEventoArquivosMax], de até
-///   10 MB), tornar uma imagem a capa (ou deixar de ser) e excluir ([onAcao], que confirma).
+///   10 MB), pôr um texto opcional na imagem ([EventoImagemTextoSheet], ao enviar ou depois), tornar uma imagem a capa (ou deixar de ser) e excluir ([onAcao], que confirma).
 ///
 /// Carrega os arquivos ao abrir, se o evento tiver algum ou se o usuário gerencia; sem arquivos e sem gerência, a
 /// seção não aparece.
@@ -93,7 +96,7 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
           ),
         if (imagens.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in imagens) _miniatura(context, strings, a)]),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in imagens) _imagem(context, strings, a)]),
         ],
         for (final a in pdfs)
           ListTile(
@@ -118,7 +121,8 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
                 label: Text(strings.translate('eventoAdicionarImagem')),
                 onPressed: ocupado || cheio
                     ? null
-                    : () => _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: true)),
+                    : () =>
+                          _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: true, pedirTexto: _pedirTexto)),
               ),
               ActionChip(
                 key: const Key('eventoAdicionarPdf'),
@@ -126,7 +130,7 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
                 label: Text(strings.translate('eventoAdicionarPdf')),
                 onPressed: ocupado || cheio
                     ? null
-                    : () => _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: false)),
+                    : () => _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: false, pedirTexto: null)),
               ),
             ],
           ),
@@ -143,14 +147,44 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
     );
   }
 
+  /// Pergunta o texto opcional da imagem escolhida; nulo cancela o envio.
+  Future<String?> _pedirTexto(Uint8List bytes) async =>
+      mounted ? await EventoImagemTextoSheet.enviar(context, bytes) : null;
+
+  Future<void> _editarTexto(EventoArquivoModel arquivo) async {
+    final texto = await EventoImagemTextoSheet.editar(context, url: arquivo.url, texto: arquivo.texto);
+    if (texto == null || !mounted || texto.trim() == (arquivo.texto ?? '')) return;
+    _vm.textoCommand.execute((arquivo: arquivo, texto: texto));
+  }
+
+  /// Miniatura e, embaixo, o começo do texto (inteiro na tela cheia).
+  Widget _imagem(BuildContext context, AppLocalizations strings, EventoArquivoModel arquivo) {
+    final miniatura = _miniatura(context, strings, arquivo);
+    final texto = arquivo.texto;
+    if (texto == null) return miniatura;
+    return SizedBox(
+      width: _lado,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          miniatura,
+          const SizedBox(height: 4),
+          Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
+    );
+  }
+
+  static const _lado = 96.0;
+
   Widget _miniatura(BuildContext context, AppLocalizations strings, EventoArquivoModel arquivo) {
     final scheme = Theme.of(context).colorScheme;
-    const lado = 96.0;
     final url = arquivo.url;
     return SizedBox(
       key: ValueKey('eventoArquivo${arquivo.cearId}'),
-      width: lado,
-      height: lado,
+      width: _lado,
+      height: _lado,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -200,7 +234,7 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
     );
   }
 
-  /// Menu do arquivo para a liderança: capa (só imagens) e excluir.
+  /// Menu do arquivo para a liderança: capa e texto (só imagens) e excluir.
   Widget _menu(AppLocalizations strings, EventoArquivoModel arquivo) => PopupMenuButton<String>(
     key: ValueKey('eventoArquivoMenu${arquivo.cearId}'),
     enabled: !_vm.gravandoArquivo,
@@ -208,18 +242,26 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
     iconSize: 20,
     icon: EventoCard.icone(EventoArquivosSecao.iconeMenu, Icons.more_vert, size: 20),
     onSelected: (opcao) {
-      if (opcao == 'excluir') {
-        widget.onAcao(EventoArquivoAcao.excluir, arquivo);
-      } else {
-        _vm.capaCommand.execute((arquivo: arquivo, capa: !arquivo.capa));
+      switch (opcao) {
+        case 'excluir':
+          widget.onAcao(EventoArquivoAcao.excluir, arquivo);
+        case 'texto':
+          _editarTexto(arquivo);
+        default:
+          _vm.capaCommand.execute((arquivo: arquivo, capa: !arquivo.capa));
       }
     },
     itemBuilder: (context) => [
-      if (arquivo.imagem)
+      if (arquivo.imagem) ...[
+        PopupMenuItem(
+          value: 'texto',
+          child: Text(strings.translate(arquivo.texto == null ? 'eventoAdicionarTexto' : 'eventoEditarTexto')),
+        ),
         PopupMenuItem(
           value: 'capa',
           child: Text(strings.translate(arquivo.capa ? 'eventoRemoverCapa' : 'eventoDefinirCapa')),
         ),
+      ],
       PopupMenuItem(value: 'excluir', child: Text(strings.translate('eventoExcluirArquivo'))),
     ],
   );

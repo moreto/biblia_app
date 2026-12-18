@@ -54,17 +54,22 @@ abstract class ComunidadeEventoRepository {
 
   /// Envia um arquivo ao evento em três passos: reserva o envio (`POST /v1/comunidade-evento-arquivo/envio`), sobe
   /// [bytes] direto ao armazenamento pela URL recebida e confirma (`POST /v1/comunidade-evento-arquivo`), quando a
-  /// API confere o tamanho e o tipo. Com [capa] (imagens), vira a capa se o evento não tiver uma.
+  /// API confere o tamanho e o tipo. Com [capa] (imagens), vira a capa se o evento não tiver uma;
+  /// [texto] é a legenda opcional da imagem.
   Future<Result<EventoArquivoModel>> enviarArquivo(
     int ceveId, {
     required String nome,
     required String tipo,
     required Uint8List bytes,
     bool capa = false,
+    String? texto,
   });
 
   /// Torna a imagem a capa do evento, ou deixa de ser (`PUT /v1/comunidade-evento-arquivo/capa`).
   Future<Result<void>> definirCapa(int cearId, {required bool capa});
+
+  /// Altera o texto da imagem; vazio remove (`PUT /v1/comunidade-evento-arquivo/texto`).
+  Future<Result<void>> alterarTexto(int cearId, String texto);
 
   /// Exclui o arquivo (`DELETE /v1/comunidade-evento-arquivo/:cearId`).
   Future<Result<void>> excluirArquivo(int cearId);

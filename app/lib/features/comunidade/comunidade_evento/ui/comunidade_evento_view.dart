@@ -399,7 +399,7 @@ class _ComunidadeEventoPainelState extends State<ComunidadeEventoPainel> {
         final url = arquivo.url;
         if (url == null) return;
         // imagem em tela cheia no app (com cache); PDF fora dele
-        arquivo.imagem ? FotoView.abrir(context, url, arquivo.nome) : widget.abrirLink(url);
+        arquivo.imagem ? FotoView.abrir(context, url, arquivo.nome, texto: arquivo.texto) : widget.abrirLink(url);
       case EventoArquivoAcao.excluir:
         _confirmar(
           titulo: 'confirmarExclusao',

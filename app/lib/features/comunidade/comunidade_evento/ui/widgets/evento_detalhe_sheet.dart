@@ -112,7 +112,12 @@ class EventoDetalheSheet extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: GestureDetector(
-                onTap: () => FotoView.abrir(context, capa, evento.titulo),
+                onTap: () => FotoView.abrir(
+                  context,
+                  capa,
+                  evento.titulo,
+                  texto: viewModel.arquivosDe(data.ceveId)?.where((a) => a.capa).firstOrNull?.texto,
+                ),
                 child: EventoCard.capaImagem(capa, altura: 180, cancelada: data.cancelada),
               ),
             ),

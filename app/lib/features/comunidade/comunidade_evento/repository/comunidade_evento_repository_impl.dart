@@ -124,6 +124,7 @@ class ComunidadeEventoRepositoryImpl implements ComunidadeEventoRepository {
     required String tipo,
     required Uint8List bytes,
     bool capa = false,
+    String? texto,
   }) async {
     final reserva = await _request(
       ApiCore.comunidadeEventoArquivoEnvio,
@@ -142,7 +143,7 @@ class ComunidadeEventoRepositoryImpl implements ComunidadeEventoRepository {
         return _request(
           ApiCore.comunidadeEventoArquivo,
           Verb.post,
-          body: {'ceveId': ceveId, 'caminho': caminho, 'nome': nome, 'capa': capa},
+          body: {'ceveId': ceveId, 'caminho': caminho, 'nome': nome, 'capa': capa, 'texto': ?texto},
           converter: (value) => value is Map ? EventoArquivoModel.fromJson(Map<String, dynamic>.from(value)) : null,
         );
     }
@@ -153,6 +154,14 @@ class ComunidadeEventoRepositoryImpl implements ComunidadeEventoRepository {
     ApiCore.comunidadeEventoArquivoCapa,
     Verb.put,
     body: {'cearId': cearId, 'capa': capa},
+    converter: _vazio,
+  );
+
+  @override
+  Future<Result<void>> alterarTexto(int cearId, String texto) => _request(
+    ApiCore.comunidadeEventoArquivoTexto,
+    Verb.put,
+    body: {'cearId': cearId, 'texto': texto},
     converter: _vazio,
   );
 

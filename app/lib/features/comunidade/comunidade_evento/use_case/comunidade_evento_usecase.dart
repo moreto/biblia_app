@@ -47,6 +47,9 @@ class ComunidadeEventoUseCase {
   /// Tamanho máximo do nome do arquivo (como na API).
   static const arquivoNomeMax = 200;
 
+  /// Tamanho máximo do texto opcional de uma imagem (como na API).
+  static const imagemTextoMax = 300;
+
   /// Relógio (substituível nos testes).
   final DateTime Function() agora;
 
@@ -81,8 +84,14 @@ class ComunidadeEventoUseCase {
 
   /// Escolhe no aparelho uma imagem ([imagem]) ou um PDF e envia ao evento; `Result.ok(null)` se a pessoa desistiu.
   /// Antes de enviar, confere o tamanho (`arquivoMuitoGrande`) e o tipo pelo conteúdo (`arquivoTipoInvalido`). Com
-  /// [capa], a imagem vira a capa se o evento não tiver uma.
-  Future<Result<EventoArquivoModel?>> adicionarArquivo(int ceveId, {required bool imagem, bool capa = false}) async {
+  /// [capa], a imagem vira a capa se o evento não tiver uma. [pedirTexto] (só imagens) recebe a imagem escolhida e
+  /// devolve o texto opcional dela, ou nulo se a pessoa desistiu do envio.
+  Future<Result<EventoArquivoModel?>> adicionarArquivo(
+    int ceveId, {
+    required bool imagem,
+    bool capa = false,
+    Future<String?> Function(Uint8List bytes)? pedirTexto,
+  }) async {
     final escolhido = await seletorArquivo?.escolher(imagem: imagem);
     if (escolhido == null) return const Result.ok(null);
     if ((escolhido.tamanho ?? 0) > kEventoArquivoMaxBytes) {
@@ -91,6 +100,11 @@ class ComunidadeEventoUseCase {
     final bytes = await escolhido.ler();
     final erro = validarArquivo(bytes, imagem: imagem);
     if (erro != null) return Result.error(HandledException(message: erro));
+    String? texto;
+    if (imagem && pedirTexto != null) {
+      texto = (await pedirTexto(bytes))?.trim();
+      if (texto == null) return const Result.ok(null);
+    }
     final nome = escolhido.nome.trim();
     return comunidadeEventoRepository.enviarArquivo(
       ceveId,
@@ -98,6 +112,7 @@ class ComunidadeEventoUseCase {
       tipo: tipoArquivo(bytes)!,
       bytes: bytes,
       capa: capa && imagem,
+      texto: (texto?.isEmpty ?? true) ? null : texto,
     );
   }
 
@@ -105,6 +120,13 @@ class ComunidadeEventoUseCase {
   Future<Result<void>> definirCapa(EventoArquivoModel arquivo, {required bool capa}) async {
     if (capa && !arquivo.imagem) return Result.error(HandledException(message: 'eventoCapaInvalida'));
     return comunidadeEventoRepository.definirCapa(arquivo.cearId, capa: capa);
+  }
+
+  /// Altera o texto da imagem; vazio remove.
+  Future<Result<void>> alterarTexto(EventoArquivoModel arquivo, String texto) async {
+    final novo = texto.trim();
+    if (novo == (arquivo.texto ?? '')) return const Result.ok(null);
+    return comunidadeEventoRepository.alterarTexto(arquivo.cearId, novo);
   }
 
   Future<Result<void>> excluirArquivo(EventoArquivoModel arquivo) =>
@@ -262,6 +284,7 @@ class ComunidadeEventoUseCase {
     final descricao = [
       if (evento.descricao?.trim().isNotEmpty ?? false) evento.descricao!.trim(),
       if (evento.link?.trim().isNotEmpty ?? false) evento.link!.trim(),
+      kAppAssinatura,
     ].join('\n\n');
     final linhas = [
       'BEGIN:VCALENDAR',
@@ -275,7 +298,7 @@ class ComunidadeEventoUseCase {
       'DTSTART:${instante(data.inicio)}',
       'DTEND:${instante(data.fim ?? data.inicio.add(const Duration(hours: 1)))}',
       'SUMMARY:${escapar(evento.titulo)}',
-      if (descricao.isNotEmpty) 'DESCRIPTION:${escapar(descricao)}',
+      'DESCRIPTION:${escapar(descricao)}',
       if (data.localTexto?.trim().isNotEmpty ?? false) 'LOCATION:${escapar(data.localTexto!.trim())}',
       if (evento.link?.trim().isNotEmpty ?? false) 'URL:${evento.link!.trim()}',
       if (data.cancelada) 'STATUS:CANCELLED',

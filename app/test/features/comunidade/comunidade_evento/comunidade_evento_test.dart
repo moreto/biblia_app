@@ -160,6 +160,8 @@ class _FakeRepository implements ComunidadeEventoRepository {
     EventoArquivoModel(cearId: 9, ceveId: 1, nome: 'Folheto.pdf', tipo: EventoArquivoTipo.pdf, url: 'https://s/f.pdf'),
   ];
   final enviados = <(int, String, String, int, bool)>[];
+  final textosEnviados = <String?>[];
+  final textos = <(int, String)>[];
   final capas = <(int, bool)>[];
   final arquivosExcluidos = <int>[];
   int leiturasArquivos = 0;
@@ -238,14 +240,22 @@ class _FakeRepository implements ComunidadeEventoRepository {
     required String tipo,
     required Uint8List bytes,
     bool capa = false,
+    String? texto,
   }) async {
     enviados.add((ceveId, nome, tipo, bytes.length, capa));
+    textosEnviados.add(texto);
     return Result.ok(EventoArquivoModel(cearId: 10, ceveId: ceveId, nome: nome, tipo: tipo));
   }
 
   @override
   Future<Result<void>> definirCapa(int cearId, {required bool capa}) async {
     capas.add((cearId, capa));
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<void>> alterarTexto(int cearId, String texto) async {
+    textos.add((cearId, texto));
     return const Result.ok(null);
   }
 
@@ -492,6 +502,7 @@ void main() {
       expect(ics, contains('DTSTART:20261220T223000Z'));
       expect(ics, contains('DTEND:20261220T233000Z'), reason: 'sem fim: 1 hora');
       expect(ics, contains(r'DESCRIPTION:Louvor\; palavra\, comunhão'));
+      expect(ics, contains(r'\n\nBíblia Revelata\nhttps://revelata-api.vercel.app/app'));
       expect(ics, contains('LOCATION:Salão'));
       expect(ics, isNot(contains('STATUS:CANCELLED')));
       expect(ics.split('\r\n').first, 'BEGIN:VCALENDAR');
@@ -589,6 +600,27 @@ void main() {
       expect(repository.capas, isEmpty);
     });
 
+    test('texto da imagem: opcional ao enviar, nulo desiste, PDF não pergunta; editar só grava se mudou', () async {
+      final repository = _FakeRepository();
+      final seletor = _FakeSeletor(_FakeSeletor.arquivo('Cartaz.jpg', _jpeg));
+      final useCase = _useCase(repository, null, seletor);
+
+      for (final texto in ['  Traga a família ', '  ', null]) {
+        await useCase.adicionarArquivo(1, imagem: true, pedirTexto: (bytes) async => texto);
+      }
+      expect(repository.textosEnviados, ['Traga a família', null], reason: 'o terceiro desistiu');
+
+      seletor.escolhido = _FakeSeletor.arquivo('Folheto.pdf', _pdf);
+      await useCase.adicionarArquivo(1, imagem: false, pedirTexto: (_) async => fail('PDF não tem texto'));
+      expect(repository.textosEnviados.last, isNull);
+
+      const imagem = EventoArquivoModel(cearId: 5, ceveId: 1, nome: 'x', tipo: EventoArquivoTipo.jpeg, texto: 'Antigo');
+      await useCase.alterarTexto(imagem, ' Antigo ');
+      await useCase.alterarTexto(imagem, 'Novo');
+      await useCase.alterarTexto(imagem, '');
+      expect(repository.textos, [(5, 'Novo'), (5, '')]);
+    });
+
     test('eventos é recurso do plano da comunidade', () {
       expect(kPlanoRecursosComunidade, contains('eventos'));
     });
@@ -652,12 +684,12 @@ void main() {
       expect(viewModel.arquivosDe(1)!.single.nome, 'Folheto.pdf');
       expect(viewModel.arquivosDe(2), isNull);
 
-      await viewModel.adicionarArquivoCommand.execute((ceveId: 1, imagem: true));
+      await viewModel.adicionarArquivoCommand.execute((ceveId: 1, imagem: true, pedirTexto: null));
       expect(repository.enviados.single.$5, isTrue, reason: 'a primeira imagem vira a capa');
       expect((repository.leiturasArquivos, repository.listagens), (2, 2));
 
       seletor.escolhido = null;
-      await viewModel.adicionarArquivoCommand.execute((ceveId: 1, imagem: false));
+      await viewModel.adicionarArquivoCommand.execute((ceveId: 1, imagem: false, pedirTexto: null));
       expect(repository.listagens, 2, reason: 'desistiu: não recarrega');
 
       final arquivo = viewModel.arquivosDe(1)!.single;
@@ -834,15 +866,22 @@ void main() {
             EventoOcorrenciaModel.fromJson({..._json(), 'arquivos': 2, 'capaUrl': 'https://s/capa.jpg'}),
           ],
         )
-        ..arquivosEvento.add(
-          const EventoArquivoModel(
+        ..arquivosEvento = const [
+          EventoArquivoModel(
+            cearId: 9,
+            ceveId: 1,
+            nome: 'Folheto.pdf',
+            tipo: EventoArquivoTipo.pdf,
+            url: 'https://s/f.pdf',
+          ),
+          EventoArquivoModel(
             cearId: 11,
             ceveId: 1,
             nome: 'Cartaz.jpg',
             tipo: EventoArquivoTipo.jpeg,
             url: 'https://s/cartaz.jpg',
           ),
-        );
+        ];
       final links = <String>[];
       await abrir(tester, repository, links: links);
 
@@ -868,6 +907,51 @@ void main() {
       await tester.pump();
       expect(links, ['https://s/f.pdf']);
       expect(find.byType(FotoView), findsNothing);
+    });
+
+    testWidgets('liderança põe texto ao enviar a imagem e edita depois; a legenda aparece', (tester) async {
+      final repository = _FakeRepository()
+        ..arquivosEvento = const [
+          EventoArquivoModel(
+            cearId: 11,
+            ceveId: 1,
+            nome: 'Cartaz.jpg',
+            tipo: EventoArquivoTipo.jpeg,
+            texto: 'Traga a família',
+          ),
+        ];
+      await abrir(tester, repository, seletor: _FakeSeletor(_FakeSeletor.arquivo('Nova.jpg', _jpeg)));
+      await tester.ensureVisible(find.byKey(const Key('eventoAdicionarImagem')));
+      expect(find.text('Traga a família'), findsOneWidget);
+
+      // o detalhe mostra o progresso enquanto o texto é digitado: sem pumpAndSettle
+      Future<void> avanca() async {
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      await tester.tap(find.byKey(const Key('eventoAdicionarImagem')));
+      await avanca();
+      await tester.enterText(find.byKey(const Key('eventoImagemTexto')), 'Entrada franca');
+      await tester.tap(find.text('enviar'));
+      await tester.pumpAndSettle();
+      expect(repository.textosEnviados, ['Entrada franca']);
+
+      await tester.tap(find.byKey(const Key('eventoAdicionarImagem')));
+      await avanca();
+      await tester.tap(find.text('cancelar'));
+      await tester.pumpAndSettle();
+      expect(repository.textosEnviados, hasLength(1), reason: 'cancelar desiste do envio');
+
+      await tester.tap(find.byKey(const ValueKey('eventoArquivoMenu11')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('eventoEditarTexto'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('eventoImagemTexto')), '');
+      await tester.tap(find.text('salvar'));
+      await tester.pumpAndSettle();
+      expect(repository.textos, [(11, '')]);
     });
 
     testWidgets('membro sem arquivos no evento: sem a seção e sem carregar', (tester) async {

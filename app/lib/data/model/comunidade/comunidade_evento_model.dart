@@ -373,6 +373,7 @@ class EventoArquivoModel {
     required this.tipo,
     this.tamanho = 0,
     this.capa = false,
+    this.texto,
     this.url,
   });
 
@@ -389,6 +390,9 @@ class EventoArquivoModel {
   /// É a imagem de capa do evento.
   final bool capa;
 
+  /// Texto opcional da imagem (legenda); nulo sem texto.
+  final String? texto;
+
   /// URL para baixar; nula se o armazenamento não respondeu.
   final String? url;
 
@@ -401,6 +405,10 @@ class EventoArquivoModel {
     tipo: JsonReader.textoOpcional(json, 'cearTipo', 'cear_tipo') ?? '',
     tamanho: JsonReader.inteiroOpcional(json, 'cearTamanho', 'cear_tamanho') ?? 0,
     capa: _booleano(json, 'cearCapa', 'cear_capa'),
+    texto: switch (JsonReader.textoOpcional(json, 'cearTexto', 'cear_texto')?.trim()) {
+      null || '' => null,
+      final texto => texto,
+    },
     url: JsonReader.textoOpcional(json, 'url', 'url'),
   );
 }
