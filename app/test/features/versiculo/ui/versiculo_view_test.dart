@@ -348,6 +348,46 @@ void main() {
       expect(find.text('João 3:16 (ARC)'), findsNothing);
     });
 
+    testWidgets('trocar o idioma do app sorteia outro versículo', (tester) async {
+      final viewModel = criar([Result.ok(_joao), Result.ok(_genesis)]);
+      Future<void> montarEm(Locale locale) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: const [Locale('pt', 'BR'), Locale('en', 'US')],
+            localizationsDelegates: const [_TestLocalizationsDelegate(), ...GlobalMaterialLocalizations.delegates],
+            home: Scaffold(
+              body: SingleChildScrollView(child: VersiculoView(viewModel: viewModel)),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await montarEm(const Locale('pt', 'BR'));
+      expect(find.text('João 3:16 (ARC)'), findsOneWidget);
+      await montarEm(const Locale('pt', 'BR'));
+      expect(find.text('João 3:16 (ARC)'), findsOneWidget);
+
+      await montarEm(const Locale('en', 'US'));
+      expect(find.text('João 3:16 (ARC)'), findsNothing);
+      expect(find.text('Gênesis 1:1 (ARC)'), findsOneWidget);
+    });
+
+    test('idioma trocado durante um sorteio descarta o resultado do idioma anterior', () async {
+      final repository = _FakeVersiculoRepository([Result.ok(_joao), Result.ok(_genesis)]);
+      final viewModel = VersiculoViewmodel(versiculoUseCase: VersiculoUseCase(versiculoRepository: repository));
+      final exibidos = <String>[];
+      viewModel.addListener(() {
+        if (viewModel.versiculo case final v?) exibidos.add(v.versReferencia);
+      });
+
+      await viewModel.idiomaAlterado();
+      await pumpEventQueue();
+      expect(repository.chamadas, 2);
+      expect(exibidos.toSet(), {'Gênesis 1:1 (ARC)'});
+    });
+
     testWidgets('sem o use case da reação (home) não mostra o botão de lido', (tester) async {
       await montar(
         tester,

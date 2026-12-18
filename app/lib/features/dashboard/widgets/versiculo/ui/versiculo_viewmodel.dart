@@ -52,13 +52,34 @@ class VersiculoViewmodel extends ChangeNotifier {
 
   bool get lido => _reacao?.vreaLido ?? false;
 
+  /// Trocas de idioma do app: o resultado de um sorteio pedido antes da última é descartado.
+  int _trocasIdioma = 0;
+
+  /// O idioma do app mudou: tira do card o versículo do idioma anterior e sorteia outro no novo.
+  Future<void> idiomaAlterado() async {
+    _trocasIdioma++;
+    _versiculo = null;
+    _reacao = null;
+    notifyListeners();
+    // Com um sorteio em andamento, é ele que sorteia de novo (ver [_aleatorio]).
+    await aleatorioCommand.execute();
+  }
+
   Future<Result<VersiculoModel>> _aleatorio() async {
     notifyListeners();
 
-    final result = await versiculoUseCase.aleatorio();
+    Result<VersiculoModel> result;
+    int troca;
+    do {
+      troca = _trocasIdioma;
+      result = await versiculoUseCase.aleatorio();
+    } while (troca != _trocasIdioma);
     switch (result) {
       case Ok<VersiculoModel>(value: final versiculo):
-        _reacao = await _minhaReacao(versiculo.versId);
+        final reacao = await _minhaReacao(versiculo.versId);
+        // O idioma mudou enquanto a reação era consultada: sorteia de novo.
+        if (troca != _trocasIdioma) return _aleatorio();
+        _reacao = reacao;
         _versiculo = versiculo;
       case Error<VersiculoModel>(error: final error):
         Log.print(error.toString(), name: kApp, title: 'Erro');

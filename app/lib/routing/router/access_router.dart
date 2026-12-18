@@ -89,7 +89,7 @@ abstract final class AccessRouter {
           versiculoUseCase: VersiculoUseCase(
             versiculoRepository: locator<VersiculoRepository>(instanceName: kSorteioPublico),
             compartilhamento: const CompartilhamentoSistema(),
-            // Versão escolhida na leitura: o card sorteia só nela.
+            // Versão escolhida na leitura: o card sorteia só nela, se for do idioma do app.
             versaoSelecionada: () => locator<AppConfig>().versaoId,
           ),
         );

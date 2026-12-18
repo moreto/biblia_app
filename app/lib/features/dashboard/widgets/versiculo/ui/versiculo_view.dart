@@ -16,6 +16,7 @@ import 'widgets/versiculo_comentario_dialog.dart';
 /// - Carregando sem versículo: indicador de progresso dentro do card.
 /// - Com versículo: referência completa ("João 3:16 (ARC)") como título, texto, testamento e nome da versão, e o botão
 ///   "Outro versículo", que faz um novo sorteio mantendo o versículo atual visível até a resposta.
+/// - O versículo é sempre do idioma do app (a API filtra pelo header `x-idioma`); trocar o idioma sorteia outro.
 /// - Reação de leitura: ícone [iconeLido] (versículo lido) ou [iconeNaoLido] ao lado de "Outro versículo";
 ///   tocar em "marcar" abre [VersiculoComentarioDialog] para um comentário opcional antes de gravar; tocar em
 ///   "desmarcar" grava direto (`/v1/versiculo-reacao`). O comentário gravado aparece no card, com [iconeComentario].
@@ -61,6 +62,23 @@ class _VersiculoViewState extends State<VersiculoView> {
     super.initState();
     widget.viewModel.aleatorioCommand.addListener(_onResult);
     widget.viewModel.lidoCommand.addListener(_onLidoResult);
+  }
+
+  /// Idioma do app no último build; nulo antes do primeiro.
+  String? _idioma;
+
+  /// Trocar o idioma do app sorteia outro versículo, no novo idioma.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final idioma = Localizations.localeOf(context).languageCode;
+    final anterior = _idioma;
+    _idioma = idioma;
+    if (anterior == null || anterior == idioma) return;
+    // Depois do frame: o viewmodel avisa os ouvintes, o que não pode acontecer durante o build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.viewModel.idiomaAlterado();
+    });
   }
 
   @override

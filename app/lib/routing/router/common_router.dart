@@ -83,7 +83,7 @@ abstract final class CommonRouter {
       versiculoUseCase: VersiculoUseCase(
         versiculoRepository: locator<VersiculoRepository>(),
         compartilhamento: const CompartilhamentoSistema(),
-        // Versão escolhida na leitura: o card sorteia só nela.
+        // Versão escolhida na leitura: o card sorteia só nela, se for do idioma do app.
         versaoSelecionada: () => locator<AppConfig>().versaoId,
       ),
       versiculoReacaoUseCase: VersiculoReacaoUseCase(versiculoReacaoRepository: locator<VersiculoReacaoRepository>()),

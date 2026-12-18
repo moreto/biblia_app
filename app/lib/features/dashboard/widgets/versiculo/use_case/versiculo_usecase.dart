@@ -9,7 +9,8 @@ import '../repository/versiculo_repository.dart';
 /// Regras do card "Versículo" da dashboard e da home: sorteio ([aleatorio]) e compartilhamento ([compartilhar], com a
 /// mensagem opcional antes do versículo, como na leitura; só com [compartilhamento]).
 ///
-/// Com uma versão já escolhida na leitura ([versaoSelecionada]), o sorteio é só nela; sem, entre todas.
+/// O sorteio é sempre no idioma do app (a API filtra pelo header `x-idioma`): na versão escolhida na leitura
+/// ([versaoSelecionada]), se ela for desse idioma; senão, entre todas as versões do idioma.
 class VersiculoUseCase {
   VersiculoUseCase({required this.versiculoRepository, this.compartilhamento, int? Function()? versaoSelecionada})
     : _versaoSelecionada = versaoSelecionada ?? (() => null);
