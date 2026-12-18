@@ -1,5 +1,6 @@
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/l10n/app_localizations.dart';
+import 'package:components/components.dart' show FotoView;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/comunidade/comunidade_evento_model.dart';
@@ -110,7 +111,10 @@ class EventoDetalheSheet extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: EventoCard.capaImagem(capa, altura: 180, cancelada: data.cancelada),
+              child: GestureDetector(
+                onTap: () => FotoView.abrir(context, capa, evento.titulo),
+                child: EventoCard.capaImagem(capa, altura: 180, cancelada: data.cancelada),
+              ),
             ),
           ),
         if (data.comuNome != null)

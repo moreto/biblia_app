@@ -1,4 +1,5 @@
 import 'package:app/l10n/app_localizations.dart';
+import 'package:components/components.dart' show FotoRemota;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/comunidade/comunidade_evento_model.dart';
@@ -6,11 +7,11 @@ import '../../use_case/comunidade_evento_usecase.dart';
 import '../comunidade_evento_viewmodel.dart';
 import 'evento_card.dart';
 
-/// Ações de um arquivo que a tela executa (abrir fora do app ou confirmar a exclusão).
+/// Ações de um arquivo que a tela executa (abrir: imagem em tela cheia, PDF fora do app; ou confirmar a exclusão).
 enum EventoArquivoAcao { abrir, excluir }
 
 /// Seção "Arquivos" do detalhe do evento (folhetos de leitura, imagem de divulgação etc.):
-/// - imagens em miniatura (a capa marcada) e PDFs em lista; tocar abre o arquivo fora do app ([onAcao]);
+/// - imagens em miniatura (a capa marcada) e PDFs em lista; tocar abre a imagem em tela cheia ou o PDF fora do app ([onAcao]);
 /// - liderança ([ComunidadeEventoViewmodel.gerencia]): adicionar imagem ou PDF (até [kEventoArquivosMax], de até
 ///   10 MB), tornar uma imagem a capa (ou deixar de ser) e excluir ([onAcao], que confirma).
 ///
@@ -161,11 +162,13 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
                 onTap: url == null ? null : () => widget.onAcao(EventoArquivoAcao.abrir, arquivo),
                 child: url == null
                     ? Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant)
-                    : Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        semanticLabel: arquivo.nome,
-                        errorBuilder: (_, _, _) => Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant),
+                    : Semantics(
+                        image: true,
+                        label: arquivo.nome,
+                        child: FotoRemota(
+                          url: url,
+                          erro: Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant),
+                        ),
                       ),
               ),
             ),

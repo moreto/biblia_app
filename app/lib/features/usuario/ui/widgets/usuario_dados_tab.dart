@@ -1,5 +1,5 @@
 import 'package:app/l10n/app_localizations.dart';
-import 'package:components/components.dart' show ViewBottomActions;
+import 'package:components/components.dart' show FotoRemota, FotoView, ViewBottomActions;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -199,13 +199,11 @@ class UsuarioDadosTab extends StatelessWidget {
                   child: url == null
                       ? iniciais
                       : ClipOval(
-                          child: Image.network(
-                            url,
-                            key: ValueKey(url),
+                          child: FotoRemota(
+                            url: url,
                             width: 64,
                             height: 64,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Center(child: iniciais),
+                            erro: Center(child: iniciais),
                           ),
                         ),
                 ),
@@ -244,9 +242,11 @@ class UsuarioDadosTab extends StatelessWidget {
     );
   }
 
-  /// Opções da foto: tirar com a câmera, escolher (ou trocar) na galeria e, se houver foto, remover.
+  /// Opções da foto: ver em tela cheia (se houver), tirar com a câmera, escolher (ou trocar) na galeria e, se houver foto, remover.
   Future<void> _opcoesFoto(BuildContext context, AppLocalizations strings) async {
-    final possuiFoto = viewModel.detalhe?.possuiFoto ?? false;
+    final detalhe = viewModel.detalhe;
+    final foto = detalhe?.usuaImagem ?? detalhe?.usuaMiniatura;
+    final possuiFoto = foto != null;
     final opcao = await showModalBottomSheet<_OpcaoFoto>(
       context: context,
       showDragHandle: true,
@@ -254,6 +254,12 @@ class UsuarioDadosTab extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (possuiFoto)
+              ListTile(
+                leading: const Icon(Icons.fullscreen),
+                title: Text(strings.translate('verFoto')),
+                onTap: () => Navigator.of(context).pop(_OpcaoFoto.ver),
+              ),
             ListTile(
               leading: UsuarioView.icone(UsuarioView.iconeFoto, Icons.photo_camera_outlined),
               title: Text(strings.translate('tirarFoto')),
@@ -281,6 +287,8 @@ class UsuarioDadosTab extends StatelessWidget {
     switch (opcao) {
       case null:
         return;
+      case _OpcaoFoto.ver:
+        if (foto != null && context.mounted) FotoView.abrir(context, foto, strings.translate('fotoPerfil'));
       case _OpcaoFoto.camera:
         viewModel.fotoCommand.execute(true);
       case _OpcaoFoto.galeria:
@@ -368,4 +376,4 @@ class UsuarioDadosTab extends StatelessWidget {
 }
 
 /// Opções da folha da foto do perfil.
-enum _OpcaoFoto { camera, galeria, remover }
+enum _OpcaoFoto { ver, camera, galeria, remover }

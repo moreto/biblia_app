@@ -1,5 +1,6 @@
 import 'package:app/config/icons_map.dart';
 import 'package:app/l10n/app_localizations.dart';
+import 'package:components/components.dart' show FotoCache;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../data/model/comunidade/comunidade_evento_model.dart';
@@ -152,10 +153,11 @@ class EventoCard extends StatelessWidget {
     );
   }
 
-  /// Imagem de capa do evento (cortada para caber em [altura]); se não carregar, some.
+  /// Imagem de capa do evento (cortada para caber em [altura]), com cache em disco; se não carregar, some.
   static Widget capaImagem(String url, {required double altura, bool cancelada = false}) {
-    final imagem = Image.network(
-      url,
+    // Image, e não FotoRemota: esta reserva a altura mesmo quando a imagem falha.
+    final imagem = Image(
+      image: FotoCache.provider(url),
       key: const Key('eventoCapa'),
       height: altura,
       fit: BoxFit.cover,

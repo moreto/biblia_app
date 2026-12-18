@@ -7,6 +7,7 @@ import 'package:app/features/usuario/ui/usuario_view.dart';
 import 'package:app/features/usuario/ui/usuario_viewmodel.dart';
 import 'package:app/features/usuario/use_case/usuario_usecase.dart';
 import 'package:commons/commons.dart';
+import 'package:components/components.dart' show FotoView;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -421,6 +422,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.imagens.last, isNull);
       expect(find.text('fotoRemovida'), findsOneWidget);
+    });
+
+    testWidgets('foto: "Ver foto" só com foto e abre a imagem grande em tela cheia', (tester) async {
+      await montar(tester, criar());
+      await tester.tap(find.byTooltip('fotoPerfil'));
+      await tester.pumpAndSettle();
+      expect(find.text('verFoto'), findsNothing);
+      Navigator.of(tester.element(find.text('tirarFoto'))).pop();
+      await tester.pumpAndSettle();
+
+      await repository.alterarImagem(_comprimida);
+      await montar(tester, criar());
+      await tester.tap(find.byTooltip('fotoPerfil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('verFoto'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.widget<FotoView>(find.byType(FotoView)).url, 'https://storage/foto.jpg');
     });
 
     testWidgets('foto: tira com a câmera e avisa fotoAtualizada', (tester) async {

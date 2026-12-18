@@ -11,6 +11,7 @@ import 'package:app/features/dashboard/widgets/eventos/ui/proximos_eventos_view.
 import 'package:app/features/dashboard/widgets/eventos/ui/proximos_eventos_viewmodel.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
+import 'package:components/components.dart' show FotoView;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -774,7 +775,12 @@ void main() {
   });
 
   group('ComunidadeEventoView arquivos', () {
-    Future<void> abrir(WidgetTester tester, _FakeRepository repository, {_FakeSeletor? seletor}) async {
+    Future<void> abrir(
+      WidgetTester tester,
+      _FakeRepository repository, {
+      _FakeSeletor? seletor,
+      List<String>? links,
+    }) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -786,7 +792,7 @@ void main() {
               comunidadeEventoUseCase: _useCase(repository, null, seletor),
               comuId: 7,
             ),
-            abrirLink: (_) async {},
+            abrirLink: (url) async => links?.add(url),
           ),
         ),
       );
@@ -817,6 +823,51 @@ void main() {
       await tester.tap(find.text('CONFIRMAR'));
       await tester.pumpAndSettle();
       expect(repository.arquivosExcluidos, [9]);
+    });
+
+    testWidgets('imagem e capa abrem em tela cheia no app; PDF, fora dele', (tester) async {
+      final repository = _FakeRepository()
+        ..lista = EventosComunidadeModel(
+          gerencia: false,
+          participa: true,
+          eventos: [
+            EventoOcorrenciaModel.fromJson({..._json(), 'arquivos': 2, 'capaUrl': 'https://s/capa.jpg'}),
+          ],
+        )
+        ..arquivosEvento.add(
+          const EventoArquivoModel(
+            cearId: 11,
+            ceveId: 1,
+            nome: 'Cartaz.jpg',
+            tipo: EventoArquivoTipo.jpeg,
+            url: 'https://s/cartaz.jpg',
+          ),
+        );
+      final links = <String>[];
+      await abrir(tester, repository, links: links);
+
+      // sem pumpAndSettle: a tela cheia mostra o progresso enquanto a imagem baixa
+      Future<void> abreEFecha(Finder alvo, String url) async {
+        await tester.ensureVisible(alvo);
+        await tester.tap(alvo);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.widget<FotoView>(find.byType(FotoView)).url, url);
+        Navigator.of(tester.element(find.byType(FotoView))).pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(FotoView), findsNothing);
+      }
+
+      await abreEFecha(find.byKey(const ValueKey('eventoArquivo11')), 'https://s/cartaz.jpg');
+      await abreEFecha(find.byKey(const Key('eventoCapa')).last, 'https://s/capa.jpg');
+      expect(links, isEmpty);
+
+      await tester.ensureVisible(find.text('Folheto.pdf'));
+      await tester.tap(find.text('Folheto.pdf'));
+      await tester.pump();
+      expect(links, ['https://s/f.pdf']);
+      expect(find.byType(FotoView), findsNothing);
     });
 
     testWidgets('membro sem arquivos no evento: sem a seção e sem carregar', (tester) async {

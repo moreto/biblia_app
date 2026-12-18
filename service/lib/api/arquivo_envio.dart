@@ -23,7 +23,13 @@ class ArquivoEnvio {
         url,
         data: Stream.fromIterable([bytes]),
         options: Options(
-          headers: {Headers.contentTypeHeader: tipo, Headers.contentLengthHeader: bytes.length, 'x-upsert': 'false'},
+          headers: {
+            Headers.contentTypeHeader: tipo,
+            Headers.contentLengthHeader: bytes.length,
+            // O arquivo nunca muda (um novo vai para outro caminho): o cache do app não precisa baixar de novo.
+            'cache-control': 'max-age=31536000',
+            'x-upsert': 'false',
+          },
           sendTimeout: timeout,
           receiveTimeout: timeout,
         ),

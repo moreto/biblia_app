@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.14.0
+  cached_network_image: ^4.0.7
 
   commons:
     path: ../commons
