@@ -48,6 +48,15 @@ void main() {
       expect(item.lageLembrete, 4);
       expect(item.lageFimRepete, isNull);
     });
+
+    test('a hora marcada não muda ao ler e gravar de novo, com ou sem Z na resposta', () {
+      for (final recebida in ['2026-11-20T19:30:00', '2026-11-20T19:30:00.000Z']) {
+        final item = LeituraAgendaModel.fromJson({'lageId': 1, 'leitId': 2, 'lageDataHora': recebida});
+        expect(item.lageDataHora, DateTime(2026, 11, 20, 19, 30), reason: recebida);
+        expect(item.lageDataHora!.isUtc, isFalse);
+        expect(item.toJson()['lageDataHora'], '2026-11-20T19:30:00');
+      }
+    });
   });
 
   group('GrupoLeituraAgendaUseCase', () {

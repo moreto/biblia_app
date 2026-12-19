@@ -33,12 +33,16 @@ class LeituraAgendaModel {
 
   static final _formatoDataHora = DateFormat("yyyy-MM-dd'T'HH:mm:ss");
 
+  /// A hora marcada não tem fuso: mesmo que a API a devolva com `Z`, valem os números recebidos, sem conversão.
+  static DateTime? _horaMarcada(DateTime? data) =>
+      data == null ? null : DateTime(data.year, data.month, data.day, data.hour, data.minute, data.second);
+
   factory LeituraAgendaModel.fromJson(Map<String, dynamic> json) => LeituraAgendaModel(
     lageId: JsonReader.inteiroOpcional(json, 'lageId', 'lage_id'),
     leitId: JsonReader.inteiro(json, 'leitId', 'leit_id'),
     lageTitulo: JsonReader.textoOpcional(json, 'lageTitulo', 'lage_titulo'),
     lageTexto: JsonReader.textoOpcional(json, 'lageTexto', 'lage_texto'),
-    lageDataHora: JsonReader.data(json, 'lageDataHora', 'lage_data_hora')?.toLocal(),
+    lageDataHora: _horaMarcada(JsonReader.data(json, 'lageDataHora', 'lage_data_hora')),
     lageHoraAtividade: JsonReader.textoOpcional(json, 'lageHoraAtividade', 'lage_hora_atividade'),
     lageRepete: JsonReader.inteiroOpcional(json, 'lageRepete', 'lage_repete'),
     lageFimRepete: JsonReader.inteiroOpcional(json, 'lageFimRepete', 'lage_fim_repete'),
