@@ -4,7 +4,9 @@ import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart' show FotoRemota;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../config/aviso_plano.dart';
 import '../../../../../data/model/comunidade/comunidade_evento_model.dart';
+import '../../../../../data/model/plano/plano_model.dart';
 import '../../use_case/comunidade_evento_usecase.dart';
 import '../comunidade_evento_viewmodel.dart';
 import 'evento_card.dart';
@@ -15,8 +17,9 @@ enum EventoArquivoAcao { abrir, excluir }
 
 /// Seção "Arquivos" do detalhe do evento (folhetos de leitura, imagem de divulgação etc.):
 /// - imagens em miniatura (a capa marcada) e PDFs em lista; tocar abre a imagem em tela cheia ou o PDF fora do app ([onAcao]);
-/// - liderança ([ComunidadeEventoViewmodel.gerencia]): adicionar imagem ou PDF (até [kEventoArquivosMax], de até
-///   10 MB), pôr um texto opcional na imagem ([EventoImagemTextoSheet], ao enviar ou depois), tornar uma imagem a capa (ou deixar de ser) e excluir ([onAcao], que confirma).
+/// - liderança ([ComunidadeEventoViewmodel.gerencia]): adicionar imagem ou PDF (até o limite de arquivos por evento
+///   do plano da comunidade, [ComunidadeEventoViewmodel.arquivosLimite]; de até 10 MB; no limite, os botões abrem o
+///   aviso do plano, [AvisoPlano]), pôr um texto opcional na imagem ([EventoImagemTextoSheet], ao enviar ou depois), tornar uma imagem a capa (ou deixar de ser) e excluir ([onAcao], que confirma).
 ///
 /// Carrega os arquivos ao abrir, se o evento tiver algum ou se o usuário gerencia; sem arquivos e sem gerência, a
 /// seção não aparece.
@@ -71,7 +74,8 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
     final pdfs = [...?arquivos?.where((a) => !a.imagem)];
     final gerencia = _vm.gerencia;
     final ocupado = _vm.gravandoArquivo;
-    final cheio = (arquivos?.length ?? 0) >= kEventoArquivosMax;
+    final limite = _vm.arquivosLimite;
+    final cheio = _vm.arquivosNoLimite(arquivos?.length ?? 0);
 
     return Column(
       key: const Key('eventoArquivos'),
@@ -80,7 +84,7 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
         const Divider(height: 24),
         Text(
           gerencia && arquivos != null
-              ? '${strings.translate('eventoArquivos')} (${arquivos.length}/$kEventoArquivosMax)'
+              ? '${strings.translate('eventoArquivos')} (${arquivos.length}${limite == null ? '' : '/$limite'})'
               : strings.translate('eventoArquivos'),
           style: theme.textTheme.titleSmall,
         ),
@@ -119,8 +123,10 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
                 key: const Key('eventoAdicionarImagem'),
                 avatar: EventoCard.icone(EventoArquivosSecao.iconeImagem, Icons.add_photo_alternate_outlined, size: 18),
                 label: Text(strings.translate('eventoAdicionarImagem')),
-                onPressed: ocupado || cheio
+                onPressed: ocupado
                     ? null
+                    : cheio
+                    ? _avisoLimite
                     : () =>
                           _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: true, pedirTexto: _pedirTexto)),
               ),
@@ -128,8 +134,10 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
                 key: const Key('eventoAdicionarPdf'),
                 avatar: EventoCard.icone(EventoArquivosSecao.iconePdf, Icons.picture_as_pdf_outlined, size: 18),
                 label: Text(strings.translate('eventoAdicionarPdf')),
-                onPressed: ocupado || cheio
+                onPressed: ocupado
                     ? null
+                    : cheio
+                    ? _avisoLimite
                     : () => _vm.adicionarArquivoCommand.execute((ceveId: ceveId, imagem: false, pedirTexto: null)),
               ),
             ],
@@ -137,7 +145,7 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              strings.translate(cheio ? 'eventoArquivosMaximo' : 'eventoArquivosDica'),
+              strings.translate(cheio ? 'eventoArquivosLimitePlano' : 'eventoArquivosDica'),
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
@@ -146,6 +154,12 @@ class _EventoArquivosSecaoState extends State<EventoArquivosSecao> {
       ],
     );
   }
+
+  /// No limite de arquivos do plano: o aviso, com "Ver planos" (o plano da comunidade).
+  void _avisoLimite() => AvisoPlano.mostrar(context, (
+    recurso: kPlanoRecursoArquivosEvento,
+    limite: _vm.arquivosLimite,
+  ), comuId: _vm.comuId);
 
   /// Pergunta o texto opcional da imagem escolhida; nulo cancela o envio.
   Future<String?> _pedirTexto(Uint8List bytes) async =>

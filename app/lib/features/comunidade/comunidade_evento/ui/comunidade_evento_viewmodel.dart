@@ -129,6 +129,12 @@ class ComunidadeEventoViewmodel extends ChangeNotifier {
   /// A tela pode adicionar arquivos (há seletor no aparelho).
   bool get podeAdicionarArquivo => comunidadeEventoUseCase.seletorArquivo != null;
 
+  /// Arquivos por evento no plano da comunidade: nulo = sem limite, 0 = indisponível.
+  int? get arquivosLimite => _dados?.arquivosLimite;
+
+  /// O evento com [quantidade] arquivos chegou ao limite do plano.
+  bool arquivosNoLimite(int quantidade) => ComunidadeEventoUseCase.arquivosNoLimite(quantidade, arquivosLimite);
+
   /// Opções do formulário, carregadas uma vez ([opcoesCommand]).
   EventoFormOpcoes? get opcoesFormulario => _opcoesFormulario;
 

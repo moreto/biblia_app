@@ -164,6 +164,7 @@ class _FakeRepository implements ComunidadeEventoRepository {
     EventoArquivoModel(cearId: 9, ceveId: 1, nome: 'Folheto.pdf', tipo: EventoArquivoTipo.pdf, url: 'https://s/f.pdf'),
   ];
   final enviados = <(int, String, String, int, bool)>[];
+  Object? erroEnvio;
   final textosEnviados = <String?>[];
   final textos = <(int, String)>[];
   final capas = <(int, bool)>[];
@@ -246,6 +247,7 @@ class _FakeRepository implements ComunidadeEventoRepository {
     bool capa = false,
     String? texto,
   }) async {
+    if (erroEnvio case final erro?) return Result.error(erro is Exception ? erro : Exception('$erro'));
     enviados.add((ceveId, nome, tipo, bytes.length, capa));
     textosEnviados.add(texto);
     return Result.ok(EventoArquivoModel(cearId: 10, ceveId: ceveId, nome: nome, tipo: tipo));
@@ -438,6 +440,8 @@ void main() {
         'eventos': [_json(), 'inválido'],
       });
       expect((agenda.gerencia, agenda.participa, agenda.eventos.length), (false, true, 1));
+      expect(agenda.arquivosLimite, isNull, reason: 'sem o campo: sem limite');
+      expect(EventosComunidadeModel.fromJson({'gerencia': true, 'arquivosLimite': 3}).arquivosLimite, 3);
       expect(const EventoPresencaModel(usuaId: 4, usuario: 'beto').exibicao, 'beto');
       expect(
         EventoPresencaModel.fromJson({'usuaId': 3, 'udetNome': 'Ana', 'ceprCheckin': '2026-12-20T22:00:00Z'}).presente,
@@ -654,8 +658,15 @@ void main() {
       expect(repository.textos, [(5, 'Novo'), (5, '')]);
     });
 
-    test('eventos é recurso do plano da comunidade', () {
-      expect(kPlanoRecursosComunidade, contains('eventos'));
+    test('eventos e arquivos por evento são recursos do plano da comunidade', () {
+      expect(kPlanoRecursosComunidade, containsAll(['eventos', kPlanoRecursoArquivosEvento]));
+    });
+
+    test('limite de arquivos por evento do plano: nulo é sem limite; 0, indisponível', () {
+      expect(ComunidadeEventoUseCase.arquivosNoLimite(2, 3), isFalse);
+      expect(ComunidadeEventoUseCase.arquivosNoLimite(3, 3), isTrue);
+      expect(ComunidadeEventoUseCase.arquivosNoLimite(0, 0), isTrue);
+      expect(ComunidadeEventoUseCase.arquivosNoLimite(50, null), isFalse);
     });
   });
 
@@ -929,7 +940,7 @@ void main() {
       await abrir(tester, repository, seletor: _FakeSeletor(_FakeSeletor.arquivo('Roteiro.pdf', _pdf)));
 
       await tester.ensureVisible(find.byKey(const Key('eventoArquivos')));
-      expect(find.text('eventoArquivos (1/$kEventoArquivosMax)'), findsOneWidget);
+      expect(find.text('eventoArquivos (1)'), findsOneWidget, reason: 'plano sem limite de arquivos');
       expect(find.text('Folheto.pdf'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('eventoAdicionarPdf')));
@@ -946,6 +957,40 @@ void main() {
       await tester.tap(find.text('CONFIRMAR'));
       await tester.pumpAndSettle();
       expect(repository.arquivosExcluidos, [9]);
+    });
+
+    testWidgets('no limite do plano, adicionar abre o aviso do plano sem enviar', (tester) async {
+      final repository = _FakeRepository()
+        ..lista = EventosComunidadeModel(gerencia: true, participa: true, arquivosLimite: 1, eventos: [_data()]);
+      await abrir(tester, repository, seletor: _FakeSeletor(_FakeSeletor.arquivo('Roteiro.pdf', _pdf)));
+
+      await tester.ensureVisible(find.byKey(const Key('eventoArquivos')));
+      expect(find.text('eventoArquivos (1/1)'), findsOneWidget);
+      expect(find.text('eventoArquivosLimitePlano'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('eventoAdicionarPdf')));
+      await tester.tap(find.byKey(const Key('eventoAdicionarPdf')));
+      await tester.pumpAndSettle();
+      expect(repository.enviados, isEmpty);
+      expect(find.text('planoLimite'), findsOneWidget);
+      expect(find.text('planoLimiteComunidadeDescricao\n\nplanoRecursoArquivosEvento: 1'), findsOneWidget);
+    });
+
+    testWidgets('403 planoLimite da API no envio abre o aviso do plano', (tester) async {
+      final repository = _FakeRepository()
+        ..lista = EventosComunidadeModel(gerencia: true, participa: true, arquivosLimite: 3, eventos: [_data()])
+        ..erroEnvio = HttpServiceException(
+          message: kPlanoLimite,
+          code: 403,
+          debugMessage: {'recurso': kPlanoRecursoArquivosEvento, 'limite': 3},
+        );
+      await abrir(tester, repository, seletor: _FakeSeletor(_FakeSeletor.arquivo('Roteiro.pdf', _pdf)));
+
+      await tester.ensureVisible(find.byKey(const Key('eventoAdicionarPdf')));
+      expect(find.text('eventoArquivos (1/3)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('eventoAdicionarPdf')));
+      await tester.pumpAndSettle();
+      expect(find.text('planoLimiteComunidadeDescricao\n\nplanoRecursoArquivosEvento: 3'), findsOneWidget);
     });
 
     testWidgets('imagem e capa abrem em tela cheia no app; PDF, fora dele', (tester) async {

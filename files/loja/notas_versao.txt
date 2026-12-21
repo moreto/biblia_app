@@ -1,7 +1,9 @@
 <pt-BR>
 Novidades desta versão:
 • Eventos da comunidade: agenda, confirmação de presença e lembretes
-• Envie folhetos em PDF e imagens nos eventos, com capa e texto
+• PDF e imagens nos eventos, com capa e texto
+• Eventos diários, nos dias da semana escolhidos
+• Imagens na comunidade, com capa
 • Próximos eventos na Dashboard
 • Foto no seu perfil: use a câmera ou a galeria
 • Veja as imagens em tela cheia, com zoom
@@ -13,6 +15,8 @@ Novidades desta versão:
 What's new:
 • Community events: calendar, RSVP and reminders
 • Add PDF leaflets and images to events, with a cover and text
+• Daily events, on the days you choose
+• Community images, with a cover
 • Upcoming events on the Dashboard
 • Profile photo: use your camera or gallery
 • View images in full screen, with zoom
@@ -22,15 +26,14 @@ What's new:
 </en-US>
 <es-ES>
 Novedades de esta versión:
-• Eventos de la comunidad: agenda, confirmación de asistencia y recordatorios
-• Añada folletos en PDF e imágenes a los eventos, con portada y texto
+• Eventos de la comunidad: agenda, asistencia y recordatorios
+• Folletos en PDF e imágenes en los eventos, con portada y texto
+• Eventos diarios, en los días elegidos
+• Imágenes en la comunidad, con portada
 • Próximos eventos en el panel
 • Foto de perfil: use la cámara o la galería
-• Vea las imágenes en pantalla completa, con zoom
+• Imágenes en pantalla completa, con zoom
 • El versículo de la tarjeta, siempre en su idioma
-• Comparta con el enlace para instalar la app
+• Comparta el enlace para instalar la app
 • Imágenes más rápidas, ajustes visuales y correcciones
 </es-ES>
-
-
-https://play.google.com/apps/internaltest/4701552580567960857

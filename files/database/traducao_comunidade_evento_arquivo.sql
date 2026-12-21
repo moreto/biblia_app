@@ -1,6 +1,7 @@
 -- Traduções dos arquivos dos eventos da comunidade (seção "Arquivos" do detalhe do evento: folhetos em PDF, imagens
 -- e a capa) e das mensagens da API de arquivos (/v1/comunidade-evento-arquivo). Rode depois de
--- traducao_comunidade_evento.sql. Idempotente: só insere chaves inexistentes.
+-- traducao_comunidade_evento.sql. Idempotente: só insere chaves inexistentes (eventoArquivosMaximo ficou sem uso: o
+-- limite de arquivos por evento passou a vir do plano da comunidade, com eventoArquivosLimitePlano).
 -- Chaves já existentes reutilizadas: confirmar, cancelar, confirmarExclusao, registroSalvo, registroExcluido.
 BEGIN;
 
@@ -22,6 +23,11 @@ FROM (VALUES
   ('eventoRemoverCapa', 'Deixar de ser a capa', 'Quitar de la portada', 'Remove as cover'),
   ('eventoExcluirArquivo', 'Excluir arquivo', 'Eliminar archivo', 'Delete file'),
   ('eventoArquivoEnviado', 'Arquivo enviado', 'Archivo enviado', 'File uploaded'),
+  -- Limite de arquivos por evento do plano da comunidade (recurso arquivosEvento)
+  ('eventoArquivosLimitePlano', 'O evento chegou ao limite de arquivos do plano da comunidade. Exclua um ou veja os planos.',
+   'El evento alcanzó el límite de archivos del plan de la comunidad. Elimine uno o vea los planes.',
+   'The event has reached the community plan''s file limit. Delete one or see the plans.'),
+  ('planoRecursoArquivosEvento', 'Arquivos por evento', 'Archivos por evento', 'Files per event'),
   -- Texto opcional das imagens
   ('eventoImagemTexto', 'Texto da imagem', 'Texto de la imagen', 'Image text'),
   ('eventoImagemTextoOpcional', 'Texto da imagem (opcional)', 'Texto de la imagen (opcional)', 'Image text (optional)'),
