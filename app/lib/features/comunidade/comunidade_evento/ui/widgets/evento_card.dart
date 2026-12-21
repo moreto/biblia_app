@@ -32,6 +32,18 @@ class EventoCard extends StatelessWidget {
     _ => 'eventoNaoVou',
   };
 
+  /// Texto da repetição de um evento recorrente: os dias, se o evento diário só acontece em alguns ("Seg, Qua").
+  static String textoRecorrencia(AppLocalizations strings, ComunidadeEventoModel evento) {
+    final dias = evento.diasSemana;
+    if (evento.recorrencia == EventoRecorrencia.diaria && dias != null) {
+      return [for (final dia in dias) strings.translate(rotuloDiaSemana(dia))].join(', ');
+    }
+    return strings.translate('eventoRecorrencia${_capital(evento.recorrencia ?? '')}');
+  }
+
+  /// Chave de tradução do dia da semana abreviado (1 = segunda a 7 = domingo).
+  static String rotuloDiaSemana(int dia) => 'diaSemanaAbrev$dia';
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
@@ -55,7 +67,7 @@ class EventoCard extends StatelessWidget {
       if (data.evento.recorrente)
         _marca(
           context,
-          strings.translate('eventoRecorrencia${_capital(data.evento.recorrencia!)}'),
+          textoRecorrencia(strings, data.evento),
           scheme.surfaceContainerHighest,
           scheme.onSurfaceVariant,
         ),

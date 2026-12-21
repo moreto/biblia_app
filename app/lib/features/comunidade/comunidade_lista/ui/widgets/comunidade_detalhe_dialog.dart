@@ -14,6 +14,8 @@ import '../../../../moderacao/denuncia/ui/denuncia_sheet.dart';
 import '../../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../../comunidade/ui/comunidade_view.dart';
 import '../../../comunidade_evento/ui/comunidade_evento_view.dart';
+import '../../../comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
+import '../../../comunidade_imagem/ui/widgets/comunidade_imagens_secao.dart';
 import '../../../comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import '../../use_case/comunidade_lista_usecase.dart';
 import '../comunidade_lista_viewmodel.dart';
@@ -45,16 +47,29 @@ import 'solicitar_entrada_sheet.dart';
 ///   aprova). O erro do pedido (inclusive da moderação) aparece no próprio sheet, que continua aberto; pedido enviado
 ///   e desistência mostram SnackBar.
 /// - "Eventos" (abaixo da participação) fecha o detalhe e abre a agenda da comunidade ([ComunidadeEventoView]).
+/// - Imagens ([ComunidadeImagensSecao], com [criarImagens]): a galeria; o criador e a liderança adicionam e alteram,
+///   e [onImagensAlteradas] avisa a lista (a capa do card pode ter mudado).
 /// - Com [denunciaViewModel], a ação "Denunciar" ([DenunciaSheet]) ao lado de "Fechar" denuncia o nome da comunidade.
 ///
 /// Ícones (em `IconsMap.mdiIcons`): [iconeMembros], [iconeEndereco], [iconeContato], [iconeLideranca], o
 /// `ContatoCampo.icone` de cada contato, [MensagemLiderancaSheet.icone] e [DenunciaSheet.icone].
 class ComunidadeDetalheDialog extends StatefulWidget {
-  const ComunidadeDetalheDialog({super.key, required this.viewModel, required this.comunidade, this.denunciaViewModel});
+  const ComunidadeDetalheDialog({
+    super.key,
+    required this.viewModel,
+    required this.comunidade,
+    this.denunciaViewModel,
+    this.criarImagens,
+    this.onImagensAlteradas,
+  });
 
   final ComunidadeListaViewmodel viewModel;
   final ComunidadeLocalModel comunidade;
   final DenunciaViewmodel? denunciaViewModel;
+
+  /// Imagens da comunidade; nulo esconde a seção.
+  final CriarComunidadeImagens? criarImagens;
+  final VoidCallback? onImagensAlteradas;
 
   static const iconeMembros = 'account-multiple-outline';
   static const iconeEndereco = 'map-marker-outline';
@@ -71,6 +86,8 @@ class ComunidadeDetalheDialog extends StatefulWidget {
     required ComunidadeListaViewmodel viewModel,
     required ComunidadeLocalModel comunidade,
     DenunciaViewmodel? denunciaViewModel,
+    CriarComunidadeImagens? criarImagens,
+    VoidCallback? onImagensAlteradas,
   }) => DialogSheet.show<void>(
     context,
     cabecalho: _Cabecalho(viewModel: viewModel, comunidade: comunidade),
@@ -78,6 +95,8 @@ class ComunidadeDetalheDialog extends StatefulWidget {
       viewModel: viewModel,
       comunidade: comunidade,
       denunciaViewModel: denunciaViewModel,
+      criarImagens: criarImagens,
+      onImagensAlteradas: onImagensAlteradas,
     ),
   );
 
@@ -332,6 +351,8 @@ class _ComunidadeDetalheDialogState extends State<ComunidadeDetalheDialog> {
             _membros(context, strings, detalhe.membrosAtivos),
             _participacao(context, strings),
             _eventos(context, strings),
+            if (widget.criarImagens case final criar?)
+              ComunidadeImagensSecao(comuId: comunidade.comuId, criar: criar, onAlterada: widget.onImagensAlteradas),
             _secao(
               context,
               strings,

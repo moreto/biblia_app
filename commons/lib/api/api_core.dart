@@ -71,6 +71,11 @@ enum ApiCore {
   comunidadeEventoArquivoEnvio('/v1/comunidade-evento-arquivo/envio', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeEventoArquivoCapa('/v1/comunidade-evento-arquivo/capa', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeEventoArquivoTexto('/v1/comunidade-evento-arquivo/texto', kDesHost, kPrdHost, HeaderType.loggedArea),
+  // Imagens da comunidade: lista (`/:comuId`), confirmação e exclusão (`/:cimaId`); envio, capa e texto.
+  comunidadeImagem('/v1/comunidade-imagem', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeImagemEnvio('/v1/comunidade-imagem/envio', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeImagemCapa('/v1/comunidade-imagem/capa', kDesHost, kPrdHost, HeaderType.loggedArea),
+  comunidadeImagemTexto('/v1/comunidade-imagem/texto', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeTipo('/v1/comunidade-tipo', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuario('/v1/comunidade/usuario', kDesHost, kPrdHost, HeaderType.loggedArea),
   comunidadeUsuarioVinculo('/v1/comunidade-usuario', kDesHost, kPrdHost, HeaderType.loggedArea),

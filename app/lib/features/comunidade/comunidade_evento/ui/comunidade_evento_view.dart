@@ -21,6 +21,7 @@ import 'widgets/evento_presenca_sheet.dart';
 ///
 /// - Resumo (membros): datas realizadas, próximas e check-ins.
 /// - Próximas datas (da mais perto) e, recolhidas, as passadas (30 dias). Tocar abre o detalhe ([EventoDetalheSheet]).
+///   De um evento diário, só a próxima data fica à mostra; as seguintes ficam recolhidas em "Outras datas".
 /// - Quem gerencia (criador e liderança) tem "Novo evento" na pílula inferior ([EventoFormDialog]) e as ações da
 ///   liderança no detalhe. O limite de eventos ativos do plano da comunidade abre o aviso ([AvisoPlano]).
 /// - Primeiro carregamento: progresso; erro com "Tentar novamente". Depois, a lista é mantida e o erro de uma
@@ -481,8 +482,19 @@ class _ComunidadeEventoPainelState extends State<ComunidadeEventoPainel> {
                 ],
               ),
             ),
-          for (final data in proximas)
+          for (final (:data, :demais) in ComunidadeEventoUseCase.agrupar(proximas)) ...[
             EventoCard(key: ValueKey('evento${data.chave}'), data: data, onTap: () => _abrir(data)),
+            if (demais.isNotEmpty)
+              ExpansionTile(
+                key: ValueKey('eventoDemais${data.ceveId}'),
+                title: Text('${strings.translate('eventoOutrasDatas')} (${demais.length})'),
+                subtitle: Text(data.evento.titulo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                children: [
+                  for (final outra in demais)
+                    EventoCard(key: ValueKey('evento${outra.chave}'), data: outra, onTap: () => _abrir(outra)),
+                ],
+              ),
+          ],
           if (passadas.isNotEmpty)
             ExpansionTile(
               key: const Key('eventosPassados'),

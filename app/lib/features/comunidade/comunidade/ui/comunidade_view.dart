@@ -29,6 +29,8 @@ import '../../../../routing/routes.dart';
 import '../../comunidade_evento/ui/comunidade_evento_aba_viewmodel.dart';
 import '../../comunidade_evento/ui/comunidade_evento_view.dart';
 import '../../comunidade_evento/ui/widgets/comunidade_eventos_tab.dart';
+import '../../comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
+import '../../comunidade_imagem/ui/widgets/comunidade_imagens_secao.dart';
 import '../use_case/comunidade_usecase.dart';
 import 'comunidade_viewmodel.dart';
 import 'widgets/comunidade_form_dialog.dart';
@@ -78,6 +80,7 @@ class ComunidadeView extends StatefulWidget {
     required this.humanogramaViewModel,
     required this.usuarioViewModel,
     this.eventoAbaViewModel,
+    this.criarImagens,
   });
 
   final ComunidadeViewmodel viewModel;
@@ -96,6 +99,9 @@ class ComunidadeView extends StatefulWidget {
 
   /// Aba "Eventos" (agenda da comunidade escolhida); nula esconde a aba.
   final ComunidadeEventoAbaViewmodel? eventoAbaViewModel;
+
+  /// "Imagens" no menu da comunidade ([ComunidadeImagensSecao]); nulo esconde o item.
+  final CriarComunidadeImagens? criarImagens;
 
   /// Ícone de cada comunidade e da lista vazia.
   static const iconeComunidade = 'church';
@@ -360,6 +366,14 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
     }
     eventos.selecionar(comuId, comunidade.comuNome);
     _tabs.animateTo(_abas.indexOf(ComunidadeAba.eventos));
+  }
+
+  /// Imagens da comunidade, pelo menu dela em "Minhas comunidades".
+  void _verImagens(ComunidadeModel comunidade) {
+    final comuId = comunidade.comuId;
+    final criar = widget.criarImagens;
+    if (comuId == null || criar == null) return;
+    ComunidadeImagensSecao.show(context, comuId: comuId, comuNome: comunidade.comuNome, criar: criar);
   }
 
   void _mostrarErro(String mensagem) {
@@ -644,6 +658,7 @@ class _ComunidadeViewState extends State<ComunidadeView> with SingleTickerProvid
       onUsuarios: _verUsuarios,
       onPlano: _verPlano,
       onEventos: _verEventos,
+      onImagens: widget.criarImagens == null ? null : _verImagens,
     ),
     ComunidadeAba.enderecos => ComunidadeEnderecoView(
       viewModel: _enderecoVm,

@@ -24,6 +24,7 @@ class ComunidadeLocalModel {
     this.paisId,
     this.paisIso2,
     this.paisNome,
+    this.capaUrl,
   });
 
   final int comuId;
@@ -56,6 +57,9 @@ class ComunidadeLocalModel {
   final String? paisIso2;
   final String? paisNome;
 
+  /// URL da imagem de capa; nula sem capa.
+  final String? capaUrl;
+
   factory ComunidadeLocalModel.fromJson(Map<String, dynamic> json) => ComunidadeLocalModel(
     comuId: JsonReader.inteiro(json, 'comuId', 'comu_id'),
     comuNome: JsonReader.texto(json, 'comuNome', 'comu_nome'),
@@ -76,5 +80,6 @@ class ComunidadeLocalModel {
     paisId: JsonReader.inteiroOpcional(json, 'paisId', 'pais_id'),
     paisIso2: JsonReader.textoOpcional(json, 'paisIso2', 'pais_iso2'),
     paisNome: JsonReader.textoOpcional(json, 'paisNome', 'pais_nome'),
+    capaUrl: JsonReader.textoOpcional(json, 'capaUrl', 'capa_url'),
   );
 }

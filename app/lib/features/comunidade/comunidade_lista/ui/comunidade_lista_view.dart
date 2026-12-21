@@ -8,6 +8,7 @@ import '../../../../data/model/comunidade/comunidade_local_model.dart';
 import '../../comunidade/ui/comunidade_view.dart';
 import '../../comunidade_endereco/ui/comunidade_endereco_view.dart';
 import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
+import '../../comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
 import 'comunidade_lista_viewmodel.dart';
 import 'widgets/comunidade_card.dart';
 import 'widgets/comunidade_detalhe_dialog.dart';
@@ -27,12 +28,15 @@ import 'widgets/comunidade_detalhe_dialog.dart';
 /// Ícones (em [IconsMap.mdiIcons]): [iconeEncontrar], [iconeEndereco] e o ícone de cada tipo, além de
 /// `ComunidadeView.iconeAtualizar`.
 class ComunidadeListaView extends StatefulWidget {
-  const ComunidadeListaView({super.key, required this.viewModel, this.denunciaViewModel});
+  const ComunidadeListaView({super.key, required this.viewModel, this.denunciaViewModel, this.criarImagens});
 
   final ComunidadeListaViewmodel viewModel;
 
   /// Denúncia do nome da comunidade (no detalhe); nula esconde a ação.
   final DenunciaViewmodel? denunciaViewModel;
+
+  /// Imagens da comunidade (no detalhe); nulo esconde a seção.
+  final CriarComunidadeImagens? criarImagens;
 
   /// Ícone da tela (menu) e da mensagem inicial.
   static const iconeEncontrar = 'map-search-outline';
@@ -252,6 +256,8 @@ class _ComunidadeListaViewState extends State<ComunidadeListaView> {
       viewModel: _vm,
       comunidade: comunidade,
       denunciaViewModel: widget.denunciaViewModel,
+      criarImagens: widget.criarImagens,
+      onImagensAlteradas: _vm.buscarCommand.execute,
     ),
   );
 }

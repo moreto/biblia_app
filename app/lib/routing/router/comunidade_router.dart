@@ -35,6 +35,9 @@ import '../../features/comunidade/comunidade_evento/ui/comunidade_evento_aba_vie
 import '../../features/comunidade/comunidade_evento/ui/comunidade_evento_view.dart';
 import '../../features/comunidade/comunidade_evento/ui/comunidade_evento_viewmodel.dart';
 import '../../features/comunidade/comunidade_evento/use_case/comunidade_evento_usecase.dart';
+import '../../features/comunidade/comunidade_imagem/repository/comunidade_imagem_repository.dart';
+import '../../features/comunidade/comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
+import '../../features/comunidade/comunidade_imagem/use_case/comunidade_imagem_usecase.dart';
 import '../routes.dart';
 import 'moderacao_router.dart';
 import 'plano_router.dart';
@@ -91,6 +94,7 @@ class ComunidadeRouter {
           contatoViewModel: contatoViewModel,
           humanogramaViewModel: humanogramaViewModel,
           usuarioViewModel: usuarioViewModel,
+          criarImagens: imagens,
         );
       },
     ),
@@ -103,6 +107,7 @@ class ComunidadeRouter {
           ),
         ),
         denunciaViewModel: ModeracaoRouter.denuncia(),
+        criarImagens: imagens,
       ),
     ),
     GoRoute(
@@ -121,6 +126,7 @@ class ComunidadeRouter {
           ),
         ),
         denunciaViewModel: ModeracaoRouter.denuncia(),
+        criarImagens: imagens,
       ),
     ),
     GoRoute(
@@ -142,6 +148,15 @@ class ComunidadeRouter {
       },
     ),
   };
+
+  /// Estado das imagens de uma comunidade (detalhe e menu de "Minhas comunidades").
+  static ComunidadeImagemViewmodel imagens(int comuId) => ComunidadeImagemViewmodel(
+    comunidadeImagemUseCase: ComunidadeImagemUseCase(
+      comunidadeImagemRepository: locator<ComunidadeImagemRepository>(),
+      seletorArquivo: locator<SeletorArquivo>(),
+    ),
+    comuId: comuId,
+  );
 
   /// Regras da agenda da comunidade (tela de eventos e card "Próximos eventos" da Dashboard).
   static ComunidadeEventoUseCase eventoUseCase() => ComunidadeEventoUseCase(

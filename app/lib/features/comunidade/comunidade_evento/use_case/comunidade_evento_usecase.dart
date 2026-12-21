@@ -14,6 +14,9 @@ import '../repository/comunidade_evento_repository.dart';
 /// Opções do formulário do evento: os endereços da comunidade. Se não carregarem, a lista fica vazia (o campo some).
 typedef EventoFormOpcoes = ({List<ComunidadeEnderecoModel> enderecos});
 
+/// Data à mostra na lista e, nos eventos diários, as seguintes ([ComunidadeEventoUseCase.agrupar]).
+typedef EventoGrupo = ({EventoOcorrenciaModel data, List<EventoOcorrenciaModel> demais});
+
 /// Regras da agenda da comunidade:
 /// - listagem da comunidade (separada em próximas e passadas, [separar]), próximas do usuário (card da Dashboard) e
 ///   resumo;
@@ -203,7 +206,8 @@ class ComunidadeEventoUseCase {
   }
 
   /// Chave do problema do evento, ou nula: título obrigatório, período ([validarPeriodo]), link `http(s)`, vagas a
-  /// partir de 1 e fim da recorrência não antes do início.
+  /// partir de 1, fim da recorrência não antes do início e, no evento diário com dias da semana escolhidos, ao menos um
+  /// dia e o início num deles (a primeira data é a do início).
   static String? validar(ComunidadeEventoModel evento) {
     if (evento.titulo.trim().isEmpty) return 'eventoTituloObrigatorio';
     final periodo = validarPeriodo(evento.inicio, evento.fim);
@@ -220,6 +224,11 @@ class ComunidadeEventoUseCase {
     if (evento.recorrente && fimRecorrencia != null) {
       final dia = DateTime(evento.inicio.year, evento.inicio.month, evento.inicio.day);
       if (fimRecorrencia.isBefore(dia)) return 'eventoRecorrenciaFimInvalido';
+    }
+    final dias = evento.diasSemana;
+    if (evento.recorrencia == EventoRecorrencia.diaria && dias != null) {
+      if (dias.isEmpty) return 'eventoDiasObrigatorio';
+      if (!dias.contains(evento.inicio.weekday)) return 'eventoInicioForaDosDias';
     }
     return null;
   }
@@ -239,6 +248,24 @@ class ComunidadeEventoUseCase {
         if (d.encerrada(agora)) d,
     ]..sort((a, b) => b.inicio.compareTo(a.inicio));
     return (proximas: proximas, passadas: passadas);
+  }
+
+  /// Agrupa as próximas datas (já em ordem) para a lista: de um evento diário, só a próxima data fica à mostra, com
+  /// as seguintes em `demais`; as dos outros eventos ficam uma a uma, com `demais` vazia.
+  static List<EventoGrupo> agrupar(List<EventoOcorrenciaModel> proximas) {
+    final grupos = <EventoGrupo>[];
+    final diarios = <int, List<EventoOcorrenciaModel>>{};
+    for (final data in proximas) {
+      final demais = diarios[data.ceveId];
+      if (demais != null) {
+        demais.add(data);
+        continue;
+      }
+      final grupo = (data: data, demais: <EventoOcorrenciaModel>[]);
+      if (data.evento.recorrencia == EventoRecorrencia.diaria) diarios[data.ceveId] = grupo.demais;
+      grupos.add(grupo);
+    }
+    return grupos;
   }
 
   /// O usuário ainda pode responder: a data não terminou e não está cancelada.

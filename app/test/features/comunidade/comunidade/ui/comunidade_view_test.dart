@@ -39,6 +39,10 @@ import 'package:app/features/comunidade/comunidade_evento/repository/comunidade_
 import 'package:app/features/comunidade/comunidade_evento/ui/comunidade_evento_aba_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_evento/ui/comunidade_evento_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_evento/use_case/comunidade_evento_usecase.dart';
+import 'package:app/data/model/comunidade/comunidade_imagem_model.dart';
+import 'package:app/features/comunidade/comunidade_imagem/repository/comunidade_imagem_repository.dart';
+import 'package:app/features/comunidade/comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_imagem/use_case/comunidade_imagem_usecase.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart' show DialogBottomSheetMainBody;
@@ -84,6 +88,16 @@ class _FakeEventoRepository implements ComunidadeEventoRepository {
 
   @override
   Future<Result<EventoResumoModel>> resumo(int comuId) async => const Result.ok(EventoResumoModel());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Comunidades sem imagens, que o usuário pode alterar.
+class _FakeImagemRepository implements ComunidadeImagemRepository {
+  @override
+  Future<Result<ComunidadeImagensModel>> listar(int comuId) async =>
+      const Result.ok(ComunidadeImagensModel(gerencia: true));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -467,6 +481,7 @@ void main() {
     _FakeComunidadeUsuarioRepository? usuarios,
     _FakeComunidadeHumanogramaRepository? lideranca,
     _FakeEventoRepository? eventos,
+    CriarComunidadeImagens? criarImagens,
   }) async {
     // Como na rota: as abas compartilham a comunidade escolhida.
     final selecao = ComunidadeSelecao();
@@ -529,6 +544,7 @@ void main() {
           humanogramaViewModel: humanogramaViewModel,
           usuarioViewModel: usuarioViewModel,
           eventoAbaViewModel: eventoAbaViewModel,
+          criarImagens: criarImagens,
         ),
       ),
     );
@@ -550,6 +566,35 @@ void main() {
     await tester.tap(find.text(opcao).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('"Imagens" no menu da comunidade abre as imagens dela; sem o criador, o item some', (tester) async {
+    final repository = _FakeComunidadeRepository([_matriz]);
+    final abertas = <int>[];
+    await montar(
+      tester,
+      criar(repository),
+      criarImagens: (comuId) {
+        abertas.add(comuId);
+        return ComunidadeImagemViewmodel(
+          comunidadeImagemUseCase: ComunidadeImagemUseCase(comunidadeImagemRepository: _FakeImagemRepository()),
+          comuId: comuId,
+        );
+      },
+    );
+    await tester.tap(find.byTooltip('acoes'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('comunidadeImagens'));
+    await tester.tap(find.text('comunidadeImagens'));
+    await tester.pumpAndSettle();
+    expect(abertas, [1]);
+    expect(find.text('comunidadeImagensNenhuma'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await montar(tester, criar(repository));
+    await tester.tap(find.byTooltip('acoes'));
+    await tester.pumpAndSettle();
+    expect(find.text('comunidadeImagens'), findsNothing);
+  });
 
   group('ComunidadeModel', () {
     test('fromJson aceita camelCase e snake_case com opcionais nulos', () {

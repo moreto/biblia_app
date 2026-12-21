@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../moderacao/denuncia/ui/denuncia_viewmodel.dart';
 import '../../comunidade/ui/comunidade_view.dart';
+import '../../comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
 import '../../comunidade_lista/ui/widgets/comunidade_card.dart';
 import '../../comunidade_lista/ui/widgets/comunidade_detalhe_dialog.dart';
 import 'comunidade_participo_viewmodel.dart';
@@ -19,12 +20,15 @@ import 'comunidade_participo_viewmodel.dart';
 ///
 /// Ícone (em `IconsMap.mdiIcons`): [icone], além de `ComunidadeView.iconeAtualizar`.
 class ComunidadeParticipoView extends StatefulWidget {
-  const ComunidadeParticipoView({super.key, required this.viewModel, this.denunciaViewModel});
+  const ComunidadeParticipoView({super.key, required this.viewModel, this.denunciaViewModel, this.criarImagens});
 
   final ComunidadeParticipoViewmodel viewModel;
 
   /// Denúncia do nome da comunidade (no detalhe); nula esconde a ação.
   final DenunciaViewmodel? denunciaViewModel;
+
+  /// Imagens da comunidade (no detalhe); nulo esconde a seção.
+  final CriarComunidadeImagens? criarImagens;
 
   /// Ícone da tela (menu) e da mensagem sem comunidades.
   static const icone = 'home-heart';
@@ -152,6 +156,8 @@ class _ComunidadeParticipoViewState extends State<ComunidadeParticipoView> {
                     viewModel: _vm.detalhe,
                     comunidade: comunidade,
                     denunciaViewModel: widget.denunciaViewModel,
+                    criarImagens: widget.criarImagens,
+                    onImagensAlteradas: _vm.carregarCommand.execute,
                   ),
                 );
               },

@@ -140,9 +140,7 @@ class EventoDetalheSheet extends StatelessWidget {
           ),
         if (evento.recorrente)
           Text(
-            strings.translate(
-              'eventoRecorrencia${evento.recorrencia![0].toUpperCase()}${evento.recorrencia!.substring(1)}',
-            ),
+            EventoCard.textoRecorrencia(strings, evento),
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         if (evento.descricao?.trim().isNotEmpty ?? false) ...[

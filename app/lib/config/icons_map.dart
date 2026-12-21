@@ -245,7 +245,7 @@ class IconsMap {
     'share-variant-outline': MdiIcons.shareVariantOutline,
     'clipboard-check-outline': MdiIcons.clipboardCheckOutline,
     'help-circle-outline': MdiIcons.helpCircleOutline,
-    // Arquivos dos eventos (EventoArquivosSecao.icone*).
+    // Arquivos dos eventos (EventoArquivosSecao.icone*) e imagens da comunidade (ComunidadeImagensSecao.icone*).
     'image-plus': MdiIcons.imagePlus,
     'file-pdf-box': MdiIcons.filePdfBox,
     'star': MdiIcons.star,

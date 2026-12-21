@@ -12,6 +12,10 @@ import 'package:app/data/model/localidade/pais_model.dart';
 import 'package:app/data/model/localidade/municipio_model.dart';
 import 'package:app/features/comunidade/comunidade_contato/use_case/comunidade_contato_usecase.dart';
 import 'package:app/features/comunidade/comunidade_endereco/use_case/comunidade_endereco_usecase.dart';
+import 'package:app/data/model/comunidade/comunidade_imagem_model.dart';
+import 'package:app/features/comunidade/comunidade_imagem/repository/comunidade_imagem_repository.dart';
+import 'package:app/features/comunidade/comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_imagem/use_case/comunidade_imagem_usecase.dart';
 import 'package:app/features/comunidade/comunidade_lista/ui/widgets/ligacao_hierarquia.dart';
 import 'package:app/features/comunidade/comunidade_lista/repository/comunidade_lista_repository.dart';
 import 'package:app/features/comunidade/comunidade_lista/ui/comunidade_lista_view.dart';
@@ -235,6 +239,19 @@ class _FakeComunidadeListaRepository implements ComunidadeListaRepository {
   }
 }
 
+/// Uma imagem, que a liderança pode tornar a capa.
+class _FakeImagemRepository implements ComunidadeImagemRepository {
+  @override
+  Future<Result<ComunidadeImagensModel>> listar(int comuId) async =>
+      Result.ok(ComunidadeImagensModel(gerencia: true, imagens: [ComunidadeImagemModel(cimaId: 5, comuId: comuId)]));
+
+  @override
+  Future<Result<void>> definirCapa(int cimaId, {required bool capa}) async => const Result.ok(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _TestLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _TestLocalizationsDelegate();
 
@@ -268,14 +285,18 @@ void main() {
 
   ComunidadeListaViewmodel criar() => ComunidadeListaViewmodel(comunidadeListaUseCase: criarUseCase());
 
-  Future<void> montar(WidgetTester tester, ComunidadeListaViewmodel viewModel) async {
+  Future<void> montar(
+    WidgetTester tester,
+    ComunidadeListaViewmodel viewModel, {
+    CriarComunidadeImagens? criarImagens,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
-        home: ComunidadeListaView(viewModel: viewModel),
+        home: ComunidadeListaView(viewModel: viewModel, criarImagens: criarImagens),
       ),
     );
     await tester.pumpAndSettle();
@@ -546,6 +567,30 @@ void main() {
       await tester.tap(find.text('fechar'));
       await tester.pumpAndSettle();
       expect(dialog, findsNothing);
+    });
+
+    testWidgets('detalhe mostra as imagens; trocar a capa busca a lista de novo', (tester) async {
+      await montar(
+        tester,
+        criar(),
+        criarImagens: (comuId) => ComunidadeImagemViewmodel(
+          comunidadeImagemUseCase: ComunidadeImagemUseCase(comunidadeImagemRepository: _FakeImagemRepository()),
+          comuId: comuId,
+        ),
+      );
+      await escolher(tester, 'estado', 'DF · Distrito Federal');
+      await tester.tap(find.text('paróquia Matriz'));
+      await tester.pumpAndSettle();
+      final buscas = repository.buscas.length;
+
+      await tester.ensureVisible(find.byKey(const ValueKey('comunidadeImagemMenu5')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('comunidadeImagemMenu5')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('eventoDefinirCapa'));
+      await tester.pumpAndSettle();
+      expect(repository.buscas, hasLength(buscas + 1));
+      expect(find.byKey(const ValueKey('comunidadeImagem5')), findsOneWidget, reason: 'o detalhe continua aberto');
     });
 
     test('participação: criador, membro ativo, último pedido pendente/recusado e livre', () async {

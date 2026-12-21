@@ -11,12 +11,16 @@ abstract final class EventoResposta {
 
 /// Repetição do evento (`ceve_recorrencia`); nula = evento único.
 abstract final class EventoRecorrencia {
+  static const diaria = 'diaria';
   static const semanal = 'semanal';
   static const quinzenal = 'quinzenal';
   static const mensal = 'mensal';
 
-  static const todas = [semanal, quinzenal, mensal];
+  static const todas = [diaria, semanal, quinzenal, mensal];
 }
+
+/// Dias da semana de um evento diário, como em [DateTime.weekday] e na API: 1 = segunda a 7 = domingo.
+const kEventoDiasSemana = [1, 2, 3, 4, 5, 6, 7];
 
 /// Fuso padrão do evento, quando o do aparelho não é conhecido (o mesmo da API).
 const kEventoFusoPadrao = 'America/Sao_Paulo';
@@ -53,6 +57,14 @@ DateTime? _dia(Map<String, dynamic> json, String camel, String snake) {
   return data == null ? null : DateTime(data.year, data.month, data.day);
 }
 
+/// Dias da semana (lista de inteiros); nula se ausente.
+List<int>? _diasSemana(Map<String, dynamic> json) {
+  final valor = json['ceveDiasSemana'] ?? json['ceve_dias_semana'];
+  if (valor is! List) return null;
+  final dias = [for (final d in valor) ?int.tryParse('$d')]..sort();
+  return dias.isEmpty ? null : dias;
+}
+
 String _diaTexto(DateTime dia) =>
     '${dia.year.toString().padLeft(4, '0')}-${dia.month.toString().padLeft(2, '0')}-${dia.day.toString().padLeft(2, '0')}';
 
@@ -78,6 +90,7 @@ class ComunidadeEventoModel {
     this.vagas,
     this.recorrencia,
     this.recorrenciaFim,
+    this.diasSemana,
     this.livrId,
     this.capitulo,
     this.versiculoInicio,
@@ -116,6 +129,9 @@ class ComunidadeEventoModel {
   /// Último dia da recorrência; nulo = sem fim.
   final DateTime? recorrenciaFim;
 
+  /// Dias em que o evento diário acontece ([kEventoDiasSemana]); nulo = todos.
+  final List<int>? diasSemana;
+
   /// Trecho bíblico: livro e capítulo (os dois ou nenhum) e, opcionalmente, os versículos. Fora das telas por
   /// enquanto; lido e regravado na alteração para não se perder.
   final int? livrId;
@@ -145,6 +161,7 @@ class ComunidadeEventoModel {
     vagas: JsonReader.inteiroOpcional(json, 'ceveVagas', 'ceve_vagas'),
     recorrencia: JsonReader.textoOpcional(json, 'ceveRecorrencia', 'ceve_recorrencia'),
     recorrenciaFim: _dia(json, 'ceveRecorrenciaFim', 'ceve_recorrencia_fim'),
+    diasSemana: _diasSemana(json),
     livrId: JsonReader.inteiroOpcional(json, 'livrId', 'livr_id'),
     capitulo: JsonReader.inteiroOpcional(json, 'ceveCapitulo', 'ceve_capitulo'),
     versiculoInicio: JsonReader.inteiroOpcional(json, 'ceveVersiculoInicio', 'ceve_versiculo_inicio'),
@@ -168,6 +185,7 @@ class ComunidadeEventoModel {
     'ceveVagas': vagas,
     'ceveRecorrencia': recorrencia,
     'ceveRecorrenciaFim': recorrencia == null || recorrenciaFim == null ? null : _diaTexto(recorrenciaFim!),
+    'ceveDiasSemana': recorrencia == EventoRecorrencia.diaria ? diasSemana : null,
     'livrId': livrId,
     'ceveCapitulo': livrId == null ? null : capitulo,
     'ceveVersiculoInicio': livrId == null ? null : versiculoInicio,

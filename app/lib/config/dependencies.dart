@@ -64,6 +64,8 @@ import '../features/comunidade/comunidade_usuario/repository/comunidade_usuario_
 import '../features/comunidade/comunidade_endereco/repository/comunidade_endereco_repository_impl.dart';
 import '../features/comunidade/comunidade_evento/repository/comunidade_evento_repository.dart';
 import '../features/comunidade/comunidade_evento/repository/comunidade_evento_repository_impl.dart';
+import '../features/comunidade/comunidade_imagem/repository/comunidade_imagem_repository.dart';
+import '../features/comunidade/comunidade_imagem/repository/comunidade_imagem_repository_impl.dart';
 import '../features/dashboard/repository/dashboard_repository.dart';
 import '../features/dicionario/repository/dicionario_repository.dart';
 import '../features/dicionario/repository/dicionario_repository_impl.dart';
@@ -181,6 +183,7 @@ void configDependencies() {
   locator.registerLazySingleton<ComunidadeRepository>(() => ComunidadeRepositoryImpl());
   locator.registerLazySingleton<ComunidadeEnderecoRepository>(() => ComunidadeEnderecoRepositoryImpl());
   locator.registerLazySingleton<ComunidadeEventoRepository>(() => ComunidadeEventoRepositoryImpl());
+  locator.registerLazySingleton<ComunidadeImagemRepository>(() => ComunidadeImagemRepositoryImpl());
   locator.registerLazySingleton<AgendaDispositivo>(() => AgendaDispositivoSistema());
   locator.registerLazySingleton<SeletorArquivo>(() => const SeletorArquivoSistema());
   locator.registerLazySingleton<ComunidadeContatoRepository>(() => ComunidadeContatoRepositoryImpl());

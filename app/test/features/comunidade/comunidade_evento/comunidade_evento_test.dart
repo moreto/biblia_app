@@ -6,6 +6,8 @@ import 'package:app/data/model/plano/plano_model.dart';
 import 'package:app/features/comunidade/comunidade_evento/repository/comunidade_evento_repository.dart';
 import 'package:app/features/comunidade/comunidade_evento/ui/comunidade_evento_view.dart';
 import 'package:app/features/comunidade/comunidade_evento/ui/comunidade_evento_viewmodel.dart';
+import 'package:app/features/comunidade/comunidade_evento/ui/widgets/evento_card.dart';
+import 'package:app/features/comunidade/comunidade_evento/ui/widgets/evento_form_dialog.dart';
 import 'package:app/features/comunidade/comunidade_evento/use_case/comunidade_evento_usecase.dart';
 import 'package:app/features/dashboard/widgets/eventos/ui/proximos_eventos_view.dart';
 import 'package:app/features/dashboard/widgets/eventos/ui/proximos_eventos_viewmodel.dart';
@@ -118,6 +120,7 @@ ComunidadeEventoModel _evento({
   int? vagas,
   String? recorrencia,
   DateTime? recorrenciaFim,
+  List<int>? diasSemana,
   int? livrId,
   int? capitulo,
   int? versiculoInicio,
@@ -131,6 +134,7 @@ ComunidadeEventoModel _evento({
   vagas: vagas,
   recorrencia: recorrencia,
   recorrenciaFim: recorrenciaFim,
+  diasSemana: diasSemana,
   livrId: livrId,
   capitulo: capitulo,
   versiculoInicio: versiculoInicio,
@@ -468,6 +472,24 @@ void main() {
       );
     });
 
+    test('dias da semana do evento diário: leitura, gravação e validação', () {
+      final lido = ComunidadeEventoModel.fromJson({
+        ..._json(recorrencia: EventoRecorrencia.diaria),
+        'ceveDiasSemana': [5, 1],
+      });
+      expect(lido.diasSemana, [1, 5]);
+      expect(lido.toJson()['ceveDiasSemana'], [1, 5]);
+      expect(_evento(recorrencia: EventoRecorrencia.semanal, diasSemana: [1]).toJson()['ceveDiasSemana'], isNull);
+
+      // 20/12/2026 é domingo (7).
+      String? validar(List<int>? dias) =>
+          ComunidadeEventoUseCase.validar(_evento(recorrencia: EventoRecorrencia.diaria, diasSemana: dias));
+      expect(validar(null), isNull);
+      expect(validar([6, 7]), isNull);
+      expect(validar([]), 'eventoDiasObrigatorio');
+      expect(validar([1, 2, 3, 4, 5]), 'eventoInicioForaDosDias');
+    });
+
     test('salvar inválido não chama a API; válido passa o aviso', () async {
       final repository = _FakeRepository();
       final useCase = _useCase(repository);
@@ -476,6 +498,17 @@ void main() {
 
       await useCase.salvar(_evento(), avisar: true);
       expect(repository.salvos.single.$2, isTrue);
+    });
+
+    test('agrupar: do evento diário só a próxima data fica à mostra; os outros, data a data', () {
+      EventoOcorrenciaModel diaria(int dia) =>
+          _data(ceveId: 1, inicio: DateTime(2026, 12, dia, 6), recorrencia: EventoRecorrencia.diaria);
+      EventoOcorrenciaModel semanal(int dia) =>
+          _data(ceveId: 2, inicio: DateTime(2026, 12, dia, 19), recorrencia: EventoRecorrencia.semanal);
+      final grupos = ComunidadeEventoUseCase.agrupar([diaria(18), semanal(18), diaria(19), diaria(20), semanal(25)]);
+      expect(grupos.map((g) => (g.data.ceveId, g.data.inicio.day)), [(1, 18), (2, 18), (2, 25)]);
+      expect(grupos.first.demais.map((d) => d.inicio.day), [19, 20]);
+      expect(grupos.skip(1).every((g) => g.demais.isEmpty), isTrue);
     });
 
     test('separar: próximas da mais perto e passadas da mais recente', () {
@@ -751,6 +784,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Retiro'), findsOneWidget);
       expect(find.byTooltip('novoEvento'), findsOneWidget);
+    });
+
+    testWidgets('evento diário: a próxima data à mostra e as seguintes em "Outras datas"', (tester) async {
+      final repository = _FakeRepository()
+        ..lista = EventosComunidadeModel(
+          gerencia: false,
+          participa: true,
+          eventos: [
+            for (var dia = 18; dia <= 20; dia++)
+              _data(titulo: 'Oração', inicio: DateTime(2026, 12, dia, 6), recorrencia: EventoRecorrencia.diaria),
+          ],
+        );
+      await abrir(tester, repository);
+      expect(find.byType(EventoCard), findsOneWidget);
+      expect(find.text('eventoRecorrenciaDiaria'), findsOneWidget);
+      await tester.tap(find.text('eventoOutrasDatas (2)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventoCard), findsNWidgets(3));
+    });
+
+    testWidgets('formulário: no evento diário escolhe os dias da semana; a lista mostra os dias', (tester) async {
+      final original = {
+        ..._json(recorrencia: EventoRecorrencia.diaria),
+        'ceveDiasSemana': [5, 6, 7],
+      };
+      final repository = _FakeRepository()
+        ..lista = EventosComunidadeModel(
+          gerencia: true,
+          participa: true,
+          eventos: [EventoOcorrenciaModel.fromJson(original)],
+        );
+      await abrir(tester, repository);
+      expect(find.text('diaSemanaAbrev5, diaSemanaAbrev6, diaSemanaAbrev7'), findsOneWidget);
+
+      EventoGravacao? gravacao;
+      EventoFormDialog.show(
+        tester.element(find.byType(EventoCard)),
+        comuId: 7,
+        fuso: kEventoFusoPadrao,
+        opcoes: (enderecos: const []),
+        evento: ComunidadeEventoModel.fromJson(original),
+      ).then((valor) => gravacao = valor);
+      await tester.pumpAndSettle();
+      Future<void> tocar(Finder alvo) async {
+        await tester.ensureVisible(alvo);
+        await tester.pumpAndSettle();
+        await tester.tap(alvo);
+        await tester.pumpAndSettle();
+      }
+
+      final salvar = find.byWidgetPredicate((w) => w is FilledButton || w is ElevatedButton);
+      await tocar(find.byKey(const ValueKey('eventoDia7')));
+      await tocar(salvar.last);
+      expect(find.text('eventoInicioForaDosDias'), findsOneWidget, reason: 'o início é domingo');
+      await tocar(find.byKey(const ValueKey('eventoDia7')));
+      await tocar(find.byKey(const ValueKey('eventoDia5')));
+      await tocar(salvar.last);
+      expect(gravacao?.evento.diasSemana, [6, 7]);
     });
 
     testWidgets('membro sem gerência: sem "Novo evento"; sem datas, a mensagem', (tester) async {

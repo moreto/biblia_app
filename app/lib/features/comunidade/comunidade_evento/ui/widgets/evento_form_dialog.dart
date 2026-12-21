@@ -14,7 +14,7 @@ import 'evento_card.dart';
 /// - início (data e hora, obrigatórios) e fim (opcional; depois do início e até 31 dias);
 /// - local: um endereço da comunidade ou um texto livre; link (reunião on-line ou inscrição);
 /// - público (qualquer usuário vê e responde) e vagas (com lista de espera);
-/// - repetição (semanal, quinzenal, mensal) e o último dia;
+/// - repetição (diária, semanal, quinzenal, mensal), os dias da semana (na diária; todos marcados no início) e o último dia;
 /// - na inclusão, "Avisar os membros" (mensagem do sistema para cada membro).
 ///
 /// Ao salvar, [ComunidadeEventoUseCase.validar] devolve a chave do problema, mostrada no formulário; sem problema,
@@ -69,6 +69,7 @@ class _EventoFormDialogState extends State<EventoFormDialog> {
   late bool _publico = _original?.publico ?? false;
   late String? _recorrencia = _original?.recorrencia;
   late DateTime? _recorrenciaFim = _original?.recorrenciaFim;
+  late final Set<int> _dias = {...(_original?.diasSemana ?? kEventoDiasSemana)};
   late int? _cendId = widget.opcoes.enderecos.any((e) => e.cendId == _original?.cendId) ? _original?.cendId : null;
   bool _avisar = true;
   String? _erro;
@@ -125,6 +126,9 @@ class _EventoFormDialogState extends State<EventoFormDialog> {
       vagas: _inteiro(_vagas),
       recorrencia: _recorrencia,
       recorrenciaFim: _recorrencia == null ? null : _recorrenciaFim,
+      diasSemana: _recorrencia != EventoRecorrencia.diaria || _dias.length == kEventoDiasSemana.length
+          ? null
+          : (_dias.toList()..sort()),
       // Trecho bíblico e grupo de leitura: fora do formulário por enquanto; a alteração mantém o que já havia.
       livrId: _original?.livrId,
       capitulo: _original?.capitulo,
@@ -177,6 +181,28 @@ class _EventoFormDialogState extends State<EventoFormDialog> {
     decoration: InputDecoration(
       labelText: AppLocalizations.of(context).translate(rotulo),
       prefixIcon: icone == null ? null : EventoCard.icone(icone, fallback ?? Icons.numbers),
+    ),
+  );
+
+  /// Dias da semana do evento diário, na ordem de segunda a domingo.
+  Widget _diasSemana(AppLocalizations strings) => InputDecorator(
+    decoration: InputDecoration(
+      labelText: strings.translate('eventoDiasSemana'),
+      prefixIcon: EventoCard.icone(EventoFormDialog.iconeData, Icons.event_outlined),
+    ),
+    child: Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final dia in kEventoDiasSemana)
+          FilterChip(
+            key: ValueKey('eventoDia$dia'),
+            showCheckmark: false,
+            label: Text(strings.translate(EventoCard.rotuloDiaSemana(dia))),
+            selected: _dias.contains(dia),
+            onSelected: (marcado) => setState(() => marcado ? _dias.add(dia) : _dias.remove(dia)),
+          ),
+      ],
     ),
   );
 
@@ -300,6 +326,7 @@ class _EventoFormDialogState extends State<EventoFormDialog> {
           ],
           onChanged: (valor) => setState(() => _recorrencia = valor),
         ),
+        if (_recorrencia == EventoRecorrencia.diaria) _diasSemana(strings),
         if (_recorrencia != null)
           _seletor(
             rotulo: 'fimRepeticao',
