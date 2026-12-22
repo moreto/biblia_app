@@ -1,5 +1,6 @@
 -- Traduções das imagens da comunidade (seção "Imagens" do detalhe da comunidade e do menu de "Minhas comunidades") e
--- das mensagens da API (/v1/comunidade-imagem). Idempotente: só insere chaves inexistentes.
+-- das mensagens da API (/v1/comunidade-imagem). Idempotente: só insere chaves inexistentes (comunidadeImagensMaximo
+-- ficou sem uso: o limite passou a vir do plano da comunidade, com comunidadeImagensLimitePlano).
 -- Rode também traducao_comunidade_evento_arquivo.sql e traducao_usuario_imagem.sql, de onde são reutilizadas:
 -- eventoAdicionarImagem, eventoCapa, eventoDefinirCapa, eventoRemoverCapa, eventoAdicionarTexto, eventoEditarTexto,
 -- eventoImagemTexto, eventoImagemTextoOpcional, arquivoMuitoGrande, arquivoEnvioFalhou, tirarFoto, imagemInvalida,
@@ -10,6 +11,11 @@ INSERT INTO public.traducao (trad_chave, trad_pt_br, trad_es_es, trad_en_us, usu
 SELECT v.trad_chave, v.trad_pt_br, v.trad_es_es, v.trad_en_us, 1, true, now()
 FROM (VALUES
   ('comunidadeImagens', 'Imagens', 'Imágenes', 'Images'),
+  ('comunidadeImagensLimitePlano',
+   'A comunidade chegou ao limite de imagens do plano dela. Exclua uma ou veja os planos.',
+   'La comunidad alcanzó el límite de imágenes de su plan. Elimine una o vea los planes.',
+   'The community has reached its plan''s image limit. Delete one or see the plans.'),
+  ('planoRecursoImagensComunidade', 'Imagens da comunidade', 'Imágenes de la comunidad', 'Community images'),
   ('comunidadeImagensNenhuma', 'Nenhuma imagem nesta comunidade.', 'Ninguna imagen en esta comunidad.',
    'No images in this community.'),
   ('comunidadeImagensErro', 'Não foi possível carregar as imagens.', 'No fue posible cargar las imágenes.',

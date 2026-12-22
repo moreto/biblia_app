@@ -1,8 +1,5 @@
 import '../biblia/json_reader.dart';
 
-/// Máximo de imagens por comunidade (limite da API).
-const kComunidadeImagensMax = 10;
-
 /// Imagem de uma comunidade (`biblia.comunidade_imagem`), guardada no armazenamento.
 class ComunidadeImagemModel {
   const ComunidadeImagemModel({required this.cimaId, required this.comuId, this.capa = false, this.texto, this.url});
@@ -31,15 +28,20 @@ class ComunidadeImagemModel {
   );
 }
 
-/// Imagens de uma comunidade, a capa primeiro, e se o usuário pode alterá-las ([gerencia]: criador ou liderança).
+/// Imagens de uma comunidade, a capa primeiro, se o usuário pode alterá-las ([gerencia]: criador ou liderança) e
+/// quantas o plano da comunidade permite ([limite]).
 class ComunidadeImagensModel {
-  const ComunidadeImagensModel({this.gerencia = false, this.imagens = const []});
+  const ComunidadeImagensModel({this.gerencia = false, this.limite, this.imagens = const []});
 
   final bool gerencia;
+
+  /// Imagens no plano da comunidade (`imagensComunidade`): nulo = sem limite, 0 = indisponível no plano.
+  final int? limite;
   final List<ComunidadeImagemModel> imagens;
 
   factory ComunidadeImagensModel.fromJson(Map<String, dynamic> json) => ComunidadeImagensModel(
     gerencia: JsonReader.booleanoOpcional(json, 'gerencia', 'gerencia') ?? false,
+    limite: JsonReader.inteiroOpcional(json, 'imagensLimite', 'imagens_limite'),
     imagens: [
       if (json['imagens'] case final List<dynamic> lista)
         for (final item in lista)

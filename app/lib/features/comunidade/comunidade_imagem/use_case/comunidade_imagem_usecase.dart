@@ -20,6 +20,10 @@ class ComunidadeImagemUseCase {
 
   Future<Result<ComunidadeImagensModel>> listar(int comuId) => comunidadeImagemRepository.listar(comuId);
 
+  /// A comunidade chegou ao limite de imagens do plano dela ([ComunidadeImagensModel.limite]; nulo = sem limite).
+  static bool noLimite(ComunidadeImagensModel dados) =>
+      ComunidadeEventoUseCase.arquivosNoLimite(dados.imagens.length, dados.limite);
+
   /// Escolhe uma imagem (com [camera], tira a foto) e envia; `Result.ok(null)` se a pessoa desistiu. [pedirTexto]
   /// recebe a imagem e devolve o texto opcional dela, ou nulo se a pessoa desistiu do envio.
   Future<Result<ComunidadeImagemModel?>> adicionar(

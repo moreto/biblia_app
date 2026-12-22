@@ -57,6 +57,7 @@ FROM (VALUES
   ('planoRecursoLideranca', 'Pessoas na liderança', 'Personas en el liderazgo', 'People in leadership'),
   ('planoRecursoEventos', 'Eventos ativos', 'Eventos activos', 'Active events'),
   ('planoRecursoArquivosEvento', 'Arquivos por evento', 'Archivos por evento', 'Files per event'),
+  ('planoRecursoImagensComunidade', 'Imagens da comunidade', 'Imágenes de la comunidad', 'Community images'),
   -- Situação do plano
   ('planoConcedido', 'Plano concedido', 'Plan otorgado', 'Plan granted'),
   ('planoConcedidoAte', 'Plano concedido até {0}', 'Plan otorgado hasta {0}', 'Plan granted until {0}'),
