@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+import 'package:app/config/aviso_plano.dart';
 import 'package:app/config/dialog_sheet.dart';
+import 'package:app/data/model/plano/plano_model.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:commons/commons.dart';
 import 'package:components/components.dart';
@@ -13,8 +15,9 @@ import '../comunidade_imagem_viewmodel.dart';
 
 /// Imagens de uma comunidade: miniaturas (a capa marcada) com o começo do texto embaixo; tocar abre em tela cheia.
 /// Quem criou a comunidade e a liderança ([ComunidadeImagensModel.gerencia]) adicionam (galeria ou câmera, até
-/// [kComunidadeImagensMax], com texto opcional), trocam a capa, editam o texto e excluem (com confirmação). O erro
-/// de uma alteração aparece na própria seção: um SnackBar ficaria atrás do sheet.
+/// o limite do plano da comunidade, [ComunidadeImagensModel.limite], com texto opcional), trocam a capa, editam o
+/// texto e excluem (com confirmação). O erro de uma alteração aparece na própria seção: um SnackBar ficaria atrás do
+/// sheet. No limite do plano (no aparelho ou o 403 `planoLimite` da API), abre o aviso do plano ([AvisoPlano]).
 ///
 /// Está no detalhe da comunidade, onde só aparece se houver imagens ou se o usuário puder adicionar, e no sheet
 /// próprio do menu de "Minhas comunidades" ([show]), onde aparece sempre ([sempre]).
@@ -85,9 +88,14 @@ class _ComunidadeImagensSecaoState extends State<ComunidadeImagensSecao> {
     for (final command in _vm.alteracoes) {
       if (command.running && _erro != null) setState(() => _erro = null);
       if (command.error) {
+        final limite = AvisoPlano.doResultado(command.result);
         final mensagem = ComunidadeView.mensagemErro(command.result);
         command.clearResult();
-        setState(() => _erro = mensagem);
+        if (limite != null) {
+          AvisoPlano.mostrar(context, limite, comuId: widget.comuId);
+        } else {
+          setState(() => _erro = mensagem);
+        }
       } else if (command.completed) {
         // adicionar devolve nulo quando a pessoa desiste: nada mudou
         final alterou = command != _vm.adicionarCommand || (command.result as Ok).value != null;
@@ -143,7 +151,8 @@ class _ComunidadeImagensSecaoState extends State<ComunidadeImagensSecao> {
     final erro = theme.textTheme.bodySmall?.copyWith(color: scheme.error);
     final gerencia = dados?.gerencia ?? false;
     final total = dados?.imagens.length ?? 0;
-    final cheia = total >= kComunidadeImagensMax;
+    final limite = _vm.limite;
+    final cheia = _vm.noLimite;
     final titulo = strings.translate('comunidadeImagens');
 
     return Column(
@@ -158,7 +167,7 @@ class _ComunidadeImagensSecaoState extends State<ComunidadeImagensSecao> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  gerencia ? '$titulo ($total/$kComunidadeImagensMax)' : titulo,
+                  gerencia && dados != null ? '$titulo ($total${limite == null ? '' : '/$limite'})' : titulo,
                   style: theme.textTheme.titleSmall?.copyWith(color: scheme.primary),
                 ),
               ),
@@ -202,7 +211,7 @@ class _ComunidadeImagensSecaoState extends State<ComunidadeImagensSecao> {
             ],
           ),
           const SizedBox(height: 4),
-          Text(strings.translate(cheia ? 'comunidadeImagensMaximo' : 'comunidadeImagensDica'), style: discreto),
+          Text(strings.translate(cheia ? 'comunidadeImagensLimitePlano' : 'comunidadeImagensDica'), style: discreto),
         ],
         if (_erro case final mensagem?)
           Padding(
@@ -225,10 +234,16 @@ class _ComunidadeImagensSecaoState extends State<ComunidadeImagensSecao> {
     key: Key(camera ? 'comunidadeTirarFoto' : 'comunidadeAdicionarImagem'),
     avatar: ComunidadeView.icone(icone, fallback, size: 18),
     label: Text(strings.translate(rotulo)),
-    onPressed: _vm.gravando || cheia
+    onPressed: _vm.gravando
         ? null
+        : cheia
+        ? _avisoLimite
         : () => _vm.adicionarCommand.execute((camera: camera, pedirTexto: _pedirTexto)),
   );
+
+  /// No limite de imagens do plano: o aviso, com "Ver planos" (o plano da comunidade).
+  void _avisoLimite() =>
+      AvisoPlano.mostrar(context, (recurso: kPlanoRecursoImagensComunidade, limite: _vm.limite), comuId: widget.comuId);
 
   Widget _imagem(BuildContext context, AppLocalizations strings, ComunidadeImagemModel imagem, bool gerencia) {
     final scheme = Theme.of(context).colorScheme;

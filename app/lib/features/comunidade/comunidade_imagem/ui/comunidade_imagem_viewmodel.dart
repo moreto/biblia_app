@@ -53,6 +53,15 @@ class ComunidadeImagemViewmodel extends ChangeNotifier {
 
   bool get podeAdicionar => comunidadeImagemUseCase.seletorArquivo != null;
 
+  /// Imagens no plano da comunidade: nulo = sem limite (ou ainda não carregou), 0 = indisponível.
+  int? get limite => _dados?.limite;
+
+  /// A comunidade chegou ao limite de imagens do plano.
+  bool get noLimite => switch (_dados) {
+    final dados? => ComunidadeImagemUseCase.noLimite(dados),
+    null => false,
+  };
+
   bool _descartado = false;
 
   Future<Result<void>> _carregar() async {

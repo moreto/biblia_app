@@ -23,7 +23,8 @@ import 'widgets/evento_presenca_sheet.dart';
 /// - Próximas datas (da mais perto) e, recolhidas, as passadas (30 dias). Tocar abre o detalhe ([EventoDetalheSheet]).
 ///   De um evento diário, só a próxima data fica à mostra; as seguintes ficam recolhidas em "Outras datas".
 /// - Quem gerencia (criador e liderança) tem "Novo evento" na pílula inferior ([EventoFormDialog]) e as ações da
-///   liderança no detalhe. O limite de eventos ativos do plano da comunidade abre o aviso ([AvisoPlano]).
+///   liderança no detalhe. O limite de eventos ativos e o de arquivos por evento do plano da comunidade abrem o
+///   aviso ([AvisoPlano]).
 /// - Primeiro carregamento: progresso; erro com "Tentar novamente". Depois, a lista é mantida e o erro de uma
 ///   atualização vira SnackBar. Sucesso das alterações em SnackBar; erro no aviso de erro.
 /// - Sem datas: `nenhumEvento`.
@@ -249,9 +250,14 @@ class _ComunidadeEventoPainelState extends State<ComunidadeEventoPainel> {
     if (!mounted) return;
     for (final command in _vm.alteracoesArquivos) {
       if (command.error) {
+        final limite = AvisoPlano.doResultado(command.result);
         final mensagem = ComunidadeView.mensagemErro(command.result);
         command.clearResult();
-        _mostrarErro(mensagem);
+        if (limite != null) {
+          AvisoPlano.mostrar(context, limite, comuId: _vm.comuId);
+        } else {
+          _mostrarErro(mensagem);
+        }
       } else if (command.completed) {
         // adicionar devolve nulo quando a pessoa desiste da escolha: sem mensagem
         final result = command.result;

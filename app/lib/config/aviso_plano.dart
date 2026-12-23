@@ -14,7 +14,7 @@ typedef LimitePlano = ({String recurso, int? limite});
 /// Aviso de limite do plano: a API responde 403 `planoLimite` (com `recurso` e `limite` no corpo) quando a gravação
 /// passaria do limite; o app também confere alguns limites no aparelho (versões offline, anotações e marca-texto,
 /// que ficam primeiro no aparelho). O aviso explica e oferece "Ver planos": o plano do usuário ou, nos recursos da
-/// comunidade (membros e liderança), o plano da comunidade.
+/// comunidade (membros, liderança, eventos, arquivos por evento e imagens), o plano da comunidade.
 abstract final class AvisoPlano {
   /// O limite do plano no erro de [result] (403 `planoLimite` da API, ou [HandledException] com `planoLimite`), ou
   /// nulo se o erro é outro.
@@ -33,7 +33,7 @@ abstract final class AvisoPlano {
     _ => null,
   };
 
-  /// O recurso é do plano da comunidade (membros, liderança e eventos).
+  /// O recurso é do plano da comunidade (membros, liderança, eventos, arquivos por evento e imagens).
   static bool daComunidade(String recurso) => kPlanoRecursosComunidade.contains(recurso);
 
   /// Mostra o aviso do [limite]. "Ver planos" abre "Meu plano" ou, nos recursos da comunidade, o plano da comunidade

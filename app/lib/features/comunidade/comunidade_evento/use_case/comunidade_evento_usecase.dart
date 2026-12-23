@@ -156,6 +156,10 @@ class ComunidadeEventoUseCase {
     return null;
   }
 
+  /// O evento com [quantidade] arquivos chegou ao [limite] do plano da comunidade (nulo = sem limite): não dá para
+  /// adicionar outro.
+  static bool arquivosNoLimite(int quantidade, int? limite) => limite != null && quantidade >= limite;
+
   /// Tamanho para mostrar (KB ou MB, com uma casa).
   static String tamanhoArquivo(int bytes) =>
       bytes >= 1024 * 1024 ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB' : '${(bytes / 1024).ceil()} KB';

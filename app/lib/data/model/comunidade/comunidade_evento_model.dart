@@ -34,9 +34,9 @@ const kEventoLinkMax = 500;
 /// Duração máxima de uma data do evento (a mesma da API).
 const kEventoDuracaoMax = Duration(days: 31);
 
-/// Arquivos de um evento (como na API): tamanho máximo e quantidade por evento.
+/// Tamanho máximo de um arquivo do evento (como na API). A quantidade por evento é o limite do plano da comunidade
+/// ([EventosComunidadeModel.arquivosLimite]).
 const kEventoArquivoMaxBytes = 10 * 1024 * 1024;
-const kEventoArquivosMax = 10;
 
 /// Tipos aceitos nos arquivos dos eventos: imagens JPG, PNG e WEBP e PDF.
 abstract final class EventoArquivoTipo {
@@ -304,17 +304,27 @@ class EventoOcorrenciaModel {
 }
 
 /// Agenda de uma comunidade (`GET /v1/comunidade-evento/:comuId`): se o usuário [gerencia] (criador ou liderança),
-/// se [participa] (membro) e as datas.
+/// se [participa] (membro), quantos arquivos cada evento pode ter no plano da comunidade ([arquivosLimite]) e as
+/// datas.
 class EventosComunidadeModel {
-  const EventosComunidadeModel({required this.gerencia, required this.participa, required this.eventos});
+  const EventosComunidadeModel({
+    required this.gerencia,
+    required this.participa,
+    this.arquivosLimite,
+    required this.eventos,
+  });
 
   final bool gerencia;
   final bool participa;
+
+  /// Arquivos por evento no plano da comunidade (`arquivosEvento`): nulo = sem limite, 0 = indisponível no plano.
+  final int? arquivosLimite;
   final List<EventoOcorrenciaModel> eventos;
 
   factory EventosComunidadeModel.fromJson(Map<String, dynamic> json) => EventosComunidadeModel(
     gerencia: json['gerencia'] == true,
     participa: json['participa'] == true,
+    arquivosLimite: JsonReader.inteiroOpcional(json, 'arquivosLimite', 'arquivos_limite'),
     eventos: [
       for (final item in json['eventos'] as List? ?? const [])
         if (item is Map) EventoOcorrenciaModel.fromJson(Map<String, dynamic>.from(item)),

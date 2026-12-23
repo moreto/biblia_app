@@ -1,6 +1,7 @@
 import 'package:app/config/seletor_arquivo.dart';
 import 'package:app/data/model/comunidade/comunidade_imagem_model.dart';
 import 'package:app/data/model/comunidade/comunidade_local_model.dart';
+import 'package:app/data/model/plano/plano_model.dart';
 import 'package:app/features/comunidade/comunidade_imagem/repository/comunidade_imagem_repository.dart';
 import 'package:app/features/comunidade/comunidade_imagem/ui/comunidade_imagem_viewmodel.dart';
 import 'package:app/features/comunidade/comunidade_imagem/ui/widgets/comunidade_imagens_secao.dart';
@@ -12,14 +13,17 @@ import 'package:components/components.dart' show FotoView;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:service/service.dart';
 
 final _jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
 final _pdf = Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
 
 class _FakeRepository implements ComunidadeImagemRepository {
-  _FakeRepository({this.gerencia = true, List<ComunidadeImagemModel> imagens = const []}) : imagens = [...imagens];
+  _FakeRepository({this.gerencia = true, this.limite, List<ComunidadeImagemModel> imagens = const []})
+    : imagens = [...imagens];
 
   bool gerencia;
+  int? limite;
   List<ComunidadeImagemModel> imagens;
   Exception? erro;
   Exception? erroEnvio;
@@ -29,8 +33,9 @@ class _FakeRepository implements ComunidadeImagemRepository {
   final excluidas = <int>[];
 
   @override
-  Future<Result<ComunidadeImagensModel>> listar(int comuId) async =>
-      erro == null ? Result.ok(ComunidadeImagensModel(gerencia: gerencia, imagens: [...imagens])) : Result.error(erro!);
+  Future<Result<ComunidadeImagensModel>> listar(int comuId) async => erro == null
+      ? Result.ok(ComunidadeImagensModel(gerencia: gerencia, limite: limite, imagens: [...imagens]))
+      : Result.error(erro!);
 
   @override
   Future<Result<ComunidadeImagemModel>> enviar(
@@ -123,6 +128,8 @@ void main() {
         ],
       });
       expect(dados.gerencia, isTrue);
+      expect(dados.limite, isNull, reason: 'sem o campo: sem limite');
+      expect(ComunidadeImagensModel.fromJson({'imagensLimite': 3}).limite, 3);
       expect(dados.imagens.map((i) => (i.cimaId, i.capa, i.texto, i.url)), [
         (1, true, 'Fachada', 'u'),
         (2, false, null, null),
@@ -132,6 +139,15 @@ void main() {
   });
 
   group('ComunidadeImagemUseCase', () {
+    test('limite do plano: nulo é sem limite; 0, indisponível', () {
+      const tres = [ComunidadeImagemModel(cimaId: 1, comuId: 7), ComunidadeImagemModel(cimaId: 2, comuId: 7)];
+      expect(ComunidadeImagemUseCase.noLimite(const ComunidadeImagensModel(limite: 3, imagens: tres)), isFalse);
+      expect(ComunidadeImagemUseCase.noLimite(const ComunidadeImagensModel(limite: 2, imagens: tres)), isTrue);
+      expect(ComunidadeImagemUseCase.noLimite(const ComunidadeImagensModel(limite: 0)), isTrue);
+      expect(ComunidadeImagemUseCase.noLimite(const ComunidadeImagensModel(imagens: tres)), isFalse);
+      expect(kPlanoRecursosComunidade, contains(kPlanoRecursoImagensComunidade));
+    });
+
     test('envia a imagem com o texto limpo; desistir da escolha ou do texto não envia', () async {
       final repository = _FakeRepository();
       final result = await useCase(repository, _FakeSeletor(_jpeg)).adicionar(7, pedirTexto: (_) async => ' Oi ');
@@ -222,7 +238,7 @@ void main() {
       await tester.tap(find.text('enviar'));
       await tester.pumpAndSettle();
       expect(find.text('Nossa festa'), findsOneWidget);
-      expect(find.text('comunidadeImagens (1/$kComunidadeImagensMax)'), findsOneWidget);
+      expect(find.text('comunidadeImagens (1)'), findsOneWidget, reason: 'plano sem limite de imagens');
 
       await tester.tap(find.byKey(const Key('comunidadeTirarFoto')));
       await avanca(tester);
@@ -273,7 +289,7 @@ void main() {
       expect(alteracoes, 3);
     });
 
-    testWidgets('erro no envio aparece na seção; com 10 imagens não dá para adicionar', (tester) async {
+    testWidgets('erro no envio aparece na seção; no limite do plano, adicionar abre o aviso do plano', (tester) async {
       await montar(tester, _FakeRepository(), foto: _pdf);
       await tester.tap(find.byKey(const Key('comunidadeAdicionarImagem')));
       await tester.pumpAndSettle();
@@ -281,14 +297,34 @@ void main() {
       expect(alteracoes, 0);
 
       await tester.pumpWidget(const SizedBox());
-      await montar(
-        tester,
-        _FakeRepository(
-          imagens: [for (var i = 1; i <= kComunidadeImagensMax; i++) ComunidadeImagemModel(cimaId: i, comuId: 7)],
-        ),
+      final cheia = _FakeRepository(
+        limite: 3,
+        imagens: [for (var i = 1; i <= 3; i++) ComunidadeImagemModel(cimaId: i, comuId: 7)],
       );
-      expect(find.text('comunidadeImagensMaximo'), findsOneWidget);
-      expect(tester.widget<ActionChip>(find.byKey(const Key('comunidadeAdicionarImagem'))).onPressed, isNull);
+      await montar(tester, cheia);
+      expect(find.text('comunidadeImagens (3/3)'), findsOneWidget);
+      expect(find.text('comunidadeImagensLimitePlano'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('comunidadeAdicionarImagem')));
+      await tester.pumpAndSettle();
+      expect(cheia.enviadas, isEmpty);
+      expect(find.text('planoLimiteComunidadeDescricao\n\nplanoRecursoImagensComunidade: 3'), findsOneWidget);
+    });
+
+    testWidgets('403 planoLimite da API no envio abre o aviso do plano', (tester) async {
+      final repository = _FakeRepository(limite: 10)
+        ..erroEnvio = HttpServiceException(
+          message: kPlanoLimite,
+          code: 403,
+          debugMessage: {'recurso': kPlanoRecursoImagensComunidade, 'limite': 10},
+        );
+      await montar(tester, repository);
+      expect(find.text('comunidadeImagens (0/10)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('comunidadeAdicionarImagem')));
+      await avanca(tester);
+      await tester.tap(find.text('enviar'));
+      await tester.pumpAndSettle();
+      expect(find.text('planoLimiteComunidadeDescricao\n\nplanoRecursoImagensComunidade: 10'), findsOneWidget);
+      expect(find.text('planoLimite'), findsOneWidget);
     });
 
     testWidgets('tocar abre em tela cheia com o texto', (tester) async {
