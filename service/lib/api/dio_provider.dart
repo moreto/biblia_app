@@ -14,9 +14,11 @@ class DioProvider {
 
   final String _url;
 
-  DioProvider.of(this._apiCore)
-    : _header = Header.getHeader(_apiCore.headerType),
-      _url = _resolveHost(kReleaseMode ? _apiCore.prd : _apiCore.des) + _apiCore.endpoint;
+  DioProvider.of(this._apiCore) : _header = Header.getHeader(_apiCore.headerType), _url = urlOf(_apiCore);
+
+  /// URL completa do endpoint [api] no servidor do build (release ou debug), sem fazer requisição: para o que o app
+  /// baixa por fora do Dio, como as imagens de fundo do login.
+  static String urlOf(ApiCore api) => _resolveHost(kReleaseMode ? api.prd : api.des) + api.endpoint;
 
   /// No emulador Android, `localhost` é o próprio emulador; o computador fica em `10.0.2.2`.
   static String _resolveHost(String host) {

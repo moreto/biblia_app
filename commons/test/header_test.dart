@@ -65,6 +65,8 @@ void main() {
     const publicos = {
       ApiCore.configuracaoApp,
       ApiCore.funcionalidade,
+      ApiCore.fundoAleatorio,
+      ApiCore.fundoImagem,
       ApiCore.healt,
       ApiCore.login,
       ApiCore.esqueciSenha,

@@ -10,9 +10,11 @@ import 'package:app/features/access/login/ui/login_viewmodel.dart';
 import 'package:app/features/access/login/use_case/login_usecase.dart';
 import 'package:app/features/lgpd/usuario_consentimento/repository/usuario_consentimento_repository.dart';
 import 'package:app/features/lgpd/usuario_consentimento/use_case/usuario_consentimento_usecase.dart';
+import 'package:app/config/splash.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/routing/routes.dart';
 import 'package:commons/commons.dart';
+import 'package:components/components.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -36,8 +38,19 @@ class _FakeLoginRepository implements LoginRepository {
   Future<Result<UsuarioDispositivoModel>> registrarDispositivo(UsuarioDispositivoModel dispositivo) async =>
       Result.ok(dispositivo);
 
+  /// Sem imagens de fundo na API: a tela fica com a imagem do splash.
+  @override
+  Future<Result<String>> fundoAleatorio() async =>
+      Result.error(HttpServiceException(message: 'registroNaoEncontrado', code: 404));
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Login com a imagem de fundo sorteada.
+class _FundoLoginRepository extends _FakeLoginRepository {
+  @override
+  Future<Result<String>> fundoAleatorio() async => const Result.ok('https://api.test/api/v1/fundo/imagem/lg01.webp');
 }
 
 class _FakeStorage implements BBSecureStorage {
@@ -104,17 +117,18 @@ void main() {
     AppSession.instance.clear();
   });
 
-  LoginViewmodel criar(_FakeUsuarioConsentimentoRepository consentimentos) => LoginViewmodel(
-    loginUseCase: LoginUseCase(
-      loginRepository: _FakeLoginRepository(),
-      configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: _FakeConfiguracaoAppRepository()),
-      dispositivo: () async =>
-          const UsuarioDispositivoModel(udisDeviceId: 'abc', udisNome: 'Pixel', udisSistemaOperacional: 'Android'),
-      lerFuso: () async => 'America/Sao_Paulo',
-      storage: _FakeStorage(),
-    ),
-    usuarioConsentimentoUseCase: UsuarioConsentimentoUseCase(usuarioConsentimentoRepository: consentimentos),
-  );
+  LoginViewmodel criar(_FakeUsuarioConsentimentoRepository consentimentos, {LoginRepository? repository}) =>
+      LoginViewmodel(
+        loginUseCase: LoginUseCase(
+          loginRepository: repository ?? _FakeLoginRepository(),
+          configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: _FakeConfiguracaoAppRepository()),
+          dispositivo: () async =>
+              const UsuarioDispositivoModel(udisDeviceId: 'abc', udisNome: 'Pixel', udisSistemaOperacional: 'Android'),
+          lerFuso: () async => 'America/Sao_Paulo',
+          storage: _FakeStorage(),
+        ),
+        usuarioConsentimentoUseCase: UsuarioConsentimentoUseCase(usuarioConsentimentoRepository: consentimentos),
+      );
 
   /// Monta o login num GoRouter com a dashboard e a tela de aceite (marcadores), entra e devolve o router.
   Future<GoRouter> entrar(WidgetTester tester, LoginViewmodel vm) async {
@@ -149,6 +163,87 @@ void main() {
     await tester.pumpAndSettle();
     return router;
   }
+
+  /// Só monta a tela de login.
+  Future<void> abrir(WidgetTester tester, LoginViewmodel vm) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+        home: LoginView(viewModel: vm),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a tela fica limpa: fundo do splash e botões; o e-mail e a senha abrem no bottom sheet', (tester) async {
+    final vm = criar(_FakeUsuarioConsentimentoRepository());
+    await abrir(tester, vm);
+
+    final fundo = tester.widget<Image>(find.byType(Image).first);
+    expect((fundo.image as AssetImage).assetName, kSplashImagem);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.text('criarConta'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('loginEntrar')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(find.text('lembrarEmail'), findsOneWidget);
+
+    // Troca para o login por código dentro do sheet; ao fechar, volta ao login por senha.
+    await tester.tap(find.text('esqueceuSenhaCodigo'));
+    await tester.pumpAndSettle();
+    expect(find.text('loginPorOTP'), findsOneWidget);
+    expect(find.text('enviarCodigo'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.clear));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(vm.mode, LoginMode.senha);
+  });
+
+  testWidgets('com a imagem sorteada pela API, ela vai para o fundo', (tester) async {
+    await abrir(tester, criar(_FakeUsuarioConsentimentoRepository(), repository: _FundoLoginRepository()));
+    expect(tester.widget<FotoRemota>(find.byType(FotoRemota)).url, 'https://api.test/api/v1/fundo/imagem/lg01.webp');
+  });
+
+  testWidgets('o login pelo formulário fecha o bottom sheet e vai à dashboard', (tester) async {
+    final router = GoRouter(
+      initialLocation: Routes.login,
+      routes: [
+        GoRoute(
+          path: Routes.login,
+          builder: (context, state) => LoginView(viewModel: criar(_FakeUsuarioConsentimentoRepository())),
+        ),
+        GoRoute(
+          path: Routes.dashboard,
+          builder: (context, state) => const Scaffold(body: Text('dashboard')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: const [_TestLocalizationsDelegate(), DefaultMaterialLocalizations.delegate],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('loginEntrar')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'a@b.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'segredo');
+    await tester.runAsync(() async {
+      await tester.tap(
+        find.descendant(of: find.byType(BottomSheet), matching: find.widgetWithText(FilledButton, 'login')),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('dashboard'), findsOneWidget);
+  });
 
   testWidgets('após o login, com termo sem aceite, abre a tela de aceite sobre a dashboard', (tester) async {
     final consentimentos = _FakeUsuarioConsentimentoRepository(aceito: false);

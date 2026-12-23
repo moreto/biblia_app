@@ -67,6 +67,20 @@ class LoginViewmodel extends ChangeNotifier {
     return email;
   }
 
+  // ---------- fundo ----------
+
+  /// Imagem de fundo sorteada pela API; null até carregar (ou se não houver), e a tela usa o fundo padrão.
+  String? _fundoUrl;
+  String? get fundoUrl => _fundoUrl;
+
+  /// Busca a imagem de fundo. Não usa [running]: a tela funciona enquanto ela carrega.
+  Future<void> carregarFundo() async {
+    final url = await loginUseCase.fundo();
+    if (_descartado || url == null || url == _fundoUrl) return;
+    _fundoUrl = url;
+    notifyListeners();
+  }
+
   // ---------- biometria ----------
 
   /// A biometria está ativa neste aparelho: a tela mostra "Entrar com biometria".
@@ -180,8 +194,12 @@ class LoginViewmodel extends ChangeNotifier {
     }
   }
 
+  /// A tela saiu antes de a imagem de fundo chegar.
+  bool _descartado = false;
+
   @override
   void dispose() {
+    _descartado = true;
     for (final command in _commands) {
       command.removeListener(notifyListeners);
       command.dispose();

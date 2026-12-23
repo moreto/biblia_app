@@ -63,6 +63,11 @@ class _FakeLoginRepository implements LoginRepository {
     return respostaTroca;
   }
 
+  Result<String> respostaFundo = const Result.ok('https://api.test/api/v1/fundo/imagem/lg01.webp');
+
+  @override
+  Future<Result<String>> fundoAleatorio() async => respostaFundo;
+
   final dispositivos = <UsuarioDispositivoModel>[];
   Result<UsuarioDispositivoModel>? respostaDispositivo;
 
@@ -183,6 +188,19 @@ void main() {
 
     expect(result, isA<Error<LoginModel>>());
     expect(AuthSession.instance.isLogged, isFalse);
+  });
+
+  group('imagem de fundo', () {
+    test('devolve a URL sorteada pela API', () async {
+      final repo = _FakeLoginRepository(Result.ok(LoginModel(usuaId: 7, token: 'tk')));
+      expect(await _useCase(repo).fundo(), 'https://api.test/api/v1/fundo/imagem/lg01.webp');
+    });
+
+    test('sem imagens ou com erro da API devolve null (a tela fica com o fundo padrão)', () async {
+      final repo = _FakeLoginRepository(Result.ok(LoginModel(usuaId: 7, token: 'tk')))
+        ..respostaFundo = Result.error(HttpServiceException(message: 'registroNaoEncontrado', code: 404));
+      expect(await _useCase(repo).fundo(), isNull);
+    });
   });
 
   group('lembrar e-mail', () {

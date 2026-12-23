@@ -21,6 +21,10 @@ abstract class LoginRepository {
   /// chegar criptografada (AES-256-GCM). Não devolve token: depois é preciso fazer o login.
   Future<Result<void>> esqueciSenhaConfirmar({required String email, required String key, required String novaSenha});
 
+  /// GET /v1/fundo/aleatorio. A URL (`/v1/fundo/imagem/<arquivo>` da API) de uma imagem de fundo sorteada pela API
+  /// para a tela de login; erro 404 se não houver imagens.
+  Future<Result<String>> fundoAleatorio();
+
   /// POST /v1/usuario-dispositivo. Registra o aparelho do usuário logado e o log de acesso.
   Future<Result<UsuarioDispositivoModel>> registrarDispositivo(UsuarioDispositivoModel dispositivo);
 }

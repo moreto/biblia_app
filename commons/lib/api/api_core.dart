@@ -38,6 +38,10 @@ enum ApiCore {
   musicaAleatoriaPublica('/v1/musica-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
   oracaoAleatoriaPublica('/v1/oracao-publica/aleatoria', kDesHost, kPrdHost, HeaderType.basicInfo),
   versiculoAleatorioPublico('/v1/versiculo-publico/aleatorio', kDesHost, kPrdHost, HeaderType.basicInfo),
+  // Imagem de fundo da tela de login (antes do login), sorteada pela API entre as da pasta `fundos/` do Storage.
+  fundoAleatorio('/v1/fundo/aleatorio', kDesHost, kPrdHost, HeaderType.basicInfo),
+  // O arquivo da imagem de fundo (`/<arquivo>`), baixado sem headers pelo cache de imagens.
+  fundoImagem('/v1/fundo/imagem', kDesHost, kPrdHost, HeaderType.minimal),
   otpSend('/v1/otp/send', kDesHost, kPrdHost, HeaderType.basicInfo),
   otpVerify('/v1/otp/verify', kDesHost, kPrdHost, HeaderType.basicInfo),
   registro('/v1/acesso/registro', kDesHost, kPrdHost, HeaderType.basicInfo),

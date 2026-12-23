@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app/l10n/app_localizations.dart';
 import 'package:components/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/command.dart';
 import '../../../../config/dialog_sheet.dart';
+import '../../../../config/splash.dart';
 import '../../../bloqueio/ui/biometria_oferta.dart';
 import '../../../../routing/routes.dart';
 import '../../registro/ui/registro_view.dart';
@@ -26,7 +29,10 @@ class _LoginViewState extends State<LoginView> {
   final _codigoController = TextEditingController();
   final _novaSenhaController = TextEditingController();
   final _confirmacaoController = TextEditingController();
-  bool _senhaVisivel = false;
+  final _senhaVisivel = ValueNotifier(false);
+
+  /// Contexto do formulário (e-mail e senha) enquanto ele está aberto no bottom sheet; null com ele fechado.
+  BuildContext? _formularioContext;
 
   LoginViewmodel get _vm => widget.viewModel;
 
@@ -35,6 +41,7 @@ class _LoginViewState extends State<LoginView> {
     super.initState();
     _addListeners(_vm);
     _carregarEmailSalvo();
+    unawaited(_vm.carregarFundo());
   }
 
   /// Preenche o e-mail lembrado, se o usuário ainda não digitou outro.
@@ -61,6 +68,7 @@ class _LoginViewState extends State<LoginView> {
     _codigoController.dispose();
     _novaSenhaController.dispose();
     _confirmacaoController.dispose();
+    _senhaVisivel.dispose();
     super.dispose();
   }
 
@@ -103,6 +111,7 @@ class _LoginViewState extends State<LoginView> {
       _showError(command);
     } else if (command.completed) {
       command.clearResult();
+      _fecharFormulario();
       if (oferecerBiometria) await _oferecerBiometria();
       if (!mounted) return;
       final pendente = await _vm.consentimentoPendente();
@@ -229,7 +238,7 @@ class _LoginViewState extends State<LoginView> {
     _codigoController.clear();
     _novaSenhaController.clear();
     _confirmacaoController.clear();
-    _senhaVisivel = false;
+    _senhaVisivel.value = false;
     _vm.setMode(mode);
   }
 
@@ -254,56 +263,169 @@ class _LoginViewState extends State<LoginView> {
     return ListenableBuilder(listenable: _vm, builder: (context, child) => _screen());
   }
 
+  /// Tela limpa: a imagem de fundo sorteada pela API e, embaixo, os botões. O e-mail e a senha ficam no bottom sheet
+  /// ([_abrirFormulario]).
   Widget _screen() {
     final strings = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(title: Text(strings.translate('login')), elevation: 0),
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Form(
-                    key: _formKey,
-                    child: AutofillGroup(
+          extendBodyBehindAppBar: true,
+          backgroundColor: kSplashFundo,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+          ),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              _fundo(),
+              // Escurece a parte de baixo, para o texto e os botões aparecerem sobre qualquer imagem.
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.35, 1],
+                    colors: [Colors.transparent, Color(0xD9000000)],
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            strings.translate(switch (_vm.mode) {
-                              LoginMode.senha => 'efetueLogin',
-                              LoginMode.codigo => 'loginPorOTP',
-                              LoginMode.esqueciSenha => 'trocarSenhaEsquecida',
-                            }),
-                            style: Theme.of(context).textTheme.headlineSmall,
+                            strings.translate('efetueLogin'),
+                            style: textTheme.headlineSmall?.copyWith(color: Colors.white),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 32),
-                          if (_vm.comBiometria && _vm.mode != LoginMode.esqueciSenha) ..._biometriaSection(strings),
-                          _emailField(strings),
-                          if (_vm.mode != LoginMode.esqueciSenha) _lembrarEmailCheck(strings),
-                          const SizedBox(height: 16),
-                          ...switch (_vm.mode) {
-                            LoginMode.senha => _senhaSection(strings),
-                            LoginMode.codigo => _codigoSection(strings),
-                            LoginMode.esqueciSenha => _esqueciSenhaSection(strings),
-                          },
+                          const SizedBox(height: 24),
+                          if (_vm.comBiometria) ..._biometriaSection(strings),
+                          FilledButton.icon(
+                            key: const Key('loginEntrar'),
+                            onPressed: _vm.running ? null : _abrirFormulario,
+                            icon: const Icon(Icons.login_rounded),
+                            label: Text(strings.translate(_vm.comBiometria ? 'entrarComSenha' : 'login')),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _vm.running ? null : _abrirRegistro,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white70),
+                            ),
+                            icon: RegistroView.icone(RegistroView.iconeCabecalho, Icons.person_add_alt_outlined),
+                            label: Text(strings.translate('criarConta')),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
-        if (_vm.running) const Loading(),
+        // Com o formulário aberto, o progresso aparece nele.
+        if (_vm.running && _formularioContext == null) const Loading(),
       ],
+    );
+  }
+
+  /// A imagem sorteada pela API (com cache em disco); enquanto ela não chega, ou se falhar, a imagem do splash. Fica no
+  /// topo, na largura da tela e sem cortar (as imagens da API são quadradas ou deitadas), e esmaece embaixo até a cor
+  /// de fundo, onde ficam os botões.
+  Widget _fundo() {
+    const padrao = Image(image: AssetImage(kSplashImagem), fit: BoxFit.fitWidth, excludeFromSemantics: true);
+    final url = _vm.fundoUrl;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SizedBox(
+        width: double.infinity,
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (area) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.6, 1],
+            colors: [Colors.white, Colors.transparent],
+          ).createShader(area),
+          child: url == null ? padrao : FotoRemota(url: url, fit: BoxFit.fitWidth, carregando: padrao, erro: padrao),
+        ),
+      ),
+    );
+  }
+
+  /// Abre o formulário (e-mail, senha, código e troca de senha) no bottom sheet. Fechar sem entrar volta ao login por
+  /// senha; o e-mail digitado fica.
+  Future<void> _abrirFormulario() async {
+    if (_formularioContext != null) return;
+    await DialogSheet.show<void>(
+      context,
+      cabecalho: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => Text(
+          AppLocalizations.of(context).translate(switch (_vm.mode) {
+            LoginMode.senha => 'efetueLogin',
+            LoginMode.codigo => 'loginPorOTP',
+            LoginMode.esqueciSenha => 'trocarSenhaEsquecida',
+          }),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+      ),
+      conteudo: ListenableBuilder(
+        listenable: Listenable.merge([_vm, _senhaVisivel]),
+        builder: (context, _) {
+          _formularioContext = context;
+          return _formulario(AppLocalizations.of(context));
+        },
+      ),
+    );
+    _formularioContext = null;
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _setMode(LoginMode.senha);
+  }
+
+  /// Fecha o formulário, se estiver aberto (ex.: o login deu certo).
+  void _fecharFormulario() {
+    final formulario = _formularioContext;
+    _formularioContext = null;
+    if (formulario != null && formulario.mounted) Navigator.of(formulario).pop();
+  }
+
+  Widget _formulario(AppLocalizations strings) {
+    return Form(
+      key: _formKey,
+      child: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: 4, child: _vm.running ? const LinearProgressIndicator() : null),
+            const SizedBox(height: 12),
+            _emailField(strings),
+            if (_vm.mode != LoginMode.esqueciSenha) _lembrarEmailCheck(strings),
+            const SizedBox(height: 16),
+            ...switch (_vm.mode) {
+              LoginMode.senha => _senhaSection(strings),
+              LoginMode.codigo => _codigoSection(strings),
+              LoginMode.esqueciSenha => _esqueciSenhaSection(strings),
+            },
+          ],
+        ),
+      ),
     );
   }
 
@@ -320,20 +442,13 @@ class _LoginViewState extends State<LoginView> {
       ),
       if (email != null) ...[
         const SizedBox(height: 4),
-        Text(email, style: textTheme.bodySmall, textAlign: TextAlign.center),
+        Text(
+          email,
+          style: textTheme.bodySmall?.copyWith(color: Colors.white70),
+          textAlign: TextAlign.center,
+        ),
       ],
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          const Expanded(child: Divider()),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(strings.translate('ouEntreCom'), style: textTheme.bodySmall),
-          ),
-          const Expanded(child: Divider()),
-        ],
-      ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
     ];
   }
 
@@ -371,7 +486,7 @@ class _LoginViewState extends State<LoginView> {
       TextFormField(
         controller: _senhaController,
         enabled: !_vm.running,
-        obscureText: !_senhaVisivel,
+        obscureText: !_senhaVisivel.value,
         autofillHints: const [AutofillHints.password],
         textInputAction: TextInputAction.done,
         onFieldSubmitted: (_) => _submitSenha(),
@@ -398,26 +513,6 @@ class _LoginViewState extends State<LoginView> {
       ),
       const SizedBox(height: 16),
       FilledButton(onPressed: _vm.running ? null : _submitSenha, child: Text(strings.translate('login'))),
-      const SizedBox(height: 24),
-      ..._criarContaSection(strings),
-    ];
-  }
-
-  /// "Não tem conta?" + botão "Criar conta": abre o cadastro; ao voltar com a conta ativada, preenche o e-mail
-  /// cadastrado.
-  List<Widget> _criarContaSection(AppLocalizations strings) {
-    return [
-      Text(
-        strings.translate('naoTemConta'),
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _vm.running ? null : _abrirRegistro,
-        icon: RegistroView.icone(RegistroView.iconeCabecalho, Icons.person_add_alt_outlined),
-        label: Text(strings.translate('criarConta')),
-      ),
     ];
   }
 
@@ -426,6 +521,8 @@ class _LoginViewState extends State<LoginView> {
     if (!mounted || email == null || email.isEmpty) return;
     _emailController.text = email;
     _senhaController.clear();
+    // Conta criada: abre o formulário com o e-mail cadastrado, faltando só a senha.
+    unawaited(_abrirFormulario());
   }
 
   List<Widget> _codigoSection(AppLocalizations strings) {
@@ -504,7 +601,7 @@ class _LoginViewState extends State<LoginView> {
       TextFormField(
         controller: _novaSenhaController,
         enabled: !_vm.running,
-        obscureText: !_senhaVisivel,
+        obscureText: !_senhaVisivel.value,
         autofillHints: const [AutofillHints.newPassword],
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
@@ -520,7 +617,7 @@ class _LoginViewState extends State<LoginView> {
       TextFormField(
         controller: _confirmacaoController,
         enabled: !_vm.running,
-        obscureText: !_senhaVisivel,
+        obscureText: !_senhaVisivel.value,
         autofillHints: const [AutofillHints.newPassword],
         textInputAction: TextInputAction.done,
         onFieldSubmitted: (_) => _submitTrocaSenha(),
@@ -543,10 +640,11 @@ class _LoginViewState extends State<LoginView> {
   }
 
   Widget _senhaVisivelButton(AppLocalizations strings) {
+    final visivel = _senhaVisivel.value;
     return IconButton(
-      tooltip: strings.translate(_senhaVisivel ? 'ocultarSenha' : 'exibirSenha'),
-      icon: Icon(_senhaVisivel ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-      onPressed: () => setState(() => _senhaVisivel = !_senhaVisivel),
+      tooltip: strings.translate(visivel ? 'ocultarSenha' : 'exibirSenha'),
+      icon: Icon(visivel ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+      onPressed: () => _senhaVisivel.value = !visivel,
     );
   }
 

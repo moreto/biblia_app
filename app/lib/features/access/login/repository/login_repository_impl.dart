@@ -24,6 +24,22 @@ class LoginRepositoryImpl implements LoginRepository {
   Future<Result<void>> esqueciSenhaConfirmar({required String email, required String key, required String novaSenha}) =>
       _postVoid(ApiCore.esqueciSenhaConfirmar, {'email': email, 'key': key, 'novaSenha': novaSenha});
 
+  @override
+  Future<Result<String>> fundoAleatorio() async {
+    try {
+      final response = await DioProvider.of(ApiCore.fundoAleatorio).request(verb: Verb.get);
+      return switch (response) {
+        Ok(value: {'arquivo': final String arquivo}) when arquivo.isNotEmpty => Result.ok(
+          '${DioProvider.urlOf(ApiCore.fundoImagem)}/${Uri.encodeComponent(arquivo)}',
+        ),
+        Error(error: final error) => Result.error(error),
+        _ => Result.error(HandledException(message: 'respostaApiInvalida')),
+      };
+    } catch (error) {
+      return Result.error(_toException(error));
+    }
+  }
+
   /// POST sem retorno útil: a API responde `{ code, message }`, que não é usado.
   Future<Result<void>> _postVoid(ApiCore api, Map<String, dynamic> body) async {
     try {

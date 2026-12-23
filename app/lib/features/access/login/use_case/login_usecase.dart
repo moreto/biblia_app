@@ -293,6 +293,19 @@ class LoginUseCase {
     };
   }
 
+  /// URL da imagem de fundo da tela de login, sorteada pela API; null se não houver imagens ou a chamada falhar (a
+  /// tela fica com o fundo padrão).
+  Future<String?> fundo() async {
+    try {
+      return switch (await loginRepository.fundoAleatorio()) {
+        Ok(value: final url) => url,
+        Error() => null,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// E-mail lembrado no aparelho, ou null se não houver (ou se a leitura falhar).
   Future<String?> emailSalvo() async {
     final email = (await _storage.readSecureData(kSavedLoginEmail))?.trim() ?? kVazio;
