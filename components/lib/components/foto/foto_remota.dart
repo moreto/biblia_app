@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Imagens do app (capa e arquivos dos eventos, foto do perfil), baixadas direto do Supabase Storage pela URL assinada que a API devolve.
@@ -9,6 +10,11 @@ import 'package:material_ui/material_ui.dart';
 abstract final class FotoCache {
   /// Chave do cache: o caminho da URL, sem o `token` (`/storage/v1/object/sign/arquivos/usuarios/<usuaId>/<uuid>.jpg`).
   static String chaveFoto(String url) => Uri.tryParse(url)?.path ?? url;
+
+  /// Baixa a imagem para o cache em disco sem mostrá-la (ex.: o fundo do login, durante o splash): depois, a
+  /// [FotoRemota] com a mesma [url] abre direto do disco. Já em cache, não baixa de novo.
+  /// Lança se o download falhar.
+  static Future<void> baixar(String url) => DefaultCacheManager().getSingleFile(url, key: chaveFoto(url));
 
   /// [ImageProvider] com cache em disco, para `CircleAvatar.backgroundImage` e afins.
   static ImageProvider provider(String url) => CachedNetworkImageProvider(url, cacheKey: chaveFoto(url));

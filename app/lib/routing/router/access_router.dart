@@ -23,6 +23,7 @@ import '../../features/access/home/use_case/home_usecase.dart';
 import '../../features/access/home/widgets/funcionalidade/repository/funcionalidade_repository.dart';
 import '../../features/access/home/widgets/funcionalidade/ui/funcionalidade_viewmodel.dart';
 import '../../features/access/home/widgets/funcionalidade/use_case/funcionalidade_usecase.dart';
+import '../../features/access/login/use_case/fundo_login.dart';
 import '../../features/access/login/repository/login_repository.dart';
 import '../../features/access/login/ui/login_view.dart';
 import '../../features/access/login/ui/login_viewmodel.dart';
@@ -124,6 +125,7 @@ abstract final class AccessRouter {
             ),
             aoEntrar: _aoEntrar,
             bloqueioUseCase: locator<BloqueioUseCase>(),
+            fundoLogin: locator<FundoLogin>(),
           ),
           usuarioConsentimentoUseCase: UsuarioConsentimentoUseCase(
             usuarioConsentimentoRepository: locator<UsuarioConsentimentoRepository>(),

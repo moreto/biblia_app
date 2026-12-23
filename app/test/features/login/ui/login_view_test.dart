@@ -7,6 +7,7 @@ import 'package:app/features/access/configuracao_app/use_case/configuracao_app_u
 import 'package:app/features/access/login/repository/login_repository.dart';
 import 'package:app/features/access/login/ui/login_view.dart';
 import 'package:app/features/access/login/ui/login_viewmodel.dart';
+import 'package:app/features/access/login/use_case/fundo_login.dart';
 import 'package:app/features/access/login/use_case/login_usecase.dart';
 import 'package:app/features/lgpd/usuario_consentimento/repository/usuario_consentimento_repository.dart';
 import 'package:app/features/lgpd/usuario_consentimento/use_case/usuario_consentimento_usecase.dart';
@@ -49,8 +50,13 @@ class _FakeLoginRepository implements LoginRepository {
 
 /// Login com a imagem de fundo sorteada.
 class _FundoLoginRepository extends _FakeLoginRepository {
+  int sorteios = 0;
+
   @override
-  Future<Result<String>> fundoAleatorio() async => const Result.ok('https://api.test/api/v1/fundo/imagem/lg01.webp');
+  Future<Result<String>> fundoAleatorio() async {
+    sorteios++;
+    return const Result.ok('https://api.test/api/v1/fundo/imagem/lg01.webp');
+  }
 }
 
 class _FakeStorage implements BBSecureStorage {
@@ -204,6 +210,25 @@ void main() {
   testWidgets('com a imagem sorteada pela API, ela vai para o fundo', (tester) async {
     await abrir(tester, criar(_FakeUsuarioConsentimentoRepository(), repository: _FundoLoginRepository()));
     expect(tester.widget<FotoRemota>(find.byType(FotoRemota)).url, 'https://api.test/api/v1/fundo/imagem/lg01.webp');
+  });
+
+  testWidgets('com o fundo já sorteado no splash, o login abre com ele, sem sortear de novo', (tester) async {
+    final repo = _FundoLoginRepository();
+    final fundoLogin = FundoLogin(loginRepository: repo, baixar: (_) async {});
+    await fundoLogin.preparar();
+    final vm = LoginViewmodel(
+      loginUseCase: LoginUseCase(
+        loginRepository: repo,
+        configuracaoAppUseCase: ConfiguracaoAppUseCase(configuracaoAppRepository: _FakeConfiguracaoAppRepository()),
+        storage: _FakeStorage(),
+        fundoLogin: fundoLogin,
+      ),
+    );
+    expect(vm.fundoUrl, 'https://api.test/api/v1/fundo/imagem/lg01.webp');
+
+    await abrir(tester, vm);
+    expect(tester.widget<FotoRemota>(find.byType(FotoRemota)).url, 'https://api.test/api/v1/fundo/imagem/lg01.webp');
+    expect(repo.sorteios, 1);
   });
 
   testWidgets('o login pelo formulário fecha o bottom sheet e vai à dashboard', (tester) async {

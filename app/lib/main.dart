@@ -10,6 +10,7 @@ import 'package:app/data/local/conectividade.dart';
 import 'package:app/features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import 'package:app/features/access/configuracao_app/repository/configuracao_app_repository.dart';
 import 'package:app/features/access/configuracao_app/use_case/configuracao_app_usecase.dart';
+import 'package:app/features/access/login/use_case/fundo_login.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/leitura_sincronizacao.dart';
 import 'package:app/features/biblia/biblia_leitura/offline/marcacao_sincronizacao.dart';
 import 'package:commons/commons.dart';
@@ -48,7 +49,12 @@ Future<void> main() async {
 
   // Se não carregar agora (offline, API fora do ar), a próxima chamada que precisar do access token carrega antes.
   AppSession.instance.carregador = carregarConfiguracao;
-  if (conectividade.online) await carregarConfiguracao();
+  if (conectividade.online) {
+    await carregarConfiguracao();
+    // O fundo do login: sorteia e baixa enquanto o splash aparece, sem segurar o splash (se não terminar a tempo, o
+    // login usa a imagem quando ela chegar).
+    unawaited(locator<FundoLogin>().preparar());
+  }
   // Abriu offline (ou a configuração falhou): carrega quando a conexão voltar (já carregada, não chama a API).
   conectividade.mudancas.where((online) => online).listen((_) => unawaited(carregarConfiguracao()));
   // Leitura offline: envia as marcações pendentes quando a conexão volta e quando o app volta ao primeiro plano.

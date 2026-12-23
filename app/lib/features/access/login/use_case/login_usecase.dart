@@ -9,6 +9,7 @@ import '../../../../data/model/usuario/usuario_dispositivo_model.dart';
 import '../../../bloqueio/use_case/bloqueio_usecase.dart';
 import '../../configuracao_app/use_case/configuracao_app_usecase.dart';
 import '../repository/login_repository.dart';
+import 'fundo_login.dart';
 
 /// Lê o aparelho atual (id, nome, sistema operacional, plataforma e o app instalado); lança se a plataforma não tiver
 /// essas informações.
@@ -54,6 +55,7 @@ class LoginUseCase {
     BBSecureStorage? storage,
     this.aoEntrar,
     this.bloqueioUseCase,
+    this.fundoLogin,
   }) : _dispositivo = dispositivo ?? _dispositivoDoAparelho,
        _lerFuso = lerFuso ?? DeviceInfo.fuso,
        _storage = storage ?? BBSecureStorage();
@@ -85,6 +87,9 @@ class LoginUseCase {
   final DispositivoAtual _dispositivo;
 
   final LoginRepository loginRepository;
+
+  /// Imagem de fundo preparada durante o splash; sem ela, [fundo] sorteia na hora.
+  final FundoLogin? fundoLogin;
 
   /// Fornece a chave de criptografia da senha, lida de `GET /v1/configuracao-app`.
   final ConfiguracaoAppUseCase configuracaoAppUseCase;
@@ -293,9 +298,13 @@ class LoginUseCase {
     };
   }
 
-  /// URL da imagem de fundo da tela de login, sorteada pela API; null se não houver imagens ou a chamada falhar (a
-  /// tela fica com o fundo padrão).
+  /// A imagem de fundo já sorteada durante o splash ([fundoLogin]), para o login abrir com ela; null se ainda não há.
+  String? get fundoPronto => fundoLogin?.url;
+
+  /// URL da imagem de fundo da tela de login, sorteada pela API (a do splash, se houver); null se não houver imagens
+  /// ou a chamada falhar (a tela fica com o fundo padrão).
   Future<String?> fundo() async {
+    if (fundoLogin case final fundo?) return fundo.preparar();
     try {
       return switch (await loginRepository.fundoAleatorio()) {
         Ok(value: final url) => url,

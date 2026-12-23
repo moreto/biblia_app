@@ -11,7 +11,8 @@ enum LoginMode { senha, codigo, esqueciSenha }
 
 /// Chama o [LoginUseCase] e notifica a view. As regras ficam no use case.
 class LoginViewmodel extends ChangeNotifier {
-  LoginViewmodel({required this.loginUseCase, this.usuarioConsentimentoUseCase}) {
+  LoginViewmodel({required this.loginUseCase, this.usuarioConsentimentoUseCase})
+    : _fundoUrl = loginUseCase.fundoPronto {
     for (final command in _commands) {
       command.addListener(notifyListeners);
     }
@@ -69,12 +70,14 @@ class LoginViewmodel extends ChangeNotifier {
 
   // ---------- fundo ----------
 
-  /// Imagem de fundo sorteada pela API; null até carregar (ou se não houver), e a tela usa o fundo padrão.
+  /// Imagem de fundo sorteada pela API (já pronta se foi baixada durante o splash); null até carregar (ou se não
+  /// houver), e a tela usa o fundo padrão.
   String? _fundoUrl;
   String? get fundoUrl => _fundoUrl;
 
   /// Busca a imagem de fundo. Não usa [running]: a tela funciona enquanto ela carrega.
   Future<void> carregarFundo() async {
+    if (_fundoUrl != null) return;
     final url = await loginUseCase.fundo();
     if (_descartado || url == null || url == _fundoUrl) return;
     _fundoUrl = url;

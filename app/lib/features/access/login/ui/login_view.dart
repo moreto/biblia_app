@@ -344,7 +344,8 @@ class _LoginViewState extends State<LoginView> {
     );
   }
 
-  /// A imagem sorteada pela API (com cache em disco); enquanto ela não chega, ou se falhar, a imagem do splash. Fica no
+  /// A imagem sorteada pela API (com cache em disco, normalmente já baixada durante o splash); sem ela, ou se falhar,
+  /// a imagem do splash. Fica no
   /// topo, na largura da tela e sem cortar (as imagens da API são quadradas ou deitadas), e esmaece embaixo até a cor
   /// de fundo, onde ficam os botões.
   Widget _fundo() {
@@ -362,7 +363,10 @@ class _LoginViewState extends State<LoginView> {
             stops: [0.6, 1],
             colors: [Colors.white, Colors.transparent],
           ).createShader(area),
-          child: url == null ? padrao : FotoRemota(url: url, fit: BoxFit.fitWidth, carregando: padrao, erro: padrao),
+          // Já sorteada: enquanto abre do cache, só o fundo escuro (sem trocar a imagem do splash pela sorteada).
+          child: url == null
+              ? padrao
+              : FotoRemota(url: url, fit: BoxFit.fitWidth, carregando: const SizedBox.shrink(), erro: padrao),
         ),
       ),
     );
