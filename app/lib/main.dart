@@ -5,6 +5,7 @@ import 'package:app/config/acesso_offline.dart';
 import 'package:app/config/app_config.dart';
 import 'package:app/config/bloqueio.dart';
 import 'package:app/config/dependencies.dart';
+import 'package:app/config/splash.dart';
 import 'package:app/data/local/conectividade.dart';
 import 'package:app/features/access/apresentacao/use_case/apresentacao_usecase.dart';
 import 'package:app/features/access/configuracao_app/repository/configuracao_app_repository.dart';
@@ -18,6 +19,9 @@ import 'features/plano/use_case/plano_usecase.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // O splash aparece já, enquanto o app carrega; o MyApp entra no lugar dele no fim do main.
+  final splash = Stopwatch()..start();
+  runApp(const SplashApp());
   // await DeviceInfo.instance.initialize();
   configDependencies();
   // Aplica o tema e o idioma escolhidos pelo usuário já na abertura do app.
@@ -62,5 +66,6 @@ Future<void> main() async {
   );
   // Assinaturas: passa a ouvir as compras avisadas pela loja (também as pendentes de antes, ao abrir).
   locator<PlanoUseCase>().iniciar();
+  if (kSplashMinimo - splash.elapsed case final resto when resto > Duration.zero) await Future.delayed(resto);
   runApp(const MyApp());
 }

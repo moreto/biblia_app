@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo do splash: tom escuro da imagem do splash (assets/images/Splash.png). -->
+    <color name="splash_fundo">#2B1D12</color>
+</resources>
