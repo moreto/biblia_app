@@ -3,7 +3,7 @@ description: "A new Flutter project."
 
 publish_to: "none"
 
-version: 1.0.16+11
+version: 1.0.17+12
 
 environment:
   sdk: ^3.14.3
@@ -41,6 +41,7 @@ dependencies:
   local_auth: ^3.0.4
   in_app_purchase: ^3.3.2
   in_app_purchase_android: ^0.5.5
+  in_app_update: ^5.0.0
 
   service:
     path: ../service
@@ -50,6 +51,7 @@ dependencies:
 
   components:
     path: ../components
+
 
 dev_dependencies:
   flutter_test:

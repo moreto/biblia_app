@@ -118,6 +118,7 @@ import 'biometria.dart';
 import 'idioma_usuario.dart';
 import 'bloqueio.dart';
 import 'agenda_dispositivo.dart';
+import 'aviso_atualizacao.dart';
 import 'lembrete_leitura.dart';
 import 'usuario_session.dart';
 import 'seletor_arquivo.dart';
@@ -144,6 +145,8 @@ void configDependencies() {
       email: () => UsuarioSession.instance.usuarioDetalhe?.usuaEmail,
     ),
   );
+  // Versão nova na loja (Google Play): a faixa de aviso no topo do app.
+  locator.registerLazySingleton<AtualizacaoLoja>(() => AtualizacaoPlayStore());
   locator.registerLazySingleton<ConfiguracaoAppRepository>(() => ConfiguracaoAppRepositoryImpl());
   locator.registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl());
   // Singleton: o roteador consulta `pendente` a cada navegação; `carregar` roda no main, antes do runApp.

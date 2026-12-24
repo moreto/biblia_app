@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'config/app_config.dart';
+import 'config/aviso_atualizacao.dart';
 import 'config/aviso_conexao.dart';
 import 'config/dependencies.dart';
 import 'config/nome_app.dart';
@@ -50,15 +51,19 @@ class MyApp extends StatelessWidget {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
             routerConfig: _appRouter,
-            // Por cima de todas as telas: o aviso de "sem conexão" e, abaixo dele, o bloqueio por biometria.
+            // Por cima de todas as telas: o aviso de "sem conexão", o de versão nova na loja e, abaixo deles, o bloqueio
+            // por biometria.
             builder: (context, child) => AvisoConexao(
               conectividade: locator<Conectividade>(),
-              child: BloqueioPortao(
-                bloqueioUseCase: locator<BloqueioUseCase>(),
-                sair: _sairDoBloqueio,
-                email: () =>
-                    UsuarioSession.instance.usuarioDetalhe?.usuaEmail ?? locator<BloqueioUseCase>().emailDaBiometria,
-                child: child ?? const SizedBox.shrink(),
+              child: AvisoAtualizacao(
+                loja: locator<AtualizacaoLoja>(),
+                child: BloqueioPortao(
+                  bloqueioUseCase: locator<BloqueioUseCase>(),
+                  sair: _sairDoBloqueio,
+                  email: () =>
+                      UsuarioSession.instance.usuarioDetalhe?.usuaEmail ?? locator<BloqueioUseCase>().emailDaBiometria,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );
