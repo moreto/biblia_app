@@ -1,3 +1,5 @@
+import '../../../config/nome_app.dart';
+
 import 'package:app/config/dialog_sheet.dart';
 import 'package:app/config/icons_map.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -260,12 +262,12 @@ class _DashboardViewState extends State<DashboardView> {
       return Scaffold(body: Center(child: Text(AppLocalizations.of(context).translate('nenhumMenuDisponivel'))));
     }
 
-    // A seleção e o título ficam sempre na dashboard.
+    // A seleção fica sempre na dashboard; o título é o nome do app.
     final indiceDashboard = DashboardUseCase.indiceDashboard(menus);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(menus[indiceDashboard].menuNome),
+        title: const Text(kNomeApp),
         actions: [
           IconButton(
             tooltip: AppLocalizations.of(context).translate('dashboardPersonalizar'),

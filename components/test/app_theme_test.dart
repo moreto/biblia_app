@@ -32,5 +32,21 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    for (final plataforma in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('tema $nome: título da AppBar à esquerda (${plataforma.name})', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: tema.copyWith(platform: plataforma),
+            home: Scaffold(
+              appBar: AppBar(title: const Text('Título'), leading: const SizedBox.shrink()),
+            ),
+          ),
+        );
+        final appBar = tester.getRect(find.byType(AppBar));
+        final titulo = tester.getRect(find.text('Título'));
+        expect(titulo.center.dx, lessThan(appBar.center.dx), reason: 'não fica centralizado');
+      });
+    }
   }
 }

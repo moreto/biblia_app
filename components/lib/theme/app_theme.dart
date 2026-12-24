@@ -34,9 +34,7 @@ abstract final class AppTheme {
       outlineVariant: p.outlineVariant,
     );
     final text = AppTypography.textTheme(p.onSurface, p.onSurfaceVariant);
-    final rounded = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-    );
+    final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md));
 
     return ThemeData(
       useMaterial3: true,
@@ -49,15 +47,11 @@ abstract final class AppTheme {
         foregroundColor: p.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: true,
+        // Título à esquerda em todas as telas e plataformas (no iOS o padrão do Flutter é centralizado).
+        centerTitle: false,
         titleTextStyle: text.titleLarge,
       ),
-      cardTheme: CardThemeData(
-        color: p.surfaceContainerLow,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: rounded,
-      ),
+      cardTheme: CardThemeData(color: p.surfaceContainerLow, elevation: 0, margin: EdgeInsets.zero, shape: rounded),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: p.primary,
@@ -77,10 +71,7 @@ abstract final class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: p.secondary,
-          textStyle: text.labelLarge,
-        ),
+        style: TextButton.styleFrom(foregroundColor: p.secondary, textStyle: text.labelLarge),
       ),
       inputDecorationTheme: InputDecorationTheme(
         // Avisos de erro e textos de ajuda quebram linha em vez de serem cortados (o padrão é uma linha só).
@@ -88,14 +79,8 @@ abstract final class AppTheme {
         helperMaxLines: 4,
         filled: true,
         fillColor: p.surfaceContainer,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide.none,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: p.primary, width: 1.5),
@@ -112,11 +97,7 @@ abstract final class AppTheme {
         backgroundColor: p.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.md),
-          ),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.md))),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: p.surfaceContainerLow,
@@ -124,15 +105,8 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: p.primary,
-        linearTrackColor: p.outlineVariant,
-      ),
-      dividerTheme: DividerThemeData(
-        color: p.outlineVariant,
-        thickness: 1,
-        space: 1,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primary, linearTrackColor: p.outlineVariant),
+      dividerTheme: DividerThemeData(color: p.outlineVariant, thickness: 1, space: 1),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         titleTextStyle: text.bodyMedium,

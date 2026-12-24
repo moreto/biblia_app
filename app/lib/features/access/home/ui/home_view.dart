@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../config/nome_app.dart';
 import '../../../../../config/app_config.dart';
 import '../../../../../config/dialog_sheet.dart';
 import '../../../../../config/idioma_preferencia.dart';
@@ -59,7 +60,7 @@ class _HomeViewState extends State<HomeView> {
     final strings = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.translate('home')),
+        title: const Text(kNomeApp),
         elevation: 0,
         actions: [
           // Rever a apresentação do primeiro acesso.

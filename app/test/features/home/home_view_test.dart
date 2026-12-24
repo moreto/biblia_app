@@ -27,6 +27,7 @@ import 'package:app/routing/routes.dart';
 import 'package:commons/commons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:app/config/nome_app.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -131,7 +132,7 @@ void main() {
   testWidgets('mostra os cards e os atalhos de tema, idioma e login', (tester) async {
     await montar(tester);
 
-    expect(find.text('home'), findsOneWidget);
+    expect(find.text(kNomeApp), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('tema'), findsOneWidget);
     expect(find.text('idioma'), findsOneWidget);
