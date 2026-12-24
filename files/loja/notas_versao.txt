@@ -1,12 +1,12 @@
 <pt-BR>
 Novidades desta versão:
 • Eventos da comunidade: agenda, confirmação de presença e lembretes
-• PDF e imagens nos eventos, com capa e texto
-• Eventos diários, nos dias da semana escolhidos
-• Imagens na comunidade, com capa
+• PDF e imagens nos eventos e na comunidade, com capa
+• Mais arquivos e imagens no plano Comunidade Premium
+• Eventos diários, nos dias escolhidos
 • Próximos eventos na Dashboard
 • Foto no seu perfil: use a câmera ou a galeria
-• Veja as imagens em tela cheia, com zoom
+• Imagens em tela cheia, com zoom
 • Versículo do card sempre no idioma escolhido
 • Compartilhe com o link para instalar o app
 • Imagens mais rápidas, ajustes visuais e correções
@@ -14,9 +14,9 @@ Novidades desta versão:
 <en-US>
 What's new:
 • Community events: calendar, RSVP and reminders
-• Add PDF leaflets and images to events, with a cover and text
+• PDF and images in events and communities, with a cover
+• More files and images with the Community Premium plan
 • Daily events, on the days you choose
-• Community images, with a cover
 • Upcoming events on the Dashboard
 • Profile photo: use your camera or gallery
 • View images in full screen, with zoom
@@ -27,13 +27,13 @@ What's new:
 <es-ES>
 Novedades de esta versión:
 • Eventos de la comunidad: agenda, asistencia y recordatorios
-• Folletos en PDF e imágenes en los eventos, con portada y texto
+• PDF e imágenes en eventos y comunidades, con portada
+• Más archivos e imágenes con el plan Comunidad Premium
 • Eventos diarios, en los días elegidos
-• Imágenes en la comunidad, con portada
 • Próximos eventos en el panel
 • Foto de perfil: use la cámara o la galería
 • Imágenes en pantalla completa, con zoom
 • El versículo de la tarjeta, siempre en su idioma
 • Comparta el enlace para instalar la app
-• Imágenes más rápidas, ajustes visuales y correcciones
+• Imágenes más rápidas, ajustes y correcciones
 </es-ES>
