@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'config/aviso_conexao.dart';
 import 'config/dependencies.dart';
+import 'config/nome_app.dart';
 import 'config/usuario_session.dart';
 import 'data/local/conectividade.dart';
 import 'features/access/loggof/ui/loggof_viewmodel.dart';
@@ -40,7 +41,7 @@ class MyApp extends StatelessWidget {
       child: Consumer<AppConfig>(
         builder: (context, themeController, child) {
           return MaterialApp.router(
-            title: 'Biblia Revelata',
+            title: kNomeApp,
             // scrollBehavior: AppCustomScrollBehavior(),
             theme: themeController.tema == TemaApp.creme ? AppTheme.creme : AppTheme.light,
             darkTheme: AppTheme.dark,
