@@ -118,7 +118,7 @@ class _DialogBottomSheetWarningBodyState extends State<DialogBottomSheetWarningB
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 8),
-            SizedBox(width: 350, child: Text(widget.dialog.description ?? kVazio)),
+            SizedBox(width: double.infinity, child: Text(widget.dialog.description ?? kVazio)),
           ],
         ),
       );
@@ -148,20 +148,18 @@ class _DialogBottomSheetWarningBodyState extends State<DialogBottomSheetWarningB
             const SizedBox(height: 8),
             widget.dialog.customBody != null
                 ? widget.dialog.customBody!
-                : SizedBox(width: 350, child: Text(widget.dialog.description ?? kVazio)),
+                : SizedBox(width: double.infinity, child: Text(widget.dialog.description ?? kVazio)),
           ],
         ),
       );
     }
   }
 
+  /// Botões lado a lado dividem a largura do sheet (no iPad ele é mais estreito que a tela); empilhados ou
+  /// sozinhos usam [DialogWarning.widthButtons].
   Widget getButtonsDialog() {
-    double widthButton;
-    if (widget.dialog.typeButtonsDialog == DialogBottomSheetTypeButtons.horizontalButtons) {
-      widthButton = MediaQuery.of(context).size.width / 2 - 32;
-    } else {
-      widthButton = widget.dialog.widthButtons;
-    }
+    final ladoALado = widget.dialog.typeButtonsDialog == DialogBottomSheetTypeButtons.horizontalButtons;
+    final widthButton = ladoALado ? double.infinity : widget.dialog.widthButtons;
     var buttonPrimary = Button(
       width: widthButton,
       text: widget.dialog.titleButtonPrimary,
@@ -186,7 +184,7 @@ class _DialogBottomSheetWarningBodyState extends State<DialogBottomSheetWarningB
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [buttonSecondary, const SizedBox(width: 16), buttonPrimary],
+        children: [Expanded(child: buttonSecondary), const SizedBox(width: 16), Expanded(child: buttonPrimary)],
       );
     } else {
       return Column(
