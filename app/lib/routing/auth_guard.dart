@@ -10,7 +10,6 @@ const Set<String> kPublicRoutes = {Routes.home, Routes.login, Routes.registro, R
 const Set<String> kOfflineRoutes = {
   Routes.bibliaLeitura,
   Routes.configuracoesLeitura,
-  Routes.versaoBiblia,
   Routes.vozNarracao,
   Routes.historicoLeitura,
   Routes.minhasAnotacoes,

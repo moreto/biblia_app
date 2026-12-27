@@ -385,18 +385,11 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
-  TemaApp get tema => bibliaLeituraUseCase.tema;
-
   /// Cor do marca-texto (escolhida nas Configurações de leitura): "Marcar texto" no sheet do trecho usa ela.
   HighlightColor get corMarcaTexto => bibliaLeituraUseCase.corMarcaTexto;
 
   void setCorMarcaTexto(HighlightColor cor) {
     bibliaLeituraUseCase.salvarCorMarcaTexto(cor);
-    notifyListeners();
-  }
-
-  void setTema(TemaApp tema) {
-    bibliaLeituraUseCase.salvarTema(tema);
     notifyListeners();
   }
 

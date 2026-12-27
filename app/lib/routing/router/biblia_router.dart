@@ -15,7 +15,6 @@ import '../../config/narracao_voz.dart';
 import '../../config/orientacao_tela.dart';
 import '../../features/biblia/configuracao_leitura/ui/configuracao_leitura_view.dart';
 import '../../features/biblia/configuracao_leitura/ui/configuracao_leitura_viewmodel.dart';
-import '../../features/biblia/configuracao_leitura/ui/versao_biblia_view.dart';
 import '../../features/biblia/configuracao_leitura/ui/voz_narracao_view.dart';
 import '../../features/biblia/configuracao_leitura/use_case/configuracao_leitura_usecase.dart';
 import '../../config/dependencies.dart';
@@ -127,11 +126,6 @@ class BibliaRouter {
           ),
         ),
       ),
-    ),
-    GoRoute(
-      path: Routes.versaoBiblia,
-      redirect: (context, state) => state.extra is BibliaLeituraViewmodel ? null : Routes.bibliaLeitura,
-      builder: (context, state) => VersaoBibliaView(leitura: state.extra! as BibliaLeituraViewmodel),
     ),
     GoRoute(
       path: Routes.vozNarracao,

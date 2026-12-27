@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../biblia_leitura/ui/biblia_leitura_viewmodel.dart';
-import '../../biblia_leitura/ui/widgets/login_necessario_sheet.dart';
 import '../../biblia_leitura/ui/widgets/tags_leitura_sheet.dart';
 import '../../biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import 'configuracao_leitura_viewmodel.dart';
@@ -18,10 +17,11 @@ import 'nomes_voz.dart';
 /// vale só na leitura.
 ///
 /// Como as configurações do sistema: cada linha mostra o nome e o valor atual; tocar abre o ajuste num sheet de
-/// baixo (fonte, brilho e velocidade com slider; tema e orientação como lista) ou uma tela própria (versão em
-/// `/versao-biblia`, voz em `/voz-narracao`). Só os liga/desliga ficam na linha. Grupos:
-/// - Texto: versão e tamanho da fonte (com prévia);
-/// - Aparência: tema, orientação, brilho (se o aparelho permitir) e setas ‹ ›;
+/// baixo (fonte, brilho e velocidade com slider; cor do marca-texto e orientação como lista) ou uma tela própria
+/// (voz em `/voz-narracao`). Só os liga/desliga ficam na linha. A versão é trocada no índice da leitura e o tema
+/// é o do app. Grupos:
+/// - Texto: tamanho da fonte (com prévia) e cor do marca-texto;
+/// - Aparência: orientação, brilho (se o aparelho permitir) e setas ‹ ›;
 /// - Narração: voz, velocidade, narração contínua e "Ouvir exemplo";
 /// - Anotações: "Gerenciar tags";
 /// - "Restaurar padrão" (também na AppBar).
@@ -45,13 +45,6 @@ class _ConfiguracaoLeituraViewState extends State<ConfiguracaoLeituraView> {
     (OrientacaoLeitura.automatica, 'orientacaoAutomatica', Icon(Icons.screen_rotation_outlined)),
     (OrientacaoLeitura.retrato, 'retrato', Icon(Icons.stay_current_portrait)),
     (OrientacaoLeitura.paisagem, 'paisagem', Icon(Icons.stay_current_landscape)),
-  ];
-
-  static const _temas = [
-    (TemaApp.sistema, 'temaDoApp', Icon(Icons.brightness_auto_outlined)),
-    (TemaApp.claro, 'claro', Icon(Icons.light_mode_outlined)),
-    (TemaApp.creme, 'creme', Icon(Icons.local_cafe_outlined)),
-    (TemaApp.escuro, 'escuro', Icon(Icons.dark_mode_outlined)),
   ];
 
   /// Bolinha com a cor do marca-texto (do tema da leitura padrão, o do app).
@@ -89,19 +82,11 @@ class _ConfiguracaoLeituraViewState extends State<ConfiguracaoLeituraView> {
         ],
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_vm, _vm.versaoCommand, _vm.vozesCommand, widget.viewModel]),
+        listenable: Listenable.merge([_vm, _vm.vozesCommand, widget.viewModel]),
         builder: (context, _) => ListView(
           padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + MediaQuery.viewPaddingOf(context).bottom),
           children: [
             _grupo(strings.translate('texto'), [
-              _linha(
-                key: const ValueKey('abrirVersao'),
-                icone: IconsMap.mdiIcons['book-multiple-outline'] ?? Icons.menu_book_outlined,
-                titulo: strings.translate('versaoBiblia'),
-                valor: _vm.versao == null ? null : '${_vm.versao!.versaCodigo} · ${_vm.versao!.versaNome}',
-                bloqueado: !_vm.logado,
-                onTap: _abrirVersao,
-              ),
               _linha(
                 icone: Icons.format_size,
                 titulo: strings.translate('tamanhoFonte'),
@@ -123,17 +108,6 @@ class _ConfiguracaoLeituraViewState extends State<ConfiguracaoLeituraView> {
               ),
             ]),
             _grupo(strings.translate('aparencia'), [
-              _linha(
-                icone: Icons.palette_outlined,
-                titulo: strings.translate('tema'),
-                valor: strings.translate(_temas.firstWhere((t) => t.$1 == _vm.tema).$2),
-                onTap: () => _escolha(
-                  titulo: strings.translate('tema'),
-                  opcoes: _temas,
-                  atual: _vm.tema,
-                  onEscolher: _vm.setTema,
-                ),
-              ),
               _linha(
                 icone: Icons.screen_rotation_outlined,
                 titulo: strings.translate('orientacaoTela'),
@@ -244,34 +218,13 @@ class _ConfiguracaoLeituraViewState extends State<ConfiguracaoLeituraView> {
     );
   }
 
-  /// Versão da Bíblia: com login, a tela de versões; sem login (restrito), o sheet que leva ao login. O login é
-  /// uma tela de fora da leitura: brilho e orientação voltam aos do sistema enquanto ele está aberto.
-  Future<void> _abrirVersao() async {
-    if (_vm.logado) {
-      await context.push(Routes.versaoBiblia, extra: _vm);
-      return;
-    }
-    final strings = AppLocalizations.of(context);
-    final entrar = await LoginNecessarioSheet.perguntar(
-      context,
-      titulo: strings.translate('versaoBiblia'),
-      mensagem: 'selecaoVersaoRestritaLogin',
-    );
-    if (!entrar || !mounted) return;
-    await _vm.sairDaLeitura();
-    if (!mounted) return;
-    await context.push(Routes.login);
-    if (mounted) await _vm.entrarNaLeitura();
-  }
-
-  /// Linha com ícone, título, o [valor] atual à direita (discreto) e a seta (ou um cadeado se [bloqueado]).
+  /// Linha com ícone, título, o [valor] atual à direita (discreto) e a seta.
   Widget _linha({
     Key? key,
     required IconData icone,
     required String titulo,
     String? valor,
     bool seta = true,
-    bool bloqueado = false,
     Widget? antesDoValor,
     required VoidCallback onTap,
   }) {
@@ -294,13 +247,7 @@ class _ConfiguracaoLeituraViewState extends State<ConfiguracaoLeituraView> {
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
-          if (bloqueado)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Icon(Icons.lock_outline, size: 20, color: scheme.onSurfaceVariant),
-            )
-          else if (seta)
-            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          if (seta) Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
         ],
       ),
       onTap: onTap,

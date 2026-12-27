@@ -33,7 +33,6 @@ class AppConfig extends ChangeNotifier
   void Function(Locale? locale)? aoMudarIdioma;
 
   TemaApp _tema = TemaApp.sistema;
-  TemaApp _temaLeitura = TemaApp.sistema;
   Locale? _locale;
   int? _versaoId;
   UltimoCapitulo? _ultimoCapitulo;
@@ -51,18 +50,6 @@ class AppConfig extends ChangeNotifier
   /// Tema do app inteiro.
   @override
   TemaApp get tema => _tema;
-
-  @override
-  TemaApp get temaLeitura => _temaLeitura;
-
-  @override
-  void setTemaLeitura(TemaApp tema) {
-    if (_temaLeitura == tema) return;
-    _temaLeitura = tema;
-    notifyListeners();
-
-    unawaited(_storage.writeSecureData(SecureStorageModel(kReadingTheme, tema.name)));
-  }
 
   /// Modo do `MaterialApp`; o tema claro é o creme quando [tema] é [TemaApp.creme].
   ThemeMode get mode => _tema.mode;
@@ -114,9 +101,6 @@ class AppConfig extends ChangeNotifier
   Future<void> load() async {
     final storedMode = await _storage.readSecureData(kColorScheme);
     _tema = parseTema(storedMode);
-
-    final storedTemaLeitura = await _storage.readSecureData(kReadingTheme);
-    _temaLeitura = TemaApp.values.where((t) => t.name == storedTemaLeitura).firstOrNull ?? TemaApp.sistema;
 
     final storedLocale = await _storage.readSecureData(kSelectedLanguage);
     _locale = _parseLocale(storedLocale);

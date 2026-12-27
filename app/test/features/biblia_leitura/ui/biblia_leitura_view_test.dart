@@ -39,7 +39,6 @@ import 'package:app/features/biblia/biblia_leitura/ui/widgets/versiculo_indicaca
 import 'package:app/features/biblia/biblia_leitura/use_case/biblia_leitura_usecase.dart';
 import 'package:app/features/biblia/configuracao_leitura/ui/configuracao_leitura_view.dart';
 import 'package:app/features/biblia/configuracao_leitura/ui/configuracao_leitura_viewmodel.dart';
-import 'package:app/features/biblia/configuracao_leitura/ui/versao_biblia_view.dart';
 import 'package:app/features/biblia/configuracao_leitura/ui/voz_narracao_view.dart';
 import 'package:app/features/biblia/configuracao_leitura/use_case/configuracao_leitura_usecase.dart';
 import 'package:app/features/biblia/biblia_leitura/versiculo_indicacao/repository/versiculo_indicacao_repository.dart';
@@ -447,9 +446,6 @@ class _FakeLeituraPreferencia implements LeituraPreferencia {
   double escalaFonte = 1;
 
   @override
-  TemaApp temaLeitura = TemaApp.sistema;
-
-  @override
   double? brilhoLeitura;
 
   @override
@@ -494,9 +490,6 @@ class _FakeLeituraPreferencia implements LeituraPreferencia {
 
   @override
   void setEscalaFonte(double escala) => escalaFonte = escala;
-
-  @override
-  void setTemaLeitura(TemaApp tema) => temaLeitura = tema;
 
   @override
   OrientacaoLeitura orientacao = OrientacaoLeitura.automatica;
@@ -1415,10 +1408,8 @@ void main() {
       expect(find.text('telaHome'), findsOneWidget);
     });
 
-    testWidgets('app escuro e leitura creme: cada um no seu tema; na home o brilho volta ao normal', (tester) async {
-      leitura
-        ..setTemaLeitura(TemaApp.creme)
-        ..setBrilhoLeitura(0.9);
+    testWidgets('app escuro: a leitura segue o tema do app; na home o brilho volta ao normal', (tester) async {
+      leitura.setBrilhoLeitura(0.9);
       final viewModel = BibliaLeituraViewmodel(
         bibliaLeituraUseCase: leituraUseCase(),
         versiculoIndicacaoUseCase: indicacaoUseCase(),
@@ -1459,22 +1450,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // A leitura (e o texto, a AppBar e o fundo dela) fica creme; o brilho da leitura é aplicado.
+      // A leitura fica no tema do app (escuro); o brilho da leitura é aplicado.
       final texto = find.textContaining('Gênesis 2 texto 1');
-      expect(Theme.of(tester.element(texto)).colorScheme, AppTheme.creme.colorScheme);
-      expect(
-        tester.widget<Scaffold>(find.ancestor(of: texto, matching: find.byType(Scaffold)).first).backgroundColor ??
-            Theme.of(tester.element(texto)).scaffoldBackgroundColor,
-        AppTheme.creme.scaffoldBackgroundColor,
-      );
+      expect(Theme.of(tester.element(texto)).brightness, Brightness.dark);
       expect(brilho.definidos.last, 0.9);
 
-      // Os sheets abertos da leitura também ficam creme.
+      // As configurações também seguem o app (escuro).
       await tester.tap(find.byTooltip('opcoesLeitura'));
       await tester.pumpAndSettle();
-      expect(Theme.of(tester.element(find.text('configuracoesLeitura'))).colorScheme, AppTheme.creme.colorScheme);
-
-      // A página de configurações segue o app (escuro).
       await tester.tap(find.text('configuracoesLeitura'));
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.byType(ConfiguracaoLeituraView))).brightness, Brightness.dark);
@@ -1516,10 +1499,6 @@ void main() {
         GoRoute(
           path: Routes.login,
           builder: (context, state) => const Scaffold(body: Text('telaLogin')),
-        ),
-        GoRoute(
-          path: Routes.versaoBiblia,
-          builder: (context, state) => VersaoBibliaView(leitura: state.extra! as BibliaLeituraViewmodel),
         ),
         GoRoute(
           path: Routes.vozNarracao,
@@ -2287,6 +2266,19 @@ void main() {
       expect(voz.parou, isTrue);
     });
 
+    testWidgets('áudio: abrir as Configurações de leitura pela AppBar interrompe a narração', (tester) async {
+      final viewModel = await abrirGenesis1(tester);
+      await tester.tap(find.byTooltip('ouvirCapitulo'));
+      await tester.pump();
+      expect(viewModel.narrando, isTrue);
+
+      await tester.tap(find.byTooltip('configuracoes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfiguracaoLeituraView), findsOneWidget);
+      expect(viewModel.narrando, isFalse);
+      expect(voz.parou, isTrue);
+    });
+
     testWidgets('áudio: sair da leitura (voltar) para a narração', (tester) async {
       BibliaLeituraViewmodel? viewModel;
       final router = GoRouter(
@@ -2538,7 +2530,7 @@ void main() {
       expect(leitura.brilhoLeitura, greaterThan(0.9));
     });
 
-    testWidgets('sem login, a versão aparece mas trocar pede o login (índice e configurações)', (tester) async {
+    testWidgets('sem login, a versão aparece mas trocar pede o login', (tester) async {
       logado = false;
       final viewModel = await montar(tester);
       final versaoAntes = viewModel.versao?.versaId;
@@ -2553,13 +2545,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('selecaoVersaoRestritaLogin'), findsNothing);
 
-      // Nas configurações: a linha tem cadeado; continuar abre o login (sem abrir a tela de versões).
-      await tester.tap(find.byTooltip('configuracoes'));
+      // Continuar abre o login, sem trocar a versão.
+      await tester.tap(find.byKey(const ValueKey('versaoSemLogin')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('abrirVersao')));
-      await tester.pumpAndSettle();
-      expect(find.byType(VersaoBibliaView), findsNothing);
-      expect(find.text('selecaoVersaoRestritaLogin'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('continuarLogin')));
       await tester.pumpAndSettle();
       expect(find.text('telaLogin'), findsOneWidget);
@@ -2643,24 +2631,6 @@ void main() {
       expect(find.byTooltip('opcoesLeitura'), findsOneWidget);
     });
 
-    testWidgets('configurações de leitura: o tema escolhido é guardado e vale só na leitura', (tester) async {
-      await abrirConfiguracoes(tester);
-      expect(find.text('temaDoApp'), findsOneWidget);
-      await abrirLinha(tester, 'tema');
-      await tester.tap(find.text('creme'));
-      await tester.pumpAndSettle();
-      expect(leitura.temaLeitura, TemaApp.creme);
-
-      await abrirLinha(tester, 'tema');
-      await tester.tap(find.text('escuro'));
-      await tester.pumpAndSettle();
-      expect(leitura.temaLeitura, TemaApp.escuro);
-      // A página de configurações segue o tema do app; a leitura fica escura.
-      expect(Theme.of(tester.element(find.text('escuro'))).brightness, Brightness.light);
-      await voltarParaLeitura(tester);
-      expect(Theme.of(tester.element(find.byType(PageCurlView))).brightness, Brightness.dark);
-    });
-
     testWidgets('configurações de leitura: o brilho muda a tela e volta ao do sistema ao sair', (tester) async {
       final viewModel = await abrirConfiguracoes(tester);
       expect(viewModel.brilho, 0.5);
@@ -2677,20 +2647,6 @@ void main() {
       expect(brilho.restaurado, isTrue);
       // Desmonta a tela antes do fim do teste: o viewmodel já foi descartado.
       await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('configurações de leitura: a versão abre a tela de versões e troca a da leitura', (tester) async {
-      final viewModel = await abrirConfiguracoes(tester);
-      expect(find.text('versaoBiblia'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('abrirVersao')));
-      await tester.pumpAndSettle();
-      expect(find.byType(VersaoBibliaView), findsOneWidget);
-      final nvi = viewModel.versoes.firstWhere((v) => v.versaCodigo == 'NVI');
-      await tester.tap(find.byKey(ValueKey('versao_${nvi.versaId}')));
-      await tester.pumpAndSettle();
-      expect(find.byType(VersaoBibliaView), findsNothing);
-      expect(viewModel.versao?.versaCodigo, 'NVI');
-      expect(find.text('NVI · ${nvi.versaNome}'), findsOneWidget);
     });
 
     testWidgets('configurações de leitura: a voz é escolhida por idioma, país e nome amigável', (tester) async {
@@ -2746,7 +2702,6 @@ void main() {
         ..setVozNarracao('pt-pt')
         ..setVelocidadeNarracao(0.7)
         ..setNarracaoContinua(true)
-        ..setTemaLeitura(TemaApp.escuro)
         ..setCorMarcaTexto(HighlightColor.rosa)
         ..setOrientacao(OrientacaoLeitura.paisagem);
 
@@ -2762,7 +2717,6 @@ void main() {
       expect(viewModel.vozNarracao?.nome, 'pt-br-comum');
       expect(leitura.velocidadeNarracao, BibliaLeituraUseCase.velocidadePadrao);
       expect(leitura.narracaoContinua, isFalse);
-      expect(leitura.temaLeitura, TemaApp.sistema);
       expect(leitura.orientacao, OrientacaoLeitura.automatica);
       expect(leitura.corMarcaTexto, HighlightColor.amarelo);
       expect(orientacaoTela.aplicadas.last, OrientacaoLeitura.automatica);

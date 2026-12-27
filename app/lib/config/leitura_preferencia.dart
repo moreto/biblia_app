@@ -81,11 +81,6 @@ abstract interface class LeituraPreferencia {
 
   void setOrientacao(OrientacaoLeitura orientacao);
 
-  /// Tema só da tela de leitura: [TemaApp.sistema] usa o mesmo do app; claro, creme ou escuro valem só ali.
-  TemaApp get temaLeitura;
-
-  void setTemaLeitura(TemaApp tema);
-
   /// Brilho da tela só na leitura (0 a 1); nulo usa o do sistema.
   double? get brilhoLeitura;
 

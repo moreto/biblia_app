@@ -152,23 +152,10 @@ class BibliaLeituraView extends StatelessWidget {
     return kDefaultAppError;
   }
 
-  /// O tema escolhido nas Configurações de leitura vale só aqui (e nos sheets abertos daqui); "sistema" usa o do
-  /// app. Fica por fora da tela, para todo `Theme.of(context)` dela já pegar o tema escolhido.
+  /// A leitura usa o tema do app.
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: viewModel,
-    builder: (context, child) {
-      final tema = switch (viewModel.tema) {
-        TemaApp.sistema => null as ThemeData?,
-        TemaApp.claro => AppTheme.light,
-        TemaApp.creme => AppTheme.creme,
-        TemaApp.escuro => AppTheme.dark,
-      };
-      // Sempre um Theme (com o do app em "sistema"), para trocar o tema sem recriar a tela.
-      return Theme(data: tema ?? Theme.of(context), child: child!);
-    },
-    child: _BibliaLeitura(viewModel: viewModel, ditado: ditado, abrirConfiguracoes: abrirConfiguracoes),
-  );
+  Widget build(BuildContext context) =>
+      _BibliaLeitura(viewModel: viewModel, ditado: ditado, abrirConfiguracoes: abrirConfiguracoes);
 }
 
 class _BibliaLeitura extends StatefulWidget {
@@ -459,8 +446,10 @@ class _BibliaLeituraViewState extends State<_BibliaLeitura> {
     context.go(Routes.home);
   }
 
-  /// Configurações de leitura; ao voltar, reaplica a orientação (que lá pode ter mudado).
+  /// Configurações de leitura: interrompe a narração antes de abrir; ao voltar, reaplica a orientação (que lá
+  /// pode ter mudado).
   Future<void> _abrirConfiguracao() async {
+    _vm.pararNarracao();
     await context.push(Routes.configuracoesLeitura, extra: _vm);
     if (mounted) unawaited(_vm.entrarNaLeitura());
   }

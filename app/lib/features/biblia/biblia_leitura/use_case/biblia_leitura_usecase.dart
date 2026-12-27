@@ -87,7 +87,7 @@ class LeituraDestino {
 /// - sem login ([logado] falso) a leitura é pública: só versões, livros, índice e capítulos; progresso, reações,
 ///   marcações e indicações dependem do usuário e não são carregados. Na leitura offline sem login
 ///   (`AcessoOffline`), [logado] é verdadeiro (há o usuário guardado no aparelho), mas [comSessao] é falso;
-/// - as opções de leitura guardam o tamanho da fonte (entre [escalaFonteMinima] e [escalaFonteMaxima]) e o tema da leitura em
+/// - as opções de leitura guardam o tamanho da fonte (entre [escalaFonteMinima] e [escalaFonteMaxima]) em
 ///   [leituraPreferencia]; o brilho muda só o do app, via [brilhoTela], e volta ao do sistema ao sair da leitura;
 /// - o toque longo numa palavra do versículo consulta o dicionário ([palavraEm] e [consultarPalavra]); o dicionário
 ///   exige login (e a sessão: só existe na API), então sem eles a consulta devolve `entreParaConsultarDicionario`;
@@ -146,7 +146,7 @@ class BibliaLeituraUseCase {
   /// Onde o último capítulo aberto é guardado (para "Continuar de onde parou"); nulo não guarda.
   final UltimoCapituloPreferencia? ultimoCapituloPreferencia;
 
-  /// Onde ficam o tamanho da fonte e o tema; nulo usa o padrão e não guarda.
+  /// Onde ficam o tamanho da fonte e as demais opções; nulo usa o padrão e não guarda.
   final LeituraPreferencia? leituraPreferencia;
 
   /// Brilho da tela; nulo (ou plataforma sem suporte) esconde o ajuste de brilho.
@@ -190,8 +190,8 @@ class BibliaLeituraUseCase {
   /// Ao sair da leitura, a tela volta a seguir o aparelho.
   Future<void> soltarOrientacao() async => orientacaoTela?.aplicar(OrientacaoLeitura.automatica);
 
-  /// Ao abrir (ou voltar para) a leitura: aplica a orientação e o brilho guardados. O tema e a fonte da leitura já
-  /// valem só nela (a tela os usa ao montar).
+  /// Ao abrir (ou voltar para) a leitura: aplica a orientação e o brilho guardados. A fonte da leitura já
+  /// vale só nela (a tela a usa ao montar).
   Future<void> aplicarAjustesLeitura() async {
     await aplicarOrientacao();
     final brilho = leituraPreferencia?.brilhoLeitura;
@@ -788,11 +788,6 @@ class BibliaLeituraUseCase {
 
   void salvarMostrarSetas(bool mostrar) => leituraPreferencia?.setMostrarSetas(mostrar);
 
-  /// Tema só da leitura; [TemaApp.sistema] (e sem preferência) usa o mesmo do app.
-  TemaApp get tema => leituraPreferencia?.temaLeitura ?? TemaApp.sistema;
-
-  void salvarTema(TemaApp tema) => leituraPreferencia?.setTemaLeitura(tema);
-
   /// Cor padrão do marca-texto (amarelo sem preferência).
   HighlightColor get corMarcaTexto => leituraPreferencia?.corMarcaTexto ?? HighlightColor.amarelo;
 
@@ -820,7 +815,7 @@ class BibliaLeituraUseCase {
   }
 
   /// Volta as configurações da leitura ao padrão: fonte 100%, marca-texto amarelo, setas visíveis, "Ao passar a página" perguntando,
-  /// a melhor voz, velocidade [velocidadePadrao], sem narração contínua, tema do app e o brilho do sistema. A
+  /// a melhor voz, velocidade [velocidadePadrao], sem narração contínua e o brilho do sistema. A
   /// versão, as tags, as anotações e o marca-texto ficam (são conteúdo, não ajuste). A orientação é da
   /// Configurações de leitura (`ConfiguracaoLeituraViewmodel.restaurarPadrao`).
   Future<void> restaurarPadrao() async {
@@ -833,7 +828,6 @@ class BibliaLeituraUseCase {
         ..setVozNarracao(null)
         ..setVelocidadeNarracao(velocidadePadrao)
         ..setNarracaoContinua(false)
-        ..setTemaLeitura(TemaApp.sistema)
         ..setBrilhoLeitura(null)
         ..setCorMarcaTexto(HighlightColor.amarelo);
     }
