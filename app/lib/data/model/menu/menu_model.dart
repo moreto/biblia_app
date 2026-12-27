@@ -1,13 +1,3 @@
-// To parse this JSON data, do
-//
-//     final menuModel = menuModelFromJson(jsonString);
-
-import 'dart:convert';
-
-MenuModel menuModelFromJson(String str) => MenuModel.fromJson(json.decode(str));
-
-String menuModelToJson(MenuModel data) => json.encode(data.toJson());
-
 class MenuModel {
   final List<Menu> menu;
 

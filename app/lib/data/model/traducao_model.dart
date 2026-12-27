@@ -1,13 +1,7 @@
-// To parse this JSON data, do
-//
-//     final traducaoModel = traducaoModelFromJson(jsonString);
-
 import 'dart:convert';
 
 List<TraducaoModel> traducaoModelFromJson(String str) =>
     List<TraducaoModel>.from(json.decode(str).map((x) => TraducaoModel.fromJson(x)));
-
-String traducaoModelToJson(List<TraducaoModel> data) => json.encode(List<dynamic>.from(data.map((x) => x.toJson())));
 
 class TraducaoModel {
   final String tradChave;

@@ -24,13 +24,6 @@ abstract final class NomesVoz {
     return String.fromCharCodes(codigo.codeUnits.map((c) => 0x1F1E6 + c - 0x41));
   }
 
-  /// "Português (Brasil)".
-  static String idiomaEPais(AppLocalizations strings, String locale) {
-    final partes = BibliaLeituraUseCase.partesLocale(locale);
-    final nome = idioma(strings, partes.idioma);
-    return partes.pais == null ? nome : '$nome (${pais(strings, partes.pais)})';
-  }
-
   /// Nome amigável da [voz] entre as [vozes]: o nome dela quando é de gente, senão "Voz N".
   static String voz(AppLocalizations strings, VozNarracao voz, List<VozNarracao> vozes) {
     final amigavel = BibliaLeituraUseCase.nomeAmigavel(voz, vozes);

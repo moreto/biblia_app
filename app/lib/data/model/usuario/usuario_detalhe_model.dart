@@ -1,10 +1,4 @@
-import 'dart:convert';
-
 import '../biblia/json_reader.dart';
-
-UsuarioDetalheModel usuarioDetalheModelFromJson(String str) => UsuarioDetalheModel.fromJson(json.decode(str));
-
-String usuarioDetalheModelToJson(UsuarioDetalheModel data) => json.encode(data.toJson());
 
 /// Detalhe do usuário do token (`GET /v1/usuario/usuario-detalhe-by-id` e `PUT /v1/usuario/usuario-detalhe`):
 /// dados de `public.usuario` (id, uuid, e-mail e situação) e de `public.usuario_detalhe` (nome completo e nome de

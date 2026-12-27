@@ -2,16 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Escala tipográfica do app.
 ///
-/// A UI usa a fonte do sistema (Roboto no Android, SF no iOS). O texto
-/// bíblico usa uma fonte serifada do sistema, via [TextStyleX.reading].
+/// A UI usa a fonte do sistema (Roboto no Android, SF no iOS).
 abstract final class AppTypography {
-  /// Famílias serifadas tentadas em ordem (iOS, Android, genérica).
-  static const List<String> readingFallback = [
-    'Georgia',
-    'Noto Serif',
-    'serif',
-  ];
-
   static TextTheme textTheme(Color onSurface, Color onSurfaceVariant) {
     return TextTheme(
       displaySmall: TextStyle(
@@ -65,17 +57,4 @@ abstract final class AppTypography {
       ),
     );
   }
-}
-
-extension TextStyleX on TextStyle {
-  /// Estilo do texto bíblico: serifado e com entrelinha confortável.
-  TextStyle get reading => copyWith(
-    fontFamily: AppTypography.readingFallback.first,
-    fontFamilyFallback: AppTypography.readingFallback,
-    height: 1.75,
-  );
-
-  /// Números com largura fixa (capítulos, versículos).
-  TextStyle get tabular =>
-      copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

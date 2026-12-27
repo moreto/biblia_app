@@ -1,13 +1,3 @@
-// To parse this JSON data, do
-//
-//     final healtModel = healtModelFromJson(jsonString);
-
-import 'dart:convert';
-
-HealtModel healtModelFromJson(String str) => HealtModel.fromJson(json.decode(str));
-
-String healtModelToJson(HealtModel data) => json.encode(data.toJson());
-
 class HealtModel {
   final String name;
   final String description;

@@ -1,14 +1,3 @@
-// To parse this JSON data, do
-//
-//     final httpServiceExceptionModel = httpServiceExceptionModelFromJson(jsonString);
-
-import 'dart:convert';
-
-HttpServiceExceptionModel httpServiceExceptionModelFromJson(String str) =>
-    HttpServiceExceptionModel.fromJson(json.decode(str));
-
-String httpServiceExceptionModelToJson(HttpServiceExceptionModel data) => json.encode(data.toJson());
-
 class HttpServiceExceptionModel {
   final int? status;
   final String? debugMessage;

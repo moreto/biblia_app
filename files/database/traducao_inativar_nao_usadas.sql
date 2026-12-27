@@ -62,5 +62,31 @@ WHERE trad_status = true
     'diariamente',
     'semanalmente',
     'mensalmente',
-    'dia' -- trocado por diaInteiro
+    'dia', -- trocado por diaInteiro
+
+    -- Varredura de 26/12/2026: chaves que não aparecem no app nem na API (nem montadas, como idioma_* e pais_*,
+    -- nem vindas do banco, como as opções da agenda e do Fale Conosco)
+    -- Configurações de leitura sem versão e sem tema (a leitura segue o tema do app)
+    'temaDoApp',
+    'configuracoesApp',
+    -- Limites fixos trocados pelos do plano (arquivosEvento e imagensComunidade)
+    'eventoArquivosMaximo',
+    'comunidadeImagensMaximo',
+    -- Marca-texto: o app usa cor_*
+    'marcaTexto_amarelo',
+    'marcaTexto_azul',
+    'marcaTexto_rosa',
+    'marcaTexto_verde',
+    'removerMarcaTexto',
+    -- Narração e orientação
+    'narracaoContinuaDica',
+    'nenhumaVozPortugues',
+    'telaHorizontal',
+    'telaVertical',
+    -- Gerais
+    'campoMaximo60',
+    'campoObrigatorio',
+    'entreParaAcessar',
+    'funcionalidadeRestritaLogin',
+    'naoTemConta'
   );

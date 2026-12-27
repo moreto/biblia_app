@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../data/model/usuario/usuario_dispositivo_model.dart';
+
 /// Identificação do aparelho: id (Android ID / `identifierForVendor` no iOS), nome, sistema operacional e
 /// plataforma (`device_info_plus`), mais o app instalado (`package_info_plus`: versão, build, loja e as datas de
 /// instalação e da última atualização). O fuso ([fuso]) é lido a cada chamada.
@@ -78,7 +80,7 @@ class DeviceInfo {
         _deviceId = id;
         _name = info.name.isNotEmpty ? info.name : '${info.manufacturer} ${info.model}';
         _operatingSystem = 'Android ${info.version.release}';
-        _platform = 'android';
+        _platform = UsuarioDispositivoModel.kAndroid;
       } else {
         final info = await _deviceInfoPlugin.iosInfo;
         final id = info.identifierForVendor;
@@ -89,7 +91,7 @@ class DeviceInfo {
         _deviceId = id;
         _name = info.name;
         _operatingSystem = '${info.systemName} ${info.systemVersion}';
-        _platform = 'ios';
+        _platform = UsuarioDispositivoModel.kIos;
       }
     } catch (_) {
       _initialization = null;

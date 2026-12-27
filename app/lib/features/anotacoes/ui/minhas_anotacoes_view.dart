@@ -20,7 +20,7 @@ import 'minhas_anotacoes_viewmodel.dart';
 ///   confirmação.
 /// - Primeiro carregamento: progresso; se falhar, mensagem com "Tentar novamente". Depois disso, erros viram SnackBar.
 ///
-/// Ícones (em [IconsMap.mdiIcons]): [iconeAnotacoes], [iconeBusca], [iconeTag], [iconeExcluir], [iconeAtualizar].
+/// Ícones (em [IconsMap.mdiIcons]): [iconeAnotacoes], [iconeBusca], [iconeExcluir], [iconeAtualizar].
 class MinhasAnotacoesView extends StatefulWidget {
   const MinhasAnotacoesView({super.key, required this.viewModel});
 
@@ -29,7 +29,6 @@ class MinhasAnotacoesView extends StatefulWidget {
   /// Ícone da tela (`menu_icone` de /minhas-anotacoes) e da lista vazia.
   static const iconeAnotacoes = 'note-text-outline';
   static const iconeBusca = 'magnify';
-  static const iconeTag = 'tag-outline';
   static const iconeExcluir = 'delete-outline';
   static const iconeAtualizar = 'refresh';
 

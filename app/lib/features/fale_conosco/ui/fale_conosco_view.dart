@@ -20,7 +20,7 @@ import 'widgets/fale_conosco_form_dialog.dart';
 /// - Primeiro carregamento: progresso; se falhar, "Tentar novamente". Depois disso a lista é mantida; erro de
 ///   atualização vira SnackBar. Vazio: `nenhumChamado`.
 ///
-/// Ícones (em [IconsMap.mdiIcons]): [iconeTela], [iconeNova], [iconeChamado], [iconeAguardando], [iconeRespondido],
+/// Ícones (em [IconsMap.mdiIcons]): [iconeTela], [iconeNova], [iconeAguardando], [iconeRespondido],
 /// [iconeFechado], [iconeCategoria] e [iconeAtualizar]; o formulário e o detalhe usam os seus.
 class FaleConoscoView extends StatefulWidget {
   const FaleConoscoView({super.key, required this.viewModel});
@@ -32,7 +32,6 @@ class FaleConoscoView extends StatefulWidget {
 
   /// Botão "Nova mensagem" e título do formulário.
   static const iconeNova = 'email-plus-outline';
-  static const iconeChamado = 'ticket-outline';
 
   /// Situação do card: sem resposta, respondido e fechado.
   static const iconeAguardando = 'progress-clock';

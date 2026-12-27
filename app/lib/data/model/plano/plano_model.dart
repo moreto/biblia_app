@@ -13,7 +13,6 @@ const kPlanoPremium = 'premium';
 const kPlanoBeta = 'beta';
 const kPlanoComunidadeGratis = 'comunidadeGratis';
 const kPlanoComunidadePremium = 'comunidadePremium';
-const kPlanoComunidadeBeta = 'comunidadeBeta';
 
 /// Períodos dos produtos das lojas.
 const kPlanoPeriodoMensal = 'mensal';

@@ -116,7 +116,6 @@ class ComunidadeListaViewmodel extends ChangeNotifier {
   List<MunicipioModel>? get municipios => _municipios;
 
   bool _carregandoMunicipios = false;
-  bool get carregandoMunicipios => _carregandoMunicipios;
 
   int? _estaId;
   int? get estaId => _estaId;

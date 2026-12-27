@@ -57,7 +57,7 @@ import 'widgets/versiculo_indicacao_sheet.dart';
 /// - Aberta com destino (`/biblia-leitura?versaId=&livrId=&capiNumero=&versNumero=`, ex.: versículo de um renomado):
 ///   abre direto no capítulo, na versão do destino, rola até o versículo e o destaca; voltar sai da tela.
 ///
-/// Ícones (em [IconsMap.mdiIcons]): [iconeLeitura], [iconeHistorico], [iconeVersao], [iconeAnterior],
+/// Ícones (em [IconsMap.mdiIcons]): [iconeHistorico], [iconeVersao], [iconeAnterior],
 /// [iconeProximo], [iconeLido], [iconeNaoLido], [iconeParcial], [iconeComentarIndicar], [iconeIndicadoSemComentario],
 /// [iconeComentado], [iconeIndicar],
 /// [iconeIndicado], [iconeRemover], [iconeTentarNovamente], [iconeConfiguracoes] (livro com engrenagem),
@@ -83,7 +83,6 @@ class BibliaLeituraView extends StatelessWidget {
   final DitadoSistema ditado;
 
   /// Ícone do menu da leitura e do índice vazio.
-  static const iconeLeitura = 'book-open-variant';
 
   /// Configurações de leitura (AppBar e sheet de opções): livro com engrenagem.
   static const iconeConfiguracoes = 'book-cog-outline';

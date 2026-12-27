@@ -54,9 +54,6 @@ class DicionarioViewmodel extends ChangeNotifier {
   /// Última consulta concluída; nula enquanto digita ou no início.
   DicionarioConsulta? get consulta => _consulta;
 
-  /// Texto da última consulta (para "Tentar novamente").
-  String? get ultimoTermo => _ultimoTermo;
-
   /// Erro da consulta exibida (chave de tradução).
   String? get erroConsulta => _erroConsulta;
 

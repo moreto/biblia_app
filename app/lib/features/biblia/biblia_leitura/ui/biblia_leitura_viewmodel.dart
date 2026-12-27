@@ -57,8 +57,7 @@ typedef LimitePlanoLocal = PlanoLimiteModel? Function(String recurso, [int? usoL
 /// a leitura tenta sincronizar antes de carregar o progresso.
 ///
 /// Com [destino] (ex.: versículo aberto a partir de um renomado), a leitura carrega na versão do destino, abre o
-/// capítulo direto e destaca o versículo; [versiculoAlvo] indica à view para onde rolar (lido uma vez com
-/// [consumirVersiculoAlvo]).
+/// capítulo direto e destaca o versículo; [consumirVersiculoAlvo] indica à view para onde rolar (uma única vez).
 class BibliaLeituraViewmodel extends ChangeNotifier {
   BibliaLeituraViewmodel({
     required this.bibliaLeituraUseCase,
@@ -422,12 +421,10 @@ class BibliaLeituraViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Versículo do [destino] para onde a view deve rolar; nulo quando não há rolagem pendente.
   int? _versiculoAlvo;
 
-  /// Versículo do [destino] para onde a view deve rolar; nulo quando não há rolagem pendente.
-  int? get versiculoAlvo => _versiculoAlvo;
-
-  /// Devolve [versiculoAlvo] e o limpa, para a rolagem acontecer uma única vez.
+  /// Devolve o versículo para onde rolar e o limpa, para a rolagem acontecer uma única vez.
   int? consumirVersiculoAlvo() {
     final alvo = _versiculoAlvo;
     _versiculoAlvo = null;

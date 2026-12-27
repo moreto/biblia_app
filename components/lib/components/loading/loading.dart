@@ -11,7 +11,6 @@ class Loading extends StatefulWidget {
 }
 
 class _BBLoading extends State<Loading> with SingleTickerProviderStateMixin {
-  String loadingPath = '';
   Timer? _elapsedTimer;
   int _elapsedSeconds = 0;
 

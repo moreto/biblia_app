@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'package:commons/commons.dart';
@@ -30,31 +29,6 @@ class Log {
 
       int qtd = init.length;
       strLog = '$init${comp.padRight(kDot - qtd + nameAdd, '.')}$end $text';
-      developer.log(strLog, name: nameText);
-    }
-  }
-
-  static void printJson(Object object, {String? title, String? name = kApp}) {
-    const jsonEnc = JsonEncoder();
-    var encoded = jsonEnc.convert(object);
-
-    if (logOn) {
-      String init;
-      String end = ':';
-      String comp = '.';
-      String strLog;
-
-      if (title == null) {
-        init = '';
-      } else {
-        init = title;
-      }
-
-      String nameText = name ?? kApp;
-      int nameAdd = kLGCharMax - nameText.length - 1;
-
-      int qtd = init.length;
-      strLog = '$init${comp.padRight(kDot - qtd + nameAdd, '.')}$end $encoded';
       developer.log(strLog, name: nameText);
     }
   }
