@@ -19,36 +19,40 @@ class LoggofView extends StatelessWidget {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.logout, size: 56),
-              const SizedBox(height: 16),
-              Text(
-                strings.translate('desejaSairAplicacao'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: () {
-                  viewModel.logout();
-                  context.go(Routes.home);
-                },
-                icon: const Icon(Icons.logout),
-                label: Text(strings.translate('sair')),
-              ),
-              TextButton(
-                onPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(Routes.dashboard);
-                  }
-                },
-                child: Text(strings.translate('cancelar')),
-              ),
-            ],
+          // Os botões do tema ocupam a largura toda: no tablet, o conteúdo fica com a largura de um celular.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.logout, size: 56),
+                const SizedBox(height: 16),
+                Text(
+                  strings.translate('desejaSairAplicacao'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: () {
+                    viewModel.logout();
+                    context.go(Routes.home);
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: Text(strings.translate('sair')),
+                ),
+                TextButton(
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(Routes.dashboard);
+                    }
+                  },
+                  child: Text(strings.translate('cancelar')),
+                ),
+              ],
+            ),
           ),
         ),
       ),
